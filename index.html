@@ -14,7 +14,11 @@ body{margin:0;background:#f1f5f9;color:#172033;font-family:Tahoma,Arial;padding-
 header{background:#172554;color:#fff;padding:15px;text-align:center;position:sticky;top:0;z-index:10}
 header h2{margin:0 0 7px}
 header small{color:#cbd5e1}
-#liveClock{font-size:14px;color:#bfdbfe;margin-top:8px;line-height:2}
+#liveClock{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:10px;color:#dbeafe;line-height:1.5}
+#liveClock .clock-time{font-size:25px;font-weight:800;letter-spacing:1px;font-variant-numeric:tabular-nums;color:#fff;direction:ltr}
+#liveClock .clock-date{font-size:13px;font-weight:600}
+#liveClock .clock-zone{font-size:10px;color:#bfdbfe;opacity:.9}
+#todayText{font-weight:600;color:#1e3a8a;line-height:2}
 nav{display:flex;overflow-x:auto;background:white;position:sticky;top:104px;z-index:9;box-shadow:0 2px 6px #0001}
 nav button{border:0;background:white;padding:13px 12px;white-space:nowrap;font-size:13px;color:#334155}
 nav button.active{background:#dbeafe;color:#1d4ed8;font-weight:bold}
@@ -399,11 +403,25 @@ function stamp(){
  };
 }
 function liveClock(){
- let d=new Date();
- $('liveClock').innerHTML='<strong>'+timeText(d)+'</strong>'+dateText(d);
- $('todayText').textContent=dateText(d)+' - '+timeText(d);
+ const d=new Date();
+ const time=timeText(d);
+ const date=dateText(d);
+ const clock=$('liveClock');
+ if(clock){
+  clock.innerHTML='<span class="clock-time">'+time+'</span>'+
+   '<span class="clock-date">'+date+'</span>'+
+   '<span class="clock-zone">ساعت محلی دستگاه</span>';
+ }
+ const todayBox=$('todayText');
+ if(todayBox)todayBox.textContent=date+' | '+time;
 }
-setInterval(liveClock,1000);
+function startLiveClock(){
+ liveClock();
+ setInterval(liveClock,1000);
+}
+document.addEventListener('visibilitychange',()=>{
+ if(!document.hidden)liveClock();
+});
 
 function log(action,detail=''){
  db.audit.unshift({id:uid(),...stamp(),action,detail});
@@ -1533,7 +1551,7 @@ checkPin();
 save();
 refresh();
 paymentFields();
-liveClock();
+startLiveClock();
 
 </script>
  <script>
