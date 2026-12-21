@@ -63,6 +63,14 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 .label-row{display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #e2e8f0}
 .label-row input{margin:0}
 .small-btn{padding:7px 10px;font-size:11px}
+.voice-panel{position:relative;z-index:8;margin:10px auto;padding:12px;max-width:1100px;background:#fff;border:1px solid #c7d2fe;border-radius:12px;box-shadow:0 2px 8px #0000000c}
+.voice-head,.voice-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.voice-head{justify-content:space-between;margin-bottom:8px;color:#1e3a8a}
+.voice-state{font-size:11px;color:#15803d}
+.voice-controls select{flex:1;min-width:120px;width:auto;margin:3px 0}
+.voice-controls .action{margin:3px}
+.voice-panel input{margin:5px 0}
+.voice-transcript{padding:9px;margin:6px 0;background:#f1f5f9;border-radius:8px;font-size:13px;line-height:1.9;min-height:38px}
 @media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:380px){.grid{grid-template-columns:1fr}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{nav,header,.no-print{display:none!important}body{background:white}main{max-width:none;padding:0}.card{box-shadow:none}}
@@ -88,6 +96,21 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 <button onclick="tab('reports',this)">گزارش‌ها</button>
 <button onclick="tab('backup',this)">پشتیبان و تنظیمات</button>
 </nav>
+
+<section id="voiceAssistant" class="voice-panel no-print" aria-label="دستیار صوتی ارزان‌پوش">
+ <div class="voice-head"><strong>🎙 دستیار صوتی ارزان‌پوش</strong><span id="voiceState" class="voice-state">آماده فرمان محلی</span></div>
+ <div class="voice-controls">
+  <select id="voiceLanguage" aria-label="زبان دستیار" onchange="setVoiceLanguage(this.value)">
+   <option value="fa-IR">فارسی</option><option value="ckb-IQ">کردی سورانی</option>
+  </select>
+  <button class="action purple" id="voiceStartBtn" type="button" onclick="startVoiceListening()">🎤 صحبت کن</button>
+  <button class="action gray" type="button" onclick="stopVoiceListening()">توقف</button>
+ </div>
+ <input id="voiceCommandInput" type="text" placeholder="یا دستور را بنویسید؛ مثلاً موجودی تی‌شرت مشکی" onkeydown="if(event.key==='Enter'){event.preventDefault();runVoiceCommand()}">
+ <div class="voice-controls"><button class="action green" type="button" onclick="runVoiceCommand()">اجرای فرمان</button><button class="action gray" type="button" onclick="speakVoiceHelp()">راهنما</button></div>
+ <div id="voiceTranscript" class="voice-transcript" aria-live="polite">فرمان‌های خواندن گزارش و جابه‌جایی بین بخش‌ها به‌صورت محلی اجرا می‌شوند.</div>
+ <div class="muted">فرمان‌های محلی پس از تبدیل گفتار به متن بدون اینترنت پردازش می‌شوند. تشخیص گفتار به پشتیبانی مرورگر وابسته است و ممکن است اینترنت بخواهد. اتصال هوش مصنوعی آنلاین در مرحله بعد و با درگاه امن انجام می‌شود.</div>
+</section>
 
 <main>
 
@@ -2043,6 +2066,130 @@ function stopCamera(){
  $('cameraMsg').textContent='';
 }
 
+/* دستیار صوتی محلی ارزان‌پوش - نسخه نخست، فقط فرمان‌های امن و خواندنی */
+let voiceRecognition=null,voiceListening=false;
+function normalizeVoiceText(value){
+ const digits={'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
+ return String(value||'').replace(/[۰-۹٠-٩]/g,ch=>digits[ch]||ch).replace(/[\u200c\u200f]/g,' ').replace(/[؟?!،,.؛:]/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
+}
+function setVoiceLanguage(language){
+ if(!['fa-IR','ckb-IQ'].includes(language))language='fa-IR';
+ db.settings.voiceLanguage=language;
+ save();
+ const state=$('voiceState');
+ if(state)state.textContent=language==='fa-IR'?'زبان فارسی انتخاب شد':'زمان کردی سورانی انتخاب شد';
+}
+function voiceSay(message){
+ const box=$('voiceTranscript');if(box)box.textContent=message;
+ if(!('speechSynthesis' in window))return;
+ try{
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(message);
+  utterance.lang=db.settings.voiceLanguage||'fa-IR';
+  utterance.rate=0.94;utterance.pitch=1;
+  window.speechSynthesis.speak(utterance);
+ }catch(e){}
+}
+function startVoiceListening(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){
+  voiceSay('تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. می‌توانید فرمان را در کادر بنویسید.');
+  return;
+ }
+ stopVoiceListening();
+ try{
+  voiceRecognition=new SpeechRecognition();
+  voiceRecognition.lang=db.settings.voiceLanguage||'fa-IR';
+  voiceRecognition.continuous=false;
+  voiceRecognition.interimResults=false;
+  voiceRecognition.maxAlternatives=1;
+  voiceRecognition.onstart=()=>{voiceListening=true;$('voiceState').textContent='در حال گوش دادن...';};
+  voiceRecognition.onresult=e=>{
+   const phrase=e.results?.[0]?.[0]?.transcript||'';
+   $('voiceCommandInput').value=phrase;
+   $('voiceState').textContent='فرمان دریافت شد';
+   runVoiceCommand();
+  };
+  voiceRecognition.onerror=e=>{
+   $('voiceState').textContent='خطای تشخیص گفتار';
+   const msg=e.error==='not-allowed'?'مجوز میکروفون داده نشده است.':e.error==='network'?'تشخیص گفتار به اینترنت یا سرویس مرورگر نیاز دارد.':'گفتار تشخیص داده نشد؛ دوباره تلاش کنید یا فرمان را بنویسید.';
+   $('voiceTranscript').textContent=msg;
+  };
+  voiceRecognition.onend=()=>{voiceListening=false;if($('voiceState').textContent==='در حال گوش دادن...')$('voiceState').textContent='آماده فرمان محلی';};
+  voiceRecognition.start();
+ }catch(e){voiceSay('شروع میکروفون ممکن نشد. مجوز میکروفون و اتصال امن صفحه را بررسی کنید.');}
+}
+function stopVoiceListening(){
+ if(voiceRecognition){try{voiceRecognition.onresult=null;voiceRecognition.stop();}catch(e){}voiceRecognition=null;}
+ voiceListening=false;
+ if($('voiceState'))$('voiceState').textContent='آماده فرمان محلی';
+}
+function voiceOpenTab(id){
+ const btn=[...document.querySelectorAll('#nav button')].find(b=>(b.getAttribute('onclick')||'').includes("tab('"+id+"'"));
+ if(!btn||!$(id))return false;
+ tab(id,btn);return true;
+}
+function speakVoiceHelp(){
+ voiceSay('می‌توانید بگویید: برو به کالا و انبار، برو به فروش، گزارش فروش امروز، سود امروز، موجودی تی‌شرت مشکی، کالاهای کم موجود، یا تعداد فاکتورهای امروز.');
+}
+function runVoiceCommand(){
+ const input=$('voiceCommandInput'),raw=(input?.value||'').trim();
+ if(!raw){voiceSay('لطفاً فرمان را بگویید یا بنویسید.');return;}
+ const q=normalizeVoiceText(raw);
+ const navCommands=[
+  {id:'home',words:['داشبورد','صفحه اصلی','خانه','سەرەکی']},
+  {id:'products',words:['کالا','کالاها','انبار','موجودی کالا','کاڵا','کۆگا']},
+  {id:'sell',words:['فروش','فاکتور فروش','فرۆشتن']},
+  {id:'returns',words:['مرجوعی','برگشت از فروش','گەڕاندنەوە']},
+  {id:'purchases',words:['خرید','خریدها','کڕین']},
+  {id:'customers',words:['مشتری','مشتریان','کڕیار']},
+  {id:'suppliers',words:['تامین کننده','تامین کنندگان','فرۆشیار']},
+  {id:'cash',words:['صندوق','هزینه','برداشت','سندوق']},
+  {id:'reports',words:['گزارش','گزارش ها','راپۆرت']},
+  {id:'backup',words:['پشتیبان','تنظیمات','ڕێکخستن']}
+ ];
+ for(const item of navCommands){
+  if(item.words.some(w=>q===normalizeVoiceText('برو '+w)||q===normalizeVoiceText('برو به '+w)||q===normalizeVoiceText('بخش '+w)||q===normalizeVoiceText(w))){
+   voiceOpenTab(item.id);voiceSay('بخش '+item.words[0]+' باز شد.');return;
+  }
+ }
+ if(q.includes('راهنما')||q.includes('چی بگم')||q.includes('چۆن')){speakVoiceHelp();return;}
+ const salesToday=db.sales.filter(s=>s.day===today());
+ const todayReturns=db.returns.filter(r=>r.day===today());
+ if(q.includes('فروش امروز')||q.includes('فرۆشتنی ئەمڕۆ')||q.includes('امروز چقدر فروخت')){
+  const total=salesToday.reduce((a,s)=>a+(Number(s.total)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.refund)||0),0);
+  voiceSay('فروش خالص امروز '+money(total)+' تومان است.');return;
+ }
+ if(q.includes('سود امروز')||q.includes('قازانجی ئەمڕۆ')){
+  const profit=salesToday.reduce((a,s)=>a+(Number(s.profit)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.profitImpact)||0),0);
+  voiceSay('سود ناخالص امروز '+money(profit)+' تومان است.');return;
+ }
+ if(q.includes('تعداد فاکتور')||q.includes('ژمارەی فاکتور')){
+  voiceSay('امروز '+money(salesToday.length)+' فاکتور ثبت شده است.');return;
+ }
+ if(q.includes('کم موجود')||q.includes('کمبود')||q.includes('ناموجود')||q.includes('کەم')){
+  const low=db.products.filter(p=>p.active!==false&&(Number(p.stock)||0)<=(Number(p.min)||0));
+  voiceSay(low.length?('تعداد '+money(low.length)+' کالا به حد هشدار رسیده است: '+low.slice(0,5).map(p=>p.name+' '+(p.color||'')+' '+(p.size||'')).join('، ')):'کالای کم‌موجودی وجود ندارد.');return;
+ }
+ if(q.includes('موجودی')||q.includes('هەیە')||q.includes('چەند دانە')){
+  const terms=q.replace(/موجودی|انبار|چند تا|چند عدد|چند دانە|چەند دانە|کالای|کالا|داریم|دارە|هەیە|رو بگو|را بگو|بگو|چقدره|چقدر است/g,' ').trim();
+  if(!terms){
+   const count=db.products.filter(p=>p.active!==false).reduce((a,p)=>a+(Number(p.stock)||0),0);
+   voiceSay('مجموع موجودی همه تنوع‌های فعال '+money(count)+' عدد است.');return;
+  }
+  const matches=db.products.filter(p=>p.active!==false&&normalizeVoiceText([p.name,p.color,p.size,p.barcode,p.category].join(' ')).includes(terms));
+  if(!matches.length){voiceSay('کالایی با این مشخصات پیدا نکردم. نام یا بارکد را دقیق‌تر بگویید.');return;}
+  voiceSay(matches.slice(0,5).map(p=>(p.name+' '+(p.color||'')+' '+(p.size||'')+' موجودی '+money(p.stock)+' عدد')).join('؛ '));return;
+ }
+ if(q.includes('ساعت')||q.includes('کاتژمێر')){
+  voiceSay('ساعت دستگاه '+timeText()+' است.');return;
+ }
+ if(q.includes('تاریخ')||q.includes('ڕۆژ')){
+  voiceSay('امروز '+dateText()+' است.');return;
+ }
+ voiceSay('این فرمان در نسخه فعلی شناخته نشد. فعلاً می‌توانم بخش‌ها را باز کنم و گزارش فروش، سود، فاکتورها و موجودی را بخوانم. برای راهنما دکمه راهنما را بزنید.');
+}
+
 /* راه‌اندازی اولیه */
 
 window.addEventListener('beforeunload',()=>{
@@ -2058,6 +2205,7 @@ save();
 refresh();
 paymentFields();
 startLiveClock();
+if($('voiceLanguage'))$('voiceLanguage').value=db.settings.voiceLanguage||'fa-IR';
 
 </script>
  <script>
