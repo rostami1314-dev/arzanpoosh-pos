@@ -260,6 +260,12 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 <button class="action green" onclick="recordPurchase()">ثبت خرید</button>
 </div>
 <div class="card">
+<h3>برگشت کالا به تأمین‌کننده</h3>
+<p class="muted">بارکد تنوع را وارد یا اسکن کن؛ فقط خریدهای همان بارکد نمایش داده می‌شوند. برگشت، موجودی را کم و بدهی تأمین‌کننده را اصلاح می‌کند.</p>
+<div class="row"><input id="purchaseReturnBarcode" placeholder="اسکن بارکد و Enter" onkeydown="if(event.key==='Enter'){event.preventDefault();findPurchaseForReturn()}"><button class="action" onclick="findPurchaseForReturn()">جستجوی خرید</button></div>
+<div id="purchaseReturnMatches"></div>
+</div>
+<div class="card">
 <h3>سوابق خرید</h3>
 <div id="purchaseList"></div>
 </div>
@@ -269,6 +275,11 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 <div class="card">
 <h3>حساب مشتریان</h3>
 <div id="customerList"></div>
+</div>
+<div class="card">
+<h3>گردش حساب مشتری</h3>
+<label>انتخاب مشتری</label><select id="customerLedgerSelect" onchange="renderCustomerLedger()"></select>
+<div id="customerLedger"></div>
 </div>
 <div class="card">
 <h3>ثبت تسویه مشتری</h3>
@@ -285,6 +296,11 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 <div class="card">
 <h3>حساب تأمین‌کنندگان</h3>
 <div id="supplierList"></div>
+</div>
+<div class="card">
+<h3>گردش حساب تأمین‌کننده</h3>
+<label>انتخاب تأمین‌کننده</label><select id="supplierLedgerSelect" onchange="renderSupplierLedger()"></select>
+<div id="supplierLedger"></div>
 </div>
 <div class="card">
 <h3>پرداخت بدهی تأمین‌کننده</h3>
@@ -422,7 +438,7 @@ const OLDKEYS=['arzanpoosh_pos_v3','arzanpoosh_pos_v2','arzanpoosh_pos_v1'];
 
 let db={
  products:[],sales:[],customers:[],settlements:[],
- returns:[],purchases:[],suppliers:[],expenses:[],
+ returns:[],purchases:[],purchaseReturns:[],suppliers:[],expenses:[],
  inventoryMovements:[],inventoryLedgerInitialized:false,
  stocktakes:[],cashClosings:[],
  audit:[],cash:{opening:0,day:''},
@@ -510,7 +526,7 @@ function save(){
  }
 }
 function normalizeDB(){
- const arrays=['products','sales','customers','settlements','returns','purchases','suppliers','expenses','inventoryMovements','audit','stocktakes','cashClosings'];
+ const arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryMovements','audit','stocktakes','cashClosings'];
  arrays.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
  db.cash=db.cash&&typeof db.cash==='object'?db.cash:{opening:0,day:''};
  db.settings=db.settings&&typeof db.settings==='object'?db.settings:{pin:''};
@@ -1192,14 +1208,65 @@ function renderPurchases(){
  $('supplierOptions').innerHTML=db.suppliers.map(s=>
  `<option value="${s.name}">`).join('');
 }
+/* دفتر گردش حساب مشتری و تأمین‌کننده */
+function renderCustomerLedger(){
+ const sel=$('customerLedgerSelect'),host=$('customerLedger');if(!sel||!host)return;
+ const c=db.customers.find(x=>x.id===sel.value);if(!c){host.innerHTML='مشتری انتخاب نشده';return;}
+ const rows=[];
+ db.sales.filter(x=>x.customer===c.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'فروش فاکتور '+x.invoiceNo,amount:Number(x.total)||0,type:'بدهکار'}));
+ db.settlements.filter(x=>x.customer===c.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'دریافت وجه ('+(x.method||'')+')',amount:Number(x.amount)||0,type:'بستانکار'}));
+ db.returns.filter(x=>{const sale=db.sales.find(s=>s.id===x.saleId);return sale&&sale.customer===c.name;}).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'مرجوعی فاکتور '+x.invoiceNo,amount:Number(x.debtReduction)||0,type:'بستانکار'}));
+ rows.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+ let balance=0;
+ host.innerHTML='<div class="notice">مانده بدهی فعلی: <b>'+money(c.debt)+' تومان</b></div>'+(
+ rows.length?'<div class="tablewrap"><table><tr><th>تاریخ</th><th>شرح</th><th>بدهکار</th><th>بستانکار</th><th>مانده محاسباتی</th></tr>'+
+ rows.map(x=>{balance+=x.type==='بدهکار'?x.amount:-x.amount;return '<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.label)+'</td><td>'+money(x.type==='بدهکار'?x.amount:0)+'</td><td>'+money(x.type==='بستانکار'?x.amount:0)+'</td><td>'+money(balance)+'</td></tr>';}).join('')+'</table></div>':'تراکنشی برای این مشتری ثبت نشده');
+}
+function renderSupplierLedger(){
+ const sel=$('supplierLedgerSelect'),host=$('supplierLedger');if(!sel||!host)return;
+ const sp=db.suppliers.find(x=>x.id===sel.value);if(!sp){host.innerHTML='تأمین‌کننده انتخاب نشده';return;}
+ const rows=[];
+ db.purchases.filter(x=>x.supplier===sp.name).forEach(x=>rows.push({date:x.day||'',label:'خرید '+x.productName+' × '+x.qty, debit:Number(x.total)||0,credit:Number(x.paid)||0}));
+ db.expenses.filter(x=>x.type==='supplier'&&x.title==='پرداخت به '+sp.name).forEach(x=>rows.push({date:x.day||'',label:'پرداخت به تأمین‌کننده',debit:0,credit:Number(x.amount)||0}));
+ db.purchaseReturns.filter(x=>x.supplier===sp.name).forEach(x=>rows.push({date:x.day||'',label:'برگشت '+x.productName+' × '+x.qty,debit:0,credit:Number(x.debtApplied)||0,extra:Number(x.creditBalanceAdded)||0}));
+ rows.sort((a,b)=>a.date.localeCompare(b.date));let balance=0;
+ host.innerHTML='<div class="notice">بدهی فعلی: <b>'+money(sp.debt)+' تومان</b> | اعتبار نزد تأمین‌کننده: <b>'+money(sp.creditBalance||0)+' تومان</b></div>'+
+ (rows.length?'<div class="tablewrap"><table><tr><th>تاریخ</th><th>شرح</th><th>بدهکار</th><th>بستانکار</th><th>مانده</th></tr>'+
+ rows.map(x=>{balance+=x.debit-x.credit;return '<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.label)+'</td><td>'+money(x.debit)+'</td><td>'+money(x.credit+(x.extra||0))+'</td><td>'+money(balance)+'</td></tr>';}).join('')+'</table></div>':'تراکنشی برای این تأمین‌کننده ثبت نشده');
+}
+function findPurchaseForReturn(){
+ const code=$('purchaseReturnBarcode').value.trim();if(!code)return;
+ const p=db.products.find(x=>x.barcode===code);if(!p){$('purchaseReturnMatches').textContent='بارکد کالا پیدا نشد.';return;}
+ const matches=db.purchases.filter(x=>x.productId===p.id&&x.qty-(db.purchaseReturns||[]).filter(r=>r.purchaseId===x.id).reduce((a,r)=>a+(Number(r.qty)||0),0)>0).slice().reverse();
+ if(!matches.length){$('purchaseReturnMatches').textContent='برای این بارکد خرید با تعداد برگشت‌نخورده وجود ندارد.';return;}
+ $('purchaseReturnMatches').innerHTML=matches.map(x=>{const returned=(db.purchaseReturns||[]).filter(r=>r.purchaseId===x.id).reduce((a,r)=>a+(Number(r.qty)||0),0);return '<div class="item"><b>'+escapeHTML(x.productName)+'</b> | '+escapeHTML(x.supplier)+' | خرید '+escapeHTML(x.dateText||'')+' | تعداد باقی‌مانده: '+money(x.qty-returned)+' | قیمت خرید: '+money(x.cost)+'<button class="action orange" onclick="returnPurchase(''+x.id+'')">ثبت برگشت از این خرید</button></div>';}).join('');
+}
+function returnPurchase(purchaseId){
+ const purchase=db.purchases.find(x=>x.id===purchaseId);if(!purchase)return;
+ const returned=(db.purchaseReturns||[]).filter(r=>r.purchaseId===purchaseId).reduce((a,r)=>a+(Number(r.qty)||0),0);
+ const max=purchase.qty-returned;if(max<1)return alert('تعداد قابل برگشت باقی نمانده است.');
+ const raw=prompt('تعداد برگشتی (حداکثر '+max+')','1');if(raw===null)return;
+ const qty=Number(raw);if(!Number.isSafeInteger(qty)||qty<1||qty>max)return alert('تعداد واردشده معتبر نیست.');
+ const product=db.products.find(x=>x.id===purchase.productId);if(!product||product.stock<qty)return alert('موجودی فعلی برای این برگشت کافی نیست.');
+ const supplier=getSupplier(purchase.supplier),amount=qty*Number(purchase.cost||0);
+ const debtApplied=Math.min(Number(supplier.debt)||0,amount),creditBalanceAdded=amount-debtApplied;
+ if(!confirm('برگشت '+qty+' عدد به مبلغ '+money(amount)+' تومان ثبت شود؟ موجودی کم می‌شود؛ '+money(debtApplied)+' از بدهی کم و '+money(creditBalanceAdded)+' به اعتبار شما نزد تأمین‌کننده افزوده می‌شود.'))return;
+ product.stock-=qty;addStockMovement(product,-qty,'برگشت به تأمین‌کننده','برگشت خرید '+purchase.id,purchase.id);
+ supplier.debt=Math.max(0,(Number(supplier.debt)||0)-debtApplied);
+ supplier.creditBalance=(Number(supplier.creditBalance)||0)+creditBalanceAdded;
+ db.purchaseReturns.unshift({id:uid(),purchaseId,supplier:supplier.name,productId:product.id,productName:product.name,barcode:product.barcode,qty,cost:purchase.cost,amount,debtApplied,creditBalanceAdded,...stamp()});
+ log('برگشت به تأمین‌کننده',supplier.name+'؛ '+product.name+'؛ '+qty);
+ if(!save())return;
+ $('purchaseReturnBarcode').value='';$('purchaseReturnMatches').innerHTML='';refresh();alert('برگشت خرید ثبت شد.');
+}
+
 function renderCustomers(){
  $('customerList').innerHTML=db.customers.map(c=>
  `<div class="item"><b>${escapeHTML(c.name)}</b> | بدهی: <b>${money(c.debt)}</b> تومان</div>`
  ).join('')||'مشتری ثبت نشده';
-
- $('settleCustomer').innerHTML=db.customers.map(c=>
- `<option value="${c.id}">${c.name} - ${money(c.debt)}</option>`
- ).join('');
+ $('settleCustomer').innerHTML=db.customers.map(c=>`<option value="${c.id}">${escapeHTML(c.name)} - ${money(c.debt)}</option>`).join('');
+ const ledger=$('customerLedgerSelect'),selected=ledger?.value;
+ if(ledger){ledger.innerHTML=db.customers.map(c=>`<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('');if(db.customers.some(c=>c.id===selected))ledger.value=selected;renderCustomerLedger();}
 }
 function settleDebt(){
  let c=db.customers.find(x=>x.id===$('settleCustomer').value);
@@ -1234,12 +1301,11 @@ function settleDebt(){
 }
 function renderSuppliers(){
  $('supplierList').innerHTML=db.suppliers.map(s=>
- `<div class="item"><b>${escapeHTML(s.name)}</b> | بدهی: ${money(s.debt)} تومان</div>`
+ `<div class="item"><b>${escapeHTML(s.name)}</b> | بدهی: ${money(s.debt)} تومان | اعتبار: ${money(s.creditBalance||0)} تومان</div>`
  ).join('')||'تأمین‌کننده ثبت نشده';
-
- $('supplierPayName').innerHTML=db.suppliers.map(s=>
- `<option value="${s.id}">${s.name} - بدهی ${money(s.debt)}</option>`
- ).join('');
+ $('supplierPayName').innerHTML=db.suppliers.map(s=>`<option value="${s.id}">${escapeHTML(s.name)} - بدهی ${money(s.debt)}</option>`).join('');
+ const ledger=$('supplierLedgerSelect'),selected=ledger?.value;
+ if(ledger){ledger.innerHTML=db.suppliers.map(s=>`<option value="${s.id}">${escapeHTML(s.name)}</option>`).join('');if(db.suppliers.some(s=>s.id===selected))ledger.value=selected;renderSupplierLedger();}
 }
 function paySupplier(){
  let s=db.suppliers.find(x=>x.id===$('supplierPayName').value);
@@ -1742,10 +1808,11 @@ function importData(){
    required.forEach(k=>{
     if(x[k]!==undefined&&!Array.isArray(x[k]))throw Error('invalid');
    });
+   if(x.purchaseReturns!==undefined&&!Array.isArray(x.purchaseReturns))throw Error('invalid');
 
    let newDB={...db,...x};
    if(Array.isArray(x.inventoryMovements)&&x.inventoryLedgerInitialized==null)newDB.inventoryLedgerInitialized=true;
-   let arrays=['products','sales','customers','settlements','returns','purchases','suppliers','expenses','inventoryMovements','audit'];
+   let arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryMovements','audit'];
 
    arrays.forEach(k=>{
     if(!Array.isArray(newDB[k]))newDB[k]=[];
