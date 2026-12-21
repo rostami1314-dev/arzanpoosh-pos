@@ -1515,6 +1515,9 @@ function setStocktakeCount(index,value){
 }
 function finalizeStocktake(){
  const t=openStocktake();if(!t)return alert('دوره بازی وجود ندارد.');
+ const started=Date.parse(t.date||'');
+ const moved=db.inventoryMovements.some(m=>m.productId&&Date.parse(m.date||'')>started);
+ if(moved)return alert('پس از شروع انبارگردانی گردش موجودی ثبت شده است. برای جلوگیری از اصلاح اشتباه موجودی، این دوره را لغو کن و شمارش تازه‌ای آغاز کن.');
  if(t.items.some(x=>x.countedQty==null))return alert('ابتدا تعداد واقعی تمام کالاها را ثبت کن.');
  const diffs=t.items.filter(x=>x.countedQty!==x.systemQty);
  if(!confirm('تعداد اقلام دارای مغایرت: '+diffs.length+' . اصلاح موجودی‌ها ثبت شود؟'))return;
