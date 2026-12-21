@@ -801,6 +801,7 @@ function completeSale(){
  let s={
   id:uid(),invoiceNo,...now,customer,items,
   subtotal:sub,discount,total,paid,debt:total-paid,
+  debtRemaining:total-paid,
   type,cash,card,profit,
   returnedTotal:0
  };
@@ -952,20 +953,19 @@ function processReturn(sid,pid){
   addStockMovement(p,qty,'مرجوعی سالم','بازگشت کالای سالم از فاکتور '+s.invoiceNo,s.invoiceNo);
  }
 
- /* ابتدا مانده بدهی مشتری کم می‌شود */
+ /* فقط بدهی باقی‌مانده همین فاکتور قابل کسر است؛ بدهی خریدهای دیگر دست‌کاری نمی‌شود. */
  r.debtReduction=0;
  r.cashRefund=refund;
- if(s.customer){
-  let c=db.customers.find(x=>x.name===s.customer);
+ r.legacyDebtReview=!Number.isFinite(s.debtRemaining);
+ if(Number.isFinite(s.debtRemaining)&&s.debtRemaining>0&&s.customer){
+  const reduction=Math.min(s.debtRemaining,refund);
+  const c=db.customers.find(x=>x.name===s.customer);
   if(c){
-   let reduction=Math.min(c.debt,refund);
-   c.debt-=reduction;
+   s.debtRemaining-=reduction;
+   c.debt=Math.max(0,(Number(c.debt)||0)-reduction);
    r.debtReduction=reduction;
-   r.cashRefund=Math.max(0,refund-reduction);
+   r.cashRefund=refund-reduction;
   }
- }else{
-  r.debtReduction=0;
-  r.cashRefund=refund;
  }
 
  s.returnedTotal=(s.returnedTotal||0)+refund;
@@ -993,7 +993,7 @@ function renderReturns(){
  فاکتور ${r.invoiceNo} | ${r.productName} × ${r.qty}
  | ${r.condition==='good'?'سالم':'معیوب'}
  | ${money(r.refund)} تومان | ${r.dateText}
- <div class="muted">${r.reason||''}</div>
+ <div class="muted">${escapeHTML(r.reason||'')}${r.legacyDebtReview?' | فاکتور قدیمی: مانده بدهی نیازمند بررسی دستی است':''}</div>
  </div>`).join('')||'مرجوعی ثبت نشده';
 }
 
@@ -1068,9 +1068,20 @@ function settleDebt(){
  if(!c||!amount||amount>c.debt)return alert('مبلغ نامعتبر است');
 
  c.debt-=amount;
+ let remaining=amount;
+ const allocations=[];
+ db.sales.filter(x=>x.customer===c.name&&Number.isFinite(x.debtRemaining)&&x.debtRemaining>0)
+  .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')))
+  .forEach(invoice=>{
+   if(remaining<=0)return;
+   const applied=Math.min(remaining,invoice.debtRemaining);
+   invoice.debtRemaining-=applied;
+   remaining-=applied;
+   allocations.push({saleId:invoice.id,invoiceNo:invoice.invoiceNo,amount:applied});
+  });
  db.settlements.push({
-  id:uid(),customer:c.name,amount,
-  method:$('settleMethod').value,...stamp()
+  id:uid(),customer:c.name,amount,allocations,
+  unallocated:remaining,method:$('settleMethod').value,...stamp()
  });
 
  log('تسویه مشتری',c.name+'؛ '+amount);
