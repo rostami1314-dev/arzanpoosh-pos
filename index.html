@@ -2116,7 +2116,7 @@ async function autoBackupAfterSave(){
   if(status)status.textContent='پشتیبان خودکار در دسترس نیست؛ فایل JSON را دانلود کنید.';
  }
 }
-async async function initializeDailyBackup(){
+async function initializeDailyBackup(){
  try{
   backupReady=true;
   const rows=await backupRecords();
