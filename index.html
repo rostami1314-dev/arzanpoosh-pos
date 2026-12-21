@@ -534,6 +534,9 @@ function saveProduct(){
  if(db.products.some(p=>p.barcode===barcode&&p.id!==id))return alert('بارکد تکراری است');
 
  let stock=num($('pStock').value);
+ let minStock=num($('pMin').value);
+ if(!Number.isInteger(stock)||!Number.isInteger(minStock))
+  return alert('موجودی و حد هشدار باید عدد صحیح باشند');
  let p={
   id:id||uid(),name,
   category:$('pCategory').value.trim(),
@@ -542,7 +545,7 @@ function saveProduct(){
   size:$('pSize').value.trim(),
   buy:num($('pBuy').value),
   price:num($('pPrice').value),
-  stock,min:num($('pMin').value),
+  stock,min:minStock,
   barcode,active:true
  };
 
@@ -581,7 +584,8 @@ function deleteProduct(id){
  if(!p||!confirm('کالا غیرفعال شود؟ سوابق آن حفظ می‌شود.'))return;
  p.active=false;
  log('غیرفعال‌سازی کالا',p.name);
- save();refresh();
+ if(!save())return;
+ refresh();
 }
 function renderProducts(){
  let q=($('pSearch').value||'').trim().toLowerCase();
@@ -602,14 +606,15 @@ function renderProducts(){
 }
 function adjustStock(){
  let q=$('adjustSearch').value.trim();
- let p=db.products.find(x=>x.barcode===q)||db.products.find(x=>x.name===q);
+ let p=db.products.find(x=>x.active!==false&&x.barcode===q)||
+ db.products.find(x=>x.active!==false&&x.name===q);
  let delta=Number($('adjustQty').value);
  let reason=$('adjustReason').value.trim();
  if(!p||!Number.isInteger(delta)||delta===0||!reason)return alert('کالا، مقدار و علت را وارد کنید');
  if(p.stock+delta<0)return alert('موجودی نمی‌تواند منفی شود');
  p.stock+=delta;
  log('اصلاح موجودی',p.name+'؛ '+delta+'؛ '+reason);
- save();
+ if(!save())return;
  $('adjustQty').value='';
  $('adjustReason').value='';
  $('adjustSearch').value='';
@@ -1059,7 +1064,7 @@ function setOpeningCash(){
  db.cash.day=today();
 
  log('تنظیم موجودی اولیه صندوق',db.cash.opening);
- save();
+ if(!save())return;
  renderCash();
  alert('موجودی اولیه ذخیره شد');
 }
@@ -1340,7 +1345,7 @@ function printLabels(){
 /* پشتیبان‌گیری و بازیابی */
 
 function exportData(){
- save();
+ if(!save())return;
 
  let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
  let url=URL.createObjectURL(blob);
@@ -1422,7 +1427,7 @@ function removePin(){
  if(p!==db.settings.pin)return alert('رمز اشتباه است');
 
  db.settings.pin='';
- save();
+ if(!save())return;
  alert('قفل برداشته شد');
 }
 function checkPin(){
