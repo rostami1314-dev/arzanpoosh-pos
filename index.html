@@ -121,6 +121,7 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 <div class="card">
 <h3 id="pTitle">ثبت کالا / تنوع جدید</h3>
 <input type="hidden" id="pId">
+<input type="hidden" id="pModelId">
 <label>نام مدل کالا</label>
 <input id="pName" placeholder="مثلاً تی‌شرت یقه‌دار">
 <div class="grid">
@@ -137,6 +138,7 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 <input id="pBarcode" inputmode="numeric">
 <div class="row">
 <button class="action gray" onclick="makeBarcode()">تولید بارکد</button>
+<button class="action purple" onclick="startVariantFromForm()">ثبت تنوع دیگر همین مدل</button>
 <button class="action green" onclick="saveProduct()">ذخیره کالا</button>
 <button class="action" onclick="clearProduct()">پاک‌کردن فرم</button>
 </div>
@@ -511,6 +513,16 @@ function normalizeDB(){
   if(!p.barcode)p.barcode='';
   if(p.active==null)p.active=true;
  });
+ // مهاجرت امن: رکوردهای قدیمی همان SKU مستقل می‌مانند؛ فقط شناسه مدل مشترک می‌گیرند.
+ const modelIds=new Map();
+ db.products.forEach(p=>{
+  if(p.modelId)return;
+  const norm=v=>String(v||'').trim().toLowerCase().replace(/\\s+/g,' ');
+  const key=[norm(p.name),norm(p.category),norm(p.brand)].join('|');
+  if(!modelIds.has(key))modelIds.set(key,'legacy-model:'+encodeURIComponent(key));
+  p.modelId=modelIds.get(key);
+ });
+ db.settings.productVariantSchema=1;
  db.sales.forEach(s=>{
   if(!s.id)s.id=uid();
   if(!s.day)s.day=s.date?localDay(new Date(s.date)):today();
@@ -602,9 +614,31 @@ function makeBarcode(){
  $('pBarcode').value=makeEAN();
 }
 function clearProduct(){
- ['pId','pName','pCategory','pBrand','pColor','pSize','pBuy','pPrice','pStock','pBarcode'].forEach(x=>$(x).value='');
+ ['pId','pModelId','pName','pCategory','pBrand','pColor','pSize','pBuy','pPrice','pStock','pBarcode'].forEach(x=>$(x).value='');
  $('pMin').value=2;
  $('pTitle').textContent='ثبت کالا / تنوع جدید';
+}
+function findModelId(name,category,brand){
+ const norm=v=>String(v||'').trim().toLowerCase().replace(/\\s+/g,' ');
+ const found=db.products.find(p=>norm(p.name)===norm(name)&&norm(p.category)===norm(category)&&norm(p.brand)===norm(brand));
+ return found?.modelId||('model-'+uid());
+}
+function startVariantFromForm(){
+ const name=$('pName').value.trim();if(!name)return alert('ابتدا نام مدل را وارد کنید.');
+ const modelId=$('pModelId').value||findModelId(name,$('pCategory').value,$('pBrand').value);
+ $('pId').value='';$('pModelId').value=modelId;$('pColor').value='';$('pSize').value='';$('pStock').value='0';$('pBarcode').value='';
+ $('pTitle').textContent='ثبت تنوع جدید برای '+name;
+ $('pBarcode').focus();
+}
+function addVariantFrom(id){
+ const p=db.products.find(x=>x.id===id);if(!p)return;
+ clearProduct();
+ $('pModelId').value=p.modelId||findModelId(p.name,p.category,p.brand);
+ $('pName').value=p.name;$('pCategory').value=p.category||'';$('pBrand').value=p.brand||'';
+ $('pBuy').value=p.buy;$('pPrice').value=p.price;$('pMin').value=p.min??2;$('pStock').value=0;
+ $('pTitle').textContent='افزودن تنوع برای '+p.name;
+ $('products').scrollIntoView({behavior:'smooth'});
+ $('pColor').focus();
 }
 function saveProduct(){
  let id=$('pId').value;
@@ -629,7 +663,7 @@ function saveProduct(){
  if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(price)||price<0)
   return alert('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشند');
  let p={
-  id:id||uid(),name,
+  id:id||uid(),modelId:old?.modelId||$('pModelId').value||findModelId(name,$('pCategory').value.trim(),$('pBrand').value.trim()),name,
   category:$('pCategory').value.trim(),
   brand:$('pBrand').value.trim(),
   color:$('pColor').value.trim(),
@@ -660,6 +694,7 @@ function editProduct(id){
  let p=db.products.find(x=>x.id===id);
  if(!p)return;
  $('pId').value=p.id;
+ $('pModelId').value=p.modelId||'';
  $('pName').value=p.name;
  $('pCategory').value=p.category||'';
  $('pBrand').value=p.brand||'';
@@ -684,17 +719,25 @@ function deleteProduct(id){
 function renderProducts(){
  let q=($('pSearch').value||'').trim().toLowerCase();
  let arr=db.products.filter(p=>p.active!==false&&
- [p.name,p.barcode,p.category,p.color,p.size,p.brand].join(' ').toLowerCase().includes(q));
- $('pList').innerHTML=arr.slice(0,400).map(p=>`
- <div class="item">
- <b>${escapeHTML(p.name)}</b>
- <div class="muted">بارکد ${escapeHTML(p.barcode)} | ${escapeHTML(p.color)} | ${escapeHTML(p.size)}</div>
- <div>موجودی: <b class="${p.stock<=(p.min||0)?'bad':'good'}">${money(p.stock)}</b> | خرید ${money(p.buy)} | فروش ${money(p.price)} تومان</div>
- <button class="action" onclick="editProduct('${p.id}')">ویرایش</button>
- <button class="action gray" onclick="printSingleLabel('${p.id}')">چاپ لیبل</button>
- <button class="action red" onclick="deleteProduct('${p.id}')">غیرفعال‌سازی</button>
- </div>`).join('')||'کالایی پیدا نشد';
-
+ [p.name,p.barcode,p.category,p.color,p.size,p.brand].join(' ').toLowerCase().includes(q)).slice(0,400);
+ const groups=new Map();
+ arr.forEach(p=>{const k=p.modelId||p.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);});
+ $('pList').innerHTML=[...groups.entries()].map(([modelId,items])=>{
+  const first=items[0],stock=items.reduce((a,p)=>a+(Number(p.stock)||0),0);
+  return `<div class="card" style="border:1px solid #dbeafe;margin:10px 0;padding:10px">
+   <div class="row"><b>${escapeHTML(first.name)}</b><span class="muted">${items.length} تنوع | مجموع موجودی ${money(stock)}</span></div>
+   <div class="muted">${escapeHTML(first.category||'')} | ${escapeHTML(first.brand||'')}</div>
+   ${items.map(p=>`<div class="item">
+    <b>${escapeHTML(p.color||'بدون رنگ')} / ${escapeHTML(p.size||'بدون سایز')}</b>
+    <div class="muted">بارکد: ${escapeHTML(p.barcode)} | شناسه تنوع: ${escapeHTML(p.id)}</div>
+    <div>موجودی: <b class="${p.stock<=(p.min||0)?'bad':'good'}">${money(p.stock)}</b> | خرید ${money(p.buy)} | فروش ${money(p.price)} تومان</div>
+    <button class="action" onclick="editProduct('${p.id}')">ویرایش تنوع</button>
+    <button class="action purple" onclick="addVariantFrom('${p.id}')">افزودن رنگ/سایز</button>
+    <button class="action gray" onclick="printSingleLabel('${p.id}')">چاپ لیبل</button>
+    <button class="action red" onclick="deleteProduct('${p.id}')">غیرفعال‌سازی</button>
+   </div>`).join('')}
+  </div>`;
+ }).join('')||'کالایی پیدا نشد';
  $('productOptions').innerHTML=db.products.filter(p=>p.active!==false).map(p=>
  `<option value="${escapeHTML(p.barcode)}">${escapeHTML(p.name)} ${escapeHTML(p.color)} ${escapeHTML(p.size)}</option>`).join('');
 }
