@@ -373,11 +373,31 @@ function barcodeSvg(value){
 function printLabels(){
  let ids=[...document.querySelectorAll('.labelCheck:checked')].map(x=>x.value);
  if(!ids.length){alert('حداقل یک کالا انتخاب کنید');return}
- let html=ids.map(id=>{let p=db.products.find(x=>x.id===id);return `<div class="label"><b>ارزان‌پوش</b><div>${p.name}</div><div>${p.color||''} - ${p.size||''}</div>${barcodeSvg(p.barcode)}<small>${p.barcode}</small></div>`}).join('');
- let w=window.open('','_blank');if(!w){alert('اجازه باز شدن پنجره چاپ را بدهید');return}
- w.document.write(`<html lang="fa" dir="rtl"><meta charset="UTF-8"><title>لیبل ارزان‌پوش</title><style>body{font-family:Tahoma;text-align:center}.label{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48mm;height:30mm;bo
-
-w.document.close();
+ let html=ids.map(id=>{
+  let p=db.products.find(x=>x.id===id);
+  if(!p)return '';
+  return `<div class="label">
+  <b>ارزان‌پوش</b>
+  <div>${p.name}</div>
+  <div>${p.color||''} - ${p.size||''}</div>
+  ${barcodeSvg(p.barcode)}
+  <small>${p.barcode||''}</small>
+  </div>`;
+ }).join('');
+ let w=window.open('','_blank');
+ if(!w){alert('اجازه باز شدن پنجره چاپ را بدهید');return}
+ w.document.write(`<html lang="fa" dir="rtl">
+ <meta charset="UTF-8">
+ <title>لیبل ارزان‌پوش</title>
+ <style>
+ body{font-family:Tahoma;text-align:center}
+ .label{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48mm;height:30mm;border:1px dashed #999;margin:2mm;font-size:10px;overflow:hidden}
+ .label svg{max-width:42mm;height:13mm}
+ </style>
+ <body>${html}
+ <script>window.onload=function(){window.print()}<\/script>
+ </body></html>`);
+ w.document.close();
 }
 function exportData(){
  let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
