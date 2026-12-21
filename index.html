@@ -351,7 +351,26 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 <div id="auditList"></div>
 </div>
 <div class="card">
-<h3>چاپ لیبل بارکد</h3>
+<h3>طراح حرفه‌ای لیبل</h3>
+<div class="grid">
+<div><label>عرض لیبل (میلی‌متر)</label><input id="ldWidth" type="number" min="15" max="120" value="40" oninput="updateLabelPreview()"></div>
+<div><label>ارتفاع لیبل (میلی‌متر)</label><input id="ldHeight" type="number" min="10" max="100" value="30" oninput="updateLabelPreview()"></div>
+<div><label>حاشیه چاپ (میلی‌متر)</label><input id="ldMargin" type="number" min="0" max="5" step=".5" value="1" oninput="updateLabelPreview()"></div>
+</div>
+<div class="notice">جای هر نوشته و بارکد را با مختصات X و Y و اندازه آن را با عرض و ارتفاع تنظیم کن. همه اندازه‌ها برحسب میلی‌متر هستند.</div>
+<div id="labelElementControls"></div>
+<div class="grid">
+<button class="action gray" onclick="resetLabelDesign()">بازگشت به طرح اولیه</button>
+<button class="action green" onclick="saveLabelDesign()">ذخیره طرح لیبل</button>
+</div>
+<h4>پیش‌نمایش زنده</h4>
+<div style="overflow:auto;background:#e8edf3;padding:12px;border-radius:10px;text-align:center">
+<div id="labelPreview" style="display:inline-block"></div>
+</div>
+<p class="muted">پیش‌نمایش تقریبی است؛ اندازه نهایی را در پنجره چاپ و تنظیمات چاپگر روی مقیاس ۱۰۰٪ کنترل کن.</p>
+</div>
+<div class="card">
+<h3>انتخاب کالا و تعداد چاپ</h3>
 <input id="labelSearch" placeholder="نام یا بارکد" oninput="renderLabels()">
 <div class="row">
 <button class="action gray" onclick="selectAllLabels()">انتخاب همه نتایج</button>
@@ -360,7 +379,6 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 <div id="labelList"></div>
 <div class="notice">برای هر کالا تعداد دلخواه چاپ را وارد کن؛ مثلاً ۱۲ یعنی از همان بارکد ۱۲ لیبل چاپ می‌شود.</div>
 <button class="action green" onclick="printLabels()">چاپ لیبل‌های انتخاب‌شده</button>
-<p class="muted">لیبل ۴۰×۳۰ میلی‌متر شامل لوگوی ارزان‌پوش، نام، رنگ، سایز و بارکد است؛ قیمت روی آن چاپ نمی‌شود.</p>
 </div>
 </section>
 
@@ -533,6 +551,7 @@ function refresh(){
  renderReturns();
  renderCash();
  renderLabels();
+ if($('labelElementControls')&&!$('labelElementControls').dataset.ready){$('labelElementControls').dataset.ready='1';renderLabelDesigner();}
  renderSalesMini();
  fillProductSelect();
  renderAudit();
@@ -1343,105 +1362,112 @@ function eanSvg(code){
  </svg>`;
 }
 
-/* مدیریت تعداد چاپ لیبل */
-
-function labelHTML(p){
- return `<div class="label">
- <b>ارزان‌پوش</b>
- <div>${p.name}</div>
- <div>${p.color||''} - ${p.size||''}</div>
- ${eanSvg(p.barcode)}
- </div>`;
+/* طراح حرفه‌ای لیبل */
+const LABEL_DEFAULT={
+ width:40,height:30,margin:1,
+ elements:{
+  brand:{label:'نام فروشگاه',text:'ارزان‌پوش',x:2,y:1,w:36,h:4,font:10,bold:true,show:true},
+  name:{label:'نام کالا',x:2,y:6,w:36,h:5,font:9,bold:true,show:true},
+  variant:{label:'رنگ و سایز',x:2,y:12,w:36,h:4,font:8,bold:false,show:true},
+  price:{label:'قیمت',x:2,y:17,w:36,h:4,font:9,bold:true,show:false},
+  barcode:{label:'بارکد',x:3,y:21,w:34,h:8,font:7,bold:false,show:true}
+ }
+};
+function labelDesign(){
+ if(!db.settings.labelDesign)db.settings.labelDesign=JSON.parse(JSON.stringify(LABEL_DEFAULT));
+ let d=db.settings.labelDesign;
+ d.elements=d.elements||JSON.parse(JSON.stringify(LABEL_DEFAULT.elements));
+ return d;
+}
+function renderLabelDesigner(){
+ const d=labelDesign();
+ $('ldWidth').value=d.width;$('ldHeight').value=d.height;$('ldMargin').value=d.margin??1;
+ $('labelElementControls').innerHTML=Object.entries(d.elements).map(([key,e])=>
+  '<div class="item"><b>'+e.label+'</b><label><input type="checkbox" id="le_'+key+'_show" '+(e.show?'checked':'')+' onchange="updateLabelPreview()"> نمایش</label>'+
+  '<div class="grid">'+
+  ['x','y','w','h','font'].map(k=>'<div><label>'+( {x:'موقعیت X',y:'موقعیت Y',w:'عرض',h:'ارتفاع',font:'اندازه فونت'}[k])+'</label><input type="number" min="0" max="120" step=".5" id="le_'+key+'_'+k+'" value="'+(e[k]??0)+'" oninput="updateLabelPreview()"></div>').join('')+
+  '</div><label><input type="checkbox" id="le_'+key+'_bold" '+(e.bold?'checked':'')+' onchange="updateLabelPreview()"> ضخیم</label></div>'
+ ).join('');
+ updateLabelPreview();
+}
+function readLabelDesign(){
+ const d={width:Number($('ldWidth').value),height:Number($('ldHeight').value),margin:Number($('ldMargin').value),elements:{}};
+ for(const [key,base] of Object.entries(labelDesign().elements)){
+  const get=k=>Number($('le_'+key+'_'+k)?.value);
+  d.elements[key]={...base,x:get('x'),y:get('y'),w:get('w'),h:get('h'),font:get('font'),show:$('le_'+key+'_show').checked,bold:$('le_'+key+'_bold').checked};
+ }
+ return d;
+}
+function validateLabelDesign(d){
+ if(!Number.isFinite(d.width)||d.width<15||d.width>120||!Number.isFinite(d.height)||d.height<10||d.height>100||!Number.isFinite(d.margin)||d.margin<0||d.margin>5)return false;
+ return Object.values(d.elements).every(e=>[e.x,e.y,e.w,e.h,e.font].every(Number.isFinite)&&e.x>=0&&e.y>=0&&e.w>0&&e.h>0&&e.font>=4&&e.font<=36&&e.x+e.w<=d.width&&e.y+e.h<=d.height);
+}
+function labelElementHTML(p,key,e,d){
+ if(!e.show)return '';
+ let content='';
+ if(key==='brand')content=escapeHTML(db.settings.labelBrand||e.text||'ارزان‌پوش');
+ if(key==='name')content=escapeHTML(p.name||'');
+ if(key==='variant')content=escapeHTML([p.color,p.size].filter(Boolean).join(' - '));
+ if(key==='price')content=escapeHTML(money(p.price)+' تومان');
+ if(key==='barcode')content=eanSvg(p.barcode);
+ return '<div class="label-el" style="left:'+e.x+'mm;top:'+e.y+'mm;width:'+e.w+'mm;height:'+e.h+'mm;font-size:'+e.font+'px;font-weight:'+(e.bold?'700':'400')+'">'+content+'</div>';
+}
+function labelHTML(p,d=labelDesign()){
+ return '<div class="label" style="position:relative;width:'+d.width+'mm;height:'+d.height+'mm;overflow:hidden;box-sizing:border-box;direction:rtl;background:white;color:#000;font-family:Tahoma,Arial,sans-serif">'+
+ Object.entries(d.elements).map(([k,e])=>labelElementHTML(p,k,e,d)).join('')+'</div>';
+}
+function updateLabelPreview(){
+ if(!$('labelPreview'))return;
+ const d=readLabelDesign();
+ const p=db.products.find(x=>x.active!==false)||{name:'نمونه تی‌شرت',color:'مشکی',size:'XL',price:250000,barcode:'1234567890128'};
+ const scale=Math.min(5,Math.max(2,260/d.width));
+ $('labelPreview').innerHTML=labelHTML(p,d);
+ $('labelPreview').style.transform='scale('+scale+')';
+ $('labelPreview').style.transformOrigin='top center';
+ $('labelPreview').style.marginBottom=(d.height*scale- d.height)+'px';
+}
+function saveLabelDesign(){
+ const d=readLabelDesign();
+ if(!validateLabelDesign(d))return alert('ابعاد یا موقعیت عناصر معتبر نیست؛ عناصر باید کاملاً داخل محدوده لیبل باشند.');
+ db.settings.labelDesign=d;
+ if(!save())return;
+ alert('طرح لیبل ذخیره شد.');
+}
+function resetLabelDesign(){
+ db.settings.labelDesign=JSON.parse(JSON.stringify(LABEL_DEFAULT));
+ if(!save())return;
+ renderLabelDesigner();
 }
 function renderLabels(){
  if(!$('labelList'))return;
-
  let q=($('labelSearch').value||'').toLowerCase();
-
- let arr=db.products.filter(p=>p.active!==false&&
- [p.name,p.barcode,p.color,p.size].join(' ').toLowerCase().includes(q))
- .slice(0,300);
-
- $('labelList').innerHTML=arr.map(p=>`
- <div class="label-row">
- <label>
- <input type="checkbox" class="labelCheck" value="${p.id}" style="width:auto;min-height:auto">
- ${p.name} - ${p.color||''} - ${p.size||''}
- <div class="muted">${p.barcode}</div>
- </label>
- <input class="qty-input labelQty" data-id="${p.id}" type="number" min="1" max="500" value="1" aria-label="تعداد چاپ">
- </div>`).join('')||'کالایی پیدا نشد';
+ let arr=db.products.filter(p=>p.active!==false&&[p.name,p.barcode,p.color,p.size].join(' ').toLowerCase().includes(q)).slice(0,300);
+ $('labelList').innerHTML=arr.map(p=>'<div class="label-row"><label><input type="checkbox" class="labelCheck" value="'+p.id+'" style="width:auto;min-height:auto"> '+escapeHTML(p.name)+' - '+escapeHTML(p.color||'')+' - '+escapeHTML(p.size||'')+'<div class="muted">'+escapeHTML(p.barcode)+'</div></label><input class="qty-input labelQty" data-id="'+p.id+'" type="number" min="1" max="500" value="1" aria-label="تعداد چاپ"></div>').join('')||'کالایی پیدا نشد';
 }
-function selectAllLabels(){
- document.querySelectorAll('.labelCheck').forEach(x=>x.checked=true);
-}
-function clearLabelSelection(){
- document.querySelectorAll('.labelCheck').forEach(x=>x.checked=false);
-}
+function selectAllLabels(){document.querySelectorAll('.labelCheck').forEach(x=>x.checked=true);}
+function clearLabelSelection(){document.querySelectorAll('.labelCheck').forEach(x=>x.checked=false);}
 function printByIds(ids){
+ const d=labelDesign();
+ if(!validateLabelDesign(d))return alert('ابتدا طرح لیبل را بررسی و ذخیره کن.');
  let html='';
-
  ids.forEach(item=>{
   let p=db.products.find(x=>x.id===item.id);
   let count=Math.max(1,Math.min(500,Math.floor(num(item.qty)||1)));
-
-  if(p){
-   for(let i=0;i<count;i++)html+=labelHTML(p);
-  }
+  if(p)for(let i=0;i<count;i++)html+=labelHTML(p,d);
  });
-
  if(!html)return alert('کالایی انتخاب نشده');
-
- let w=window.open('','_blank');
- if(!w)return alert('پنجره چاپ مسدود است');
-
- w.document.write(`<html lang="fa" dir="rtl">
- <meta charset="UTF-8">
- <title>چاپ لیبل ارزان‌پوش</title>
- <style>
- @page{size:auto;margin:2mm}
- body{font-family:Tahoma;text-align:center;margin:0}
- .label{
-  display:inline-flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  width:40mm;
-  height:30mm;
-  border:1px dashed #aaa;
-  margin:1mm;
-  font-size:9px;
-  overflow:hidden;
-  page-break-inside:avoid;
- }
- .label svg{width:36mm;height:13mm}
- .label b{font-size:11px}
- </style>
- <body>${html}
- <script>window.onload=()=>window.print()<\/script>
- </body></html>`);
-
+ let w=window.open('','_blank');if(!w)return alert('پنجره چاپ مسدود است');
+ w.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="UTF-8"><title>چاپ لیبل ارزان‌پوش</title><style>@page{size:auto;margin:'+d.margin+'mm}*{box-sizing:border-box}body{margin:0;padding:0;font-family:Tahoma,Arial}.label{display:inline-block;vertical-align:top;margin:0;page-break-inside:avoid;break-inside:avoid}.label-el{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;overflow:hidden;white-space:normal;word-break:break-word}.label-el svg{width:100%;height:100%;display:block}.label-el svg text{font-family:Arial,sans-serif}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style><body>'+html+'<script>window.onload=()=>window.print()<\/script></body></html>');
  w.document.close();
 }
-function printSingleLabel(id){
- printByIds([{id,qty:1}]);
-}
+function printSingleLabel(id){printByIds([{id,qty:1}]);}
 function printLabels(){
  let selected=[...document.querySelectorAll('.labelCheck:checked')];
-
- let ids=selected.map(x=>{
-  let qtyInput=document.querySelector('.labelQty[data-id="'+x.value+'"]');
-  return {id:x.value,qty:qtyInput?qtyInput.value:1};
- });
-
+ let ids=selected.map(x=>{let q=document.querySelector('.labelQty[data-id="'+x.value+'"]');return{id:x.value,qty:q?q.value:1};});
  if(!ids.length)return alert('ابتدا کالاهای موردنظر را انتخاب کنید');
-
- let invalid=ids.some(x=>!Number.isInteger(Number(x.qty))||Number(x.qty)<1||Number(x.qty)>500);
- if(invalid)return alert('تعداد چاپ باید بین ۱ تا ۵۰۰ باشد');
-
+ if(ids.some(x=>!Number.isInteger(Number(x.qty))||Number(x.qty)<1||Number(x.qty)>500))return alert('تعداد چاپ باید بین ۱ تا ۵۰۰ باشد');
  let total=ids.reduce((a,x)=>a+Number(x.qty),0);
  if(!confirm('تعداد کل لیبل‌های چاپی: '+total+' عدد. ادامه می‌دهید؟'))return;
-
  printByIds(ids);
 }
 
