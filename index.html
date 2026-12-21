@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
+ <link rel="manifest" href="./manifest.json">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -1510,6 +1511,17 @@ refresh();
 paymentFields();
 liveClock();
 
+</script>
+ <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js", {
+      scope: "./"
+    }).catch(error => {
+      console.error("Service Worker Error:", error);
+    });
+  });
+}
 </script>
 </body>
 </html>
