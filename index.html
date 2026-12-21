@@ -643,8 +643,8 @@ function renderProducts(){
  [p.name,p.barcode,p.category,p.color,p.size,p.brand].join(' ').toLowerCase().includes(q));
  $('pList').innerHTML=arr.slice(0,400).map(p=>`
  <div class="item">
- <b>${p.name}</b>
- <div class="muted">بارکد ${p.barcode} | ${p.color||'-'} | ${p.size||'-'}</div>
+ <b>${escapeHTML(p.name)}</b>
+ <div class="muted">بارکد ${escapeHTML(p.barcode)} | ${escapeHTML(p.color)} | ${escapeHTML(p.size)}</div>
  <div>موجودی: <b class="${p.stock<=(p.min||0)?'bad':'good'}">${money(p.stock)}</b> | خرید ${money(p.buy)} | فروش ${money(p.price)} تومان</div>
  <button class="action" onclick="editProduct('${p.id}')">ویرایش</button>
  <button class="action gray" onclick="printSingleLabel('${p.id}')">چاپ لیبل</button>
@@ -652,7 +652,7 @@ function renderProducts(){
  </div>`).join('')||'کالایی پیدا نشد';
 
  $('productOptions').innerHTML=db.products.filter(p=>p.active!==false).map(p=>
- `<option value="${p.barcode}">${p.name} ${p.color} ${p.size}</option>`).join('');
+ `<option value="${escapeHTML(p.barcode)}">${escapeHTML(p.name)} ${escapeHTML(p.color)} ${escapeHTML(p.size)}</option>`).join('');
 }
 function adjustStock(){
  let q=$('adjustSearch').value.trim();
@@ -681,7 +681,7 @@ function searchSell(){
  [p.name,p.barcode,p.color,p.size,p.category,p.brand].join(' ').toLowerCase().includes(q)).slice(0,15);
  $('sellSuggest').innerHTML=a.map(p=>`
  <div class="item" onclick="addCart('${p.id}')">
- ${p.name} ${p.color||''} ${p.size||''} | ${money(p.price)} تومان | موجودی ${money(p.stock)}
+ ${escapeHTML(p.name)} ${escapeHTML(p.color||'')} ${escapeHTML(p.size||'')} | ${money(p.price)} تومان | موجودی ${money(p.stock)}
  </div>`).join('');
 }
 function quickAdd(){
@@ -910,6 +910,7 @@ function openReturnInvoice(id){
   <option value="defective">معیوب</option>
   </select>
   <input id="rr_${i.id}" placeholder="علت مرجوعی">
+   <select id="rm_${i.id}"><option value="cash">بازپرداخت نقدی</option><option value="card">بازپرداخت کارت‌خوان</option></select>
   </div>
   <button class="action orange" onclick="processReturn('${s.id}','${i.id}')">ثبت مرجوعی</button>
   </div>`;
@@ -923,6 +924,7 @@ function processReturn(sid,pid){
  let qty=Number($('rq_'+pid).value);
  let condition=$('rs_'+pid).value;
  let reason=$('rr_'+pid).value.trim();
+ let refundMethod=$('rm_'+pid)?.value||'cash';
 
  let already=db.returns.filter(r=>r.saleId===sid&&r.productId===pid)
   .reduce((a,r)=>a+r.qty,0);
@@ -956,6 +958,8 @@ function processReturn(sid,pid){
  /* فقط بدهی باقی‌مانده همین فاکتور قابل کسر است؛ بدهی خریدهای دیگر دست‌کاری نمی‌شود. */
  r.debtReduction=0;
  r.cashRefund=refund;
+ r.cardRefund=0;
+ r.refundMethod=refundMethod;
  r.legacyDebtReview=!Number.isFinite(s.debtRemaining);
  if(Number.isFinite(s.debtRemaining)&&s.debtRemaining>0&&s.customer){
   const reduction=Math.min(s.debtRemaining,refund);
@@ -964,8 +968,12 @@ function processReturn(sid,pid){
    s.debtRemaining-=reduction;
    c.debt=Math.max(0,(Number(c.debt)||0)-reduction);
    r.debtReduction=reduction;
-   r.cashRefund=refund-reduction;
+   r.cashRefund=refundMethod==='cash'?refund-reduction:0;
+   r.cardRefund=refundMethod==='card'?refund-reduction:0;
   }
+ }else{
+  r.cashRefund=refundMethod==='cash'?refund:0;
+  r.cardRefund=refundMethod==='card'?refund:0;
  }
 
  s.returnedTotal=(s.returnedTotal||0)+refund;
@@ -1015,10 +1023,10 @@ function recordPurchase(){
  let supplier=$('buySupplier').value.trim();
  let p=db.products.find(x=>x.id===$('buyProduct').value);
  let qty=Number($('buyQty').value);
- let cost=num($('buyCost').value);
- let paid=num($('buyPaid').value);
+ let cost=Number($('buyCost').value);
+ let paid=Number($('buyPaid').value);
 
- if(!supplier||!p||!Number.isInteger(qty)||qty<1||!cost||paid>qty*cost)
+ if(!supplier||!p||p.active===false||!Number.isSafeInteger(qty)||qty<1||!Number.isSafeInteger(cost)||cost<=0||!Number.isSafeInteger(paid)||paid<0||paid>qty*cost)
   return alert('اطلاعات خرید معتبر نیست');
 
  let total=qty*cost;
@@ -1054,7 +1062,7 @@ function renderPurchases(){
 }
 function renderCustomers(){
  $('customerList').innerHTML=db.customers.map(c=>
- `<div class="item"><b>${c.name}</b> | بدهی: <b>${money(c.debt)}</b> تومان</div>`
+ `<div class="item"><b>${escapeHTML(c.name)}</b> | بدهی: <b>${money(c.debt)}</b> تومان</div>`
  ).join('')||'مشتری ثبت نشده';
 
  $('settleCustomer').innerHTML=db.customers.map(c=>
@@ -1093,7 +1101,7 @@ function settleDebt(){
 }
 function renderSuppliers(){
  $('supplierList').innerHTML=db.suppliers.map(s=>
- `<div class="item"><b>${s.name}</b> | بدهی: ${money(s.debt)} تومان</div>`
+ `<div class="item"><b>${escapeHTML(s.name)}</b> | بدهی: ${money(s.debt)} تومان</div>`
  ).join('')||'تأمین‌کننده ثبت نشده';
 
  $('supplierPayName').innerHTML=db.suppliers.map(s=>
@@ -1125,9 +1133,9 @@ function paySupplier(){
 
 function addExpense(){
  let title=$('expenseTitle').value.trim();
- let amount=num($('expenseAmount').value);
+ let amount=Number($('expenseAmount').value);
 
- if(!title||!amount)return alert('عنوان و مبلغ را وارد کنید');
+ if(!title||!Number.isSafeInteger(amount)||amount<=0)return alert('عنوان و مبلغ صحیح و معتبر را وارد کنید');
 
  db.expenses.push({
   id:uid(),title,amount,
@@ -1143,7 +1151,9 @@ function addExpense(){
  refresh();
 }
 function setOpeningCash(){
- db.cash.opening=num($('openingCash').value);
+ const openingInput=Number($('openingCash').value);
+ if(!Number.isSafeInteger(openingInput)||openingInput<0)return alert('موجودی اولیه باید عدد صحیح و غیرمنفی باشد');
+ db.cash.opening=openingInput;
  db.cash.day=today();
 
  log('تنظیم موجودی اولیه صندوق',db.cash.opening);
@@ -1154,7 +1164,8 @@ function setOpeningCash(){
 function renderCash(){
  if(!$('cashSummary'))return;
 
- $('openingCash').value=db.cash.opening||0;
+ const opening=db.cash.day===today()?(Number(db.cash.opening)||0):0;
+ $('openingCash').value=opening;
 
  let sales=db.sales.filter(s=>s.day===today());
  let expenses=db.expenses.filter(e=>e.day===today());
@@ -1173,7 +1184,8 @@ function renderCash(){
  .reduce((a,r)=>a+(Number(r.cashRefund)||0),0);
 
  let cardOut=expenses.filter(e=>e.method==='کارت‌خوان')
- .reduce((a,e)=>a+e.amount,0);
+ .reduce((a,e)=>a+e.amount,0)+
+ db.returns.filter(r=>r.day===today()).reduce((a,r)=>a+(Number(r.cardRefund)||0),0);
 
  $('cashSummary').innerHTML=`
  <div class="grid">
@@ -1181,12 +1193,12 @@ function renderCash(){
  <div class="stat">ورودی کارت‌خوان<b>${money(cardIn)}</b></div>
  <div class="stat">خروجی نقدی<b>${money(cashOut)}</b></div>
  <div class="stat">خروجی کارت‌خوان<b>${money(cardOut)}</b></div>
- <div class="stat">نقد مورد انتظار صندوق<b>${money((db.cash.opening||0)+cashIn-cashOut)}</b></div>
+ <div class="stat">نقد مورد انتظار صندوق<b>${money(opening+cashIn-cashOut)}</b></div>
  <div class="stat">خالص کارت‌خوان<b>${money(cardIn-cardOut)}</b></div>
  </div>`;
 
  $('expenseList').innerHTML=expenses.slice().reverse().map(e=>
- `<div class="item">${e.title} | ${money(e.amount)} | ${e.method} | ${e.timeText}</div>`
+ `<div class="item">${escapeHTML(e.title)} | ${money(e.amount)} | ${escapeHTML(e.method)} | ${escapeHTML(e.timeText)}</div>`
  ).join('')||'هزینه‌ای امروز ثبت نشده';
 }
 
@@ -1206,7 +1218,7 @@ function renderHome(){
  db.returns.filter(r=>r.day===today()).reduce((a,r)=>a+r.refund,0));
  $('dPaid').textContent=money(ss.reduce((a,s)=>a+s.paid,0)+
  db.settlements.filter(x=>x.day===today()).reduce((a,x)=>a+x.amount,0)-
- db.returns.filter(r=>r.day===today()).reduce((a,r)=>a+(Number(r.cashRefund)||0),0));
+ db.returns.filter(r=>r.day===today()).reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0));
  $('dProfit').textContent=money(profit);
  $('dInvoices').textContent=money(ss.length);
  $('dDebt').textContent=money(db.customers.reduce((a,c)=>a+c.debt,0));
@@ -1242,7 +1254,7 @@ function renderReports(){
  let sales=arr.reduce((a,s)=>a+s.total,0);
  let paid=arr.reduce((a,s)=>a+s.paid,0)+
  db.settlements.filter(x=>valid(x.day)).reduce((a,x)=>a+x.amount,0)-
- returns.reduce((a,r)=>a+(Number(r.cashRefund)||0),0);
+ returns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0);
 
  let profit=arr.reduce((a,s)=>a+(s.profit||0),0)-
  returns.reduce((a,r)=>a+(r.profitImpact||0),0);
@@ -1260,7 +1272,7 @@ function renderReports(){
  arr.slice().reverse().map(s=>`
  <tr><td>${s.invoiceNo}</td>
  <td>${s.dateText}<br>${s.timeText||'-'}</td>
- <td>${s.customer||'-'}</td>
+ <td>${escapeHTML(s.customer||'-')}</td>
  <td>${money(s.total)}</td>
  <td>${money(s.paid)}</td>
  <td>${money(s.debt)}</td>
@@ -1279,12 +1291,12 @@ function renderReports(){
 
  $('productProfits').innerHTML='<table><tr><th>کالا / تنوع</th><th>تعداد</th><th>سود تخمینی</th></tr>'+
  Object.entries(totals).map(([k,v])=>
- `<tr><td>${k}</td><td>${money(v.qty)}</td><td>${money(v.profit)}</td></tr>`
+ `<tr><td>${escapeHTML(k)}</td><td>${money(v.qty)}</td><td>${money(v.profit)}</td></tr>`
  ).join('')+'</table>';
 }
 function renderAudit(){
  $('auditList').innerHTML=db.audit.slice(0,100).map(a=>
- `<div class="item">${a.dateText} ${a.timeText} | ${a.action} | ${a.detail}</div>`
+ `<div class="item">${escapeHTML(a.dateText)} ${escapeHTML(a.timeText)} | ${escapeHTML(a.action)} | ${escapeHTML(a.detail)}</div>`
  ).join('')||'فعالیتی ثبت نشده';
 }
 
@@ -1458,14 +1470,15 @@ function importData(){
    !Array.isArray(x.products)||!Array.isArray(x.sales))
     throw Error('invalid');
 
-   let required=['products','sales','customers','settlements','returns','purchases','suppliers','expenses','audit'];
+   let required=['products','sales','customers','settlements','returns','purchases','suppliers','expenses','inventoryMovements','audit'];
 
    required.forEach(k=>{
     if(x[k]!==undefined&&!Array.isArray(x[k]))throw Error('invalid');
    });
 
    let newDB={...db,...x};
-   let arrays=['products','sales','customers','settlements','returns','purchases','suppliers','expenses','audit'];
+   if(Array.isArray(x.inventoryMovements)&&x.inventoryLedgerInitialized==null)newDB.inventoryLedgerInitialized=true;
+   let arrays=['products','sales','customers','settlements','returns','purchases','suppliers','expenses','inventoryMovements','audit'];
 
    arrays.forEach(k=>{
     if(!Array.isArray(newDB[k]))newDB[k]=[];
