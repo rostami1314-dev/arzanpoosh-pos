@@ -545,7 +545,9 @@ function saveProduct(){
  if(!name)return alert('نام کالا الزامی است');
 
  let old=db.products.find(p=>p.id===id);
- if(old&&!barcode)barcode=old.barcode;
+ if(old&&barcode&&barcode!==old.barcode)
+  return alert('بارکد کالا ثابت است و در ویرایش قابل تغییر نیست');
+ if(old)barcode=old.barcode;
  if(!barcode)barcode=makeEAN();
 
  if(!/^\d{13}$/.test(barcode))return alert('بارکد باید ۱۳ رقم باشد');
@@ -673,6 +675,7 @@ function addCart(id){
  renderCart();
 }
 function changeQty(id,d){
+ if(!Number.isInteger(d)||Math.abs(d)!==1)return;
  let x=cart.find(x=>x.id===id);
  let p=db.products.find(x=>x.id===id);
  if(!x||!p)return;
@@ -735,7 +738,7 @@ function completeSale(){
 
  for(let x of cart){
   let p=db.products.find(p=>p.id===x.id);
-  if(!p||p.active===false||p.stock<x.qty)return alert('موجودی '+x.name+' کافی نیست');
+  if(!p||p.active===false||!Number.isInteger(x.qty)||x.qty<1||p.stock<x.qty)return alert('موجودی یا تعداد '+x.name+' معتبر نیست');
  }
 
  let now=stamp();
@@ -788,6 +791,9 @@ function completeSale(){
 
 /* نمایش و چاپ فاکتور */
 
+function escapeHTML(value){
+ return String(value??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
+}
 function showInvoice(id,printNow=false){
  let s=db.sales.find(x=>x.id===id);
  if(!s)return;
@@ -803,9 +809,9 @@ function showInvoice(id,printNow=false){
  <h2>ارزان‌پوش</h2>
  <h3>فاکتور ${s.invoiceNo}</h3>
  <p>تاریخ: ${s.dateText} - ساعت: ${s.timeText||'-'}</p>
- <p>مشتری: ${s.customer||'آزاد'}</p>
+ <p>مشتری: ${escapeHTML(s.customer||'آزاد')}</p>
  <table><tr><th>کالا</th><th>رنگ/سایز</th><th>تعداد</th><th>قیمت</th><th>جمع</th></tr>
- ${s.items.map(i=>`<tr><td>${i.name}</td><td>${i.color||''}/${i.size||''}</td><td>${i.qty}</td><td>${money(i.price)}</td><td>${money(i.price*i.qty)}</td></tr>`).join('')}
+ ${s.items.map(i=>`<tr><td>${escapeHTML(i.name)}</td><td>${escapeHTML(i.color||'')}/${escapeHTML(i.size||'')}</td><td>${money(i.qty)}</td><td>${money(i.price)}</td><td>${money(i.price*i.qty)}</td></tr>`).join('')}
  </table>
  <p>جمع: ${money(s.subtotal||s.total)}</p>
  <p>تخفیف: ${money(s.discount)}</p>
