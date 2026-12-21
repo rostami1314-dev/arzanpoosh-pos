@@ -2314,7 +2314,8 @@ function runVoiceCommand(rawOverride){
  if(!raw){voiceSay('لطفاً فرمان را بگویید یا بنویسید.');return;}
  const q=normalizeVoiceText(raw);
  if(q.includes('بکاپ')||q.includes('بک آپ')||q.includes('پشتیبان بگیر')||q.includes('نسخه پشتیبان')||q.includes('پشتیبان‌گیری کن')){
-  createLocalBackup(true).then(()=>voiceSay('نسخه پشتیبان امروز با موفقیت در حافظه امن مرورگر ذخیره شد.')).catch(()=>voiceSay('پشتیبان‌گیری انجام نشد. از بخش پشتیبان‌گیری فایل JSON را دانلود کنید.'));
+  exportData();
+  createLocalBackup(true).then(()=>voiceSay('درخواست بکاپ انجام شد. فایل JSON برای ذخیره در دستگاه آماده شد و نسخه داخلی هم ذخیره شد.')).catch(()=>voiceSay('نسخه داخلی ذخیره نشد؛ فایل دانلودشده را نگه دارید.'));
   return;
  }
  if(voiceProductIntent(q,raw)){voiceRegisterProduct(raw,q);return;}
