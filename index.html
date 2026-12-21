@@ -793,26 +793,44 @@ function voiceOpenTab(id){
  const btn=buttons.find(b=>(b.getAttribute('onclick')||'').includes("tab('"+id+"'"));
  return tab(id,btn||null);
 }
+function safeRender(name,fn){
+ try{fn();return true;}
+ catch(e){
+  console.error('ArzanPoosh render error ['+name+']:',e);
+  let box=$('appRuntimeNotice');
+  if(!box){
+   box=document.createElement('div');
+   box.id='appRuntimeNotice';
+   box.style.cssText='position:relative;z-index:9999;margin:10px;padding:12px;border:1px solid #f59e0b;border-radius:10px;background:#fffbeb;color:#92400e;font:12px Tahoma;direction:rtl';
+   const host=document.querySelector('main')||document.body;
+   host.insertBefore(box,host.firstChild);
+  }
+  box.textContent='بخش «'+name+'» با خطا روبه‌رو شد. سایر بخش‌ها قابل استفاده‌اند؛ لطفاً از اطلاعات خود پشتیبان بگیرید.';
+  return false;
+ }
+}
 function refresh(){
- liveClock();
- renderHome();
- renderProducts();
- renderInventoryMovements();
- renderCart();
- renderCustomers();
- renderSuppliers();
- renderPurchases();
- renderReports();
- renderReturns();
- renderCash();
- renderStocktake();
- renderCashClosing();
- renderLabels();
- if($('labelElementControls')&&!$('labelElementControls').dataset.ready){$('labelElementControls').dataset.ready='1';renderLabelDesigner();}
- renderSalesMini();
- fillProductSelect();
- renderAudit();
- paymentFields();
+ safeRender('ساعت',liveClock);
+ safeRender('داشبورد',renderHome);
+ safeRender('کالاها',renderProducts);
+ safeRender('گردش موجودی',renderInventoryMovements);
+ safeRender('فروش',renderCart);
+ safeRender('مشتریان',renderCustomers);
+ safeRender('تأمین‌کنندگان',renderSuppliers);
+ safeRender('خریدها',renderPurchases);
+ safeRender('گزارش‌ها',renderReports);
+ safeRender('مرجوعی',renderReturns);
+ safeRender('صندوق',renderCash);
+ safeRender('انبارگردانی',renderStocktake);
+ safeRender('بستن صندوق',renderCashClosing);
+ safeRender('لیبل‌ها',renderLabels);
+ if($('labelElementControls')&&!$('labelElementControls').dataset.ready){
+  safeRender('طراح لیبل',()=>{renderLabelDesigner();$('labelElementControls').dataset.ready='1';});
+ }
+ safeRender('فروش‌های اخیر',renderSalesMini);
+ safeRender('فهرست کالا',fillProductSelect);
+ safeRender('سوابق',renderAudit);
+ safeRender('روش پرداخت',paymentFields);
 }
 
 /* بارکد EAN-13 */
@@ -1503,6 +1521,51 @@ function printLedger(elementId,title){
  const w=window.open('','_blank');if(!w)return alert('اجازه بازشدن پنجره چاپ داده نشده است.');
  w.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="UTF-8"><title>'+escapeHTML(title)+'</title><style>body{font-family:Tahoma,Arial;padding:20px;color:#111}h2{margin-bottom:20px}.notice{padding:10px;border:1px solid #ccc;margin:10px 0}.tablewrap{overflow:visible}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #aaa;padding:8px;text-align:center}th{background:#eee}</style><h2>ارزان‌پوش | '+escapeHTML(title)+'</h2>'+host.innerHTML+'<script>window.onload=()=>window.print()<\\/script></html>');
  w.document.close();
+}
+async function startPurchaseReturnCamera(){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia||!('BarcodeDetector' in window)){
+   $('purchaseReturnCameraMsg').textContent='مرورگر اسکن دوربینی بارکد را پشتیبانی نمی‌کند؛ بارکد را دستی وارد کنید یا از بارکدخوان استفاده کنید.';
+   return;
+  }
+  stopPurchaseReturnCamera();
+  const formats=await BarcodeDetector.getSupportedFormats();
+  const wanted=['ean_13','code_39','code_128','ean_8','upc_a','upc_e','itf'];
+  const supported=wanted.filter(x=>formats.includes(x));
+  if(!supported.length){$('purchaseReturnCameraMsg').textContent='فرمت بارکد پشتیبانی نمی‌شود.';return;}
+  purchaseReturnDetector=new BarcodeDetector({formats:supported});
+  purchaseReturnCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  const video=$('purchaseReturnCamera');
+  video.srcObject=purchaseReturnCameraStream;
+  video.classList.remove('hidden');
+  await video.play();
+  $('purchaseReturnCameraMsg').textContent='دوربین فعال است؛ بارکد کالا را روبه‌روی دوربین قرار دهید.';
+  purchaseReturnCameraTimer=setInterval(async()=>{
+   if(purchaseReturnScanBusy||!purchaseReturnCameraStream||video.readyState<2)return;
+   purchaseReturnScanBusy=true;
+   try{
+    const found=await purchaseReturnDetector.detect(video);
+    if(found.length&&found[0].rawValue){
+     const code=found[0].rawValue.trim();
+     stopPurchaseReturnCamera();
+     $('purchaseReturnBarcode').value=code;
+     $('purchaseReturnCameraMsg').textContent='بارکد خوانده شد: '+code;
+     findPurchaseForReturn();
+    }
+   }catch(e){console.error('Purchase return barcode scan:',e);}
+   purchaseReturnScanBusy=false;
+  },350);
+ }catch(e){
+  stopPurchaseReturnCamera();
+  $('purchaseReturnCameraMsg').textContent='دسترسی دوربین ممکن نشد. مجوز دوربین و اتصال HTTPS را بررسی کنید.';
+ }
+}
+function stopPurchaseReturnCamera(){
+ if(purchaseReturnCameraTimer){clearInterval(purchaseReturnCameraTimer);purchaseReturnCameraTimer=null;}
+ if(purchaseReturnCameraStream){purchaseReturnCameraStream.getTracks().forEach(t=>t.stop());purchaseReturnCameraStream=null;}
+ const video=$('purchaseReturnCamera');
+ if(video){video.pause();video.srcObject=null;video.classList.add('hidden');}
+ purchaseReturnDetector=null;
 }
 function findPurchaseForReturn(){
  const code=$('purchaseReturnBarcode').value.trim();if(!code)return;
