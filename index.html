@@ -1239,7 +1239,7 @@ function findPurchaseForReturn(){
  const p=db.products.find(x=>x.barcode===code);if(!p){$('purchaseReturnMatches').textContent='بارکد کالا پیدا نشد.';return;}
  const matches=db.purchases.filter(x=>x.productId===p.id&&x.qty-(db.purchaseReturns||[]).filter(r=>r.purchaseId===x.id).reduce((a,r)=>a+(Number(r.qty)||0),0)>0).slice().reverse();
  if(!matches.length){$('purchaseReturnMatches').textContent='برای این بارکد خرید با تعداد برگشت‌نخورده وجود ندارد.';return;}
- $('purchaseReturnMatches').innerHTML=matches.map(x=>{const returned=(db.purchaseReturns||[]).filter(r=>r.purchaseId===x.id).reduce((a,r)=>a+(Number(r.qty)||0),0);return '<div class="item"><b>'+escapeHTML(x.productName)+'</b> | '+escapeHTML(x.supplier)+' | خرید '+escapeHTML(x.dateText||'')+' | تعداد باقی‌مانده: '+money(x.qty-returned)+' | قیمت خرید: '+money(x.cost)+'<button class="action orange" onclick="returnPurchase(\\''+x.id+'\\')">ثبت برگشت از این خرید</button></div>';}).join('');
+ $('purchaseReturnMatches').innerHTML=matches.map(x=>{const returned=(db.purchaseReturns||[]).filter(r=>r.purchaseId===x.id).reduce((a,r)=>a+(Number(r.qty)||0),0);return '<div class="item"><b>'+escapeHTML(x.productName)+'</b> | '+escapeHTML(x.supplier)+' | خرید '+escapeHTML(x.dateText||'')+' | تعداد باقی‌مانده: '+money(x.qty-returned)+' | قیمت خرید: '+money(x.cost)+'<button class="action orange" data-purchase-return="${escapeHTML(x.id)}" onclick="returnPurchase(this.dataset.purchaseReturn)">ثبت برگشت از این خرید</button></div>';}).join('');
 }
 function returnPurchase(purchaseId){
  const purchase=db.purchases.find(x=>x.id===purchaseId);if(!purchase)return;
