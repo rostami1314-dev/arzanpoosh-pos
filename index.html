@@ -2096,9 +2096,10 @@ async function createLocalBackup(force=false){
  return backupRunPromise;
 }
 async function autoBackupAfterSave(){
+ if(backupRunPromise)return;
  try{
-  const rows=await backupRecords();
-  if(!rows.some(x=>x.day===today()))await createLocalBackup();
+  // نسخه همان روز با آخرین تغییرات به‌روزرسانی می‌شود؛ حین ساخت بکاپ، ذخیره تو در تو اجرا نمی‌کنیم.
+  await createLocalBackup(true);
  }catch(e){
   const status=$('backupAutoStatus');
   if(status)status.textContent='پشتیبان خودکار در دسترس نیست؛ فایل JSON را دانلود کنید.';
