@@ -1585,7 +1585,7 @@ function updateLabelPreview(){
  $('labelPreview').querySelectorAll('[data-label-key]').forEach(el=>{el.style.outline='1px dashed #9ca3af';el.style.touchAction='none';});
 }
 let labelDrag=null;
-function startLabelDrag(e,key){e.preventDefault();const d=readLabelDesign(),el=d.elements[key];if(!el)return;labelDrag={key,startX:e.clientX,startY:e.clientY,x:el.x,y:el.y,scale:Math.min(5,Math.max(2,260/d.width))};}
+function startLabelDrag(e,key){e.preventDefault();const d=readLabelDesign(),el=d.elements[key];if(!el)return;labelDrag={key,startX:e.clientX,startY:e.clientY,x:el.x,y:el.y,w:el.w,h:el.h,scale:Math.min(5,Math.max(2,260/d.width))};}
 document.addEventListener('pointerdown',e=>{const el=e.target.closest('#labelPreview [data-label-key]');if(el)startLabelDrag(e,el.dataset.labelKey);});
 document.addEventListener('pointermove',e=>{
  if(!labelDrag)return;
