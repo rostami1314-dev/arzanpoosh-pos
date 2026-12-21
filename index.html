@@ -2308,11 +2308,13 @@ function startVoiceListening(){
  if(voiceListening)return;
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SpeechRecognition){
-  voiceSay('تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. لطفاً از مرورگر سازگار با میکروفون استفاده کنید.');
-  $('voiceState').textContent='تشخیص گفتار پشتیبانی نمی‌شود';
+  $('voiceState').textContent='مرورگر این قابلیت گفتاری را پشتیبانی نمی‌کند.';
+  voiceSay('تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. از Chrome استفاده کنید و مجوز میکروفون را بدهید.');
   return;
  }
  voiceCapturedText='';voiceFinishRequested=false;voiceAutoListen=true;
+ $('voiceState').textContent='درخواست دسترسی به میکروفون...';
+ $('voiceTranscript').textContent='در حال آماده‌سازی دستیار صوتی...';
  try{
   voiceRecognition=new SpeechRecognition();
   voiceRecognition.lang=db.settings.voiceLanguage||'fa-IR';
@@ -2321,55 +2323,62 @@ function startVoiceListening(){
   voiceRecognition.maxAlternatives=1;
   voiceRecognition.onstart=()=>{
    voiceListening=true;
-   $('voiceState').textContent='در حال شنیدن؛ در پایان بگویید «پایان»';
-   $('voiceTranscript').textContent='گوش می‌دهم... فرمان‌ها را پشت سر هم بگویید.';
+   $('voiceState').textContent='در حال شنیدن؛ فرمان را بگویید و در صورت تمایل بگویید «پایان».';
+   $('voiceTranscript').textContent='گوش می‌دهم...';
    $('voiceStartBtn').textContent='🎙 در حال شنیدن...';
    $('voiceStartBtn').disabled=true;
   };
   voiceRecognition.onresult=e=>{
    let finalChunk='';
    for(let i=e.resultIndex;i<e.results.length;i++){
-    const text=(e.results[i][0]?.transcript||'').trim();
-    if(e.results[i].isFinal&&text)finalChunk+=' '+text;
+    const spoken=(e.results[i][0]?.transcript||'').trim();
+    if(e.results[i].isFinal&&spoken)finalChunk+=' '+spoken;
    }
    if(finalChunk){
     voiceCapturedText=(voiceCapturedText+' '+finalChunk).trim();
     $('voiceTranscript').textContent=voiceCapturedText;
-    if(/(^|\\s)(پایان|تموم|تمام|خلاص)(\\s|$)/i.test(normalizeVoiceText(finalChunk))){
+    const tokens=normalizeVoiceText(finalChunk).split(/\s+/);
+    if(tokens.some(t=>['پایان','تموم','تمام','خلاص'].includes(t))){
      voiceFinishRequested=true;
-     $('voiceState').textContent='پایان دریافت شد؛ در حال پردازش همه فرمان‌ها';
+     $('voiceState').textContent='فرمان دریافت شد؛ در حال اجرا...';
      try{voiceRecognition.stop();}catch(err){}
     }
    }
   };
   voiceRecognition.onerror=e=>{
    voiceListening=false;voiceAutoListen=false;
-   $('voiceState').textContent='خطای میکروفون یا تشخیص گفتار';
-   $('voiceTranscript').textContent=e.error==='not-allowed'?'مجوز میکروفون داده نشده است.':e.error==='network'?'سرویس تشخیص گفتار مرورگر به اینترنت نیاز دارد.':'گفتار تشخیص داده نشد؛ دوباره تلاش کنید.';
+   const messages={
+    'not-allowed':'مجوز میکروفون داده نشده است. از تنظیمات سایت، دسترسی میکروفون را فعال کنید.',
+    'service-not-allowed':'سرویس تشخیص گفتار اجازه اجرا ندارد.',
+    'network':'سرویس تشخیص گفتار مرورگر به اینترنت نیاز دارد؛ اتصال اینترنت را بررسی کنید.',
+    'audio-capture':'میکروفون پیدا نشد یا در دسترس نیست.',
+    'no-speech':'صدایی دریافت نشد؛ دوباره دکمه فرمان شنیدن را بزنید.'
+   };
+   const msg=messages[e.error]||'خطای تشخیص گفتار: '+(e.error||'نامشخص');
+   $('voiceState').textContent=msg;
+   $('voiceTranscript').textContent=msg;
    resetVoiceButton();
   };
   voiceRecognition.onend=()=>{
-   voiceListening=false;voiceRecognition=null;
-   if(voiceFinishRequested){
-    voiceAutoListen=false;
-    const command=voiceCapturedText.replace(/(^|\\s)(پایان|تموم|تمام|خلاص)(\\s|$)/ig,' ').trim();
-    resetVoiceButton();
-    if(command){
-     $('voiceState').textContent='فرمان کامل شد؛ در حال اجرا';
-     runVoiceCommand(command);
-    }else{
-     $('voiceState').textContent='فرمان خالی بود';
-     voiceSay('فرمانی قبل از پایان دریافت نکردم.');
-    }
-   }else if(voiceAutoListen){
-    $('voiceState').textContent='شنیدن قطع شد؛ برای شروع دوباره دکمه را بزنید';
-    resetVoiceButton();
-   }else resetVoiceButton();
+   voiceListening=false;voiceRecognition=null;voiceAutoListen=false;
+   const command=voiceCapturedText.split(/\s+/).filter(t=>!['پایان','تموم','تمام','خلاص'].includes(normalizeVoiceText(t))).join(' ').trim();
+   resetVoiceButton();
+   if(command){
+    $('voiceState').textContent='فرمان دریافت شد؛ در حال اجرا...';
+    runVoiceCommand(command);
+   }else if(voiceFinishRequested){
+    $('voiceState').textContent='فرمان خالی بود';
+    voiceSay('فرمانی دریافت نکردم. دوباره تلاش کنید.');
+   }else{
+    $('voiceState').textContent='شنیدن متوقف شد؛ برای شروع دوباره دکمه را بزنید.';
+    $('voiceTranscript').textContent='هنوز فرمانی دریافت نشده است.';
+   }
   };
   voiceRecognition.start();
  }catch(e){
   voiceListening=false;voiceAutoListen=false;resetVoiceButton();
-  voiceSay('شروع میکروفون ممکن نشد. مجوز میکروفون و اتصال امن صفحه را بررسی کنید.');
+  const msg='شروع میکروفون ممکن نشد. مجوز میکروفون و اتصال امن صفحه را بررسی کنید.';
+  $('voiceState').textContent=msg;voiceSay(msg);
  }
 }
 function resetVoiceButton(){
