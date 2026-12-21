@@ -67,10 +67,10 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 .voice-head,.voice-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .voice-head{justify-content:space-between;margin-bottom:8px;color:#1e3a8a}
 .voice-state{font-size:11px;color:#15803d}
-.voice-controls select{flex:1;min-width:120px;width:auto;margin:3px 0}
 .voice-controls .action{margin:3px}
-.voice-panel input{margin:5px 0}
-.voice-transcript{padding:9px;margin:6px 0;background:#f1f5f9;border-radius:8px;font-size:13px;line-height:1.9;min-height:38px}
+.voice-controls{justify-content:center}
+.voice-controls #voiceStartBtn{width:100%;min-height:54px;font-size:16px}
+.voice-transcript{padding:9px;margin:6px 0;background:#f1f5f9;border-radius:8px;font-size:13px;line-height:1.9;min-height:48px;white-space:pre-wrap}
 @media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:380px){.grid{grid-template-columns:1fr}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{nav,header,.no-print{display:none!important}body{background:white}main{max-width:none;padding:0}.card{box-shadow:none}}
@@ -98,18 +98,12 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 </nav>
 
 <section id="voiceAssistant" class="voice-panel no-print" aria-label="دستیار صوتی ارزان‌پوش">
- <div class="voice-head"><strong>🎙 دستیار صوتی ارزان‌پوش</strong><span id="voiceState" class="voice-state">آماده فرمان محلی</span></div>
+ <div class="voice-head"><strong>🎙 دستیار صوتی ارزان‌پوش</strong><span id="voiceState" class="voice-state">آماده شنیدن فرمان</span></div>
  <div class="voice-controls">
-  <select id="voiceLanguage" aria-label="زبان دستیار" onchange="setVoiceLanguage(this.value)">
-   <option value="fa-IR">فارسی</option><option value="ckb-IQ">کردی سورانی</option>
-  </select>
-  <button class="action purple" id="voiceStartBtn" type="button" onclick="startVoiceListening()">🎤 شروع گوش‌به‌فرمان</button>
-  <button class="action gray" type="button" onclick="stopVoiceListening()">توقف گوش‌به‌فرمان</button>
+  <button class="action purple" id="voiceStartBtn" type="button" onclick="startVoiceListening()">🎤 فرمان شنیدن</button>
  </div>
- <input id="voiceCommandInput" type="text" placeholder="یا دستور را بنویسید؛ مثلاً موجودی تی‌شرت مشکی" onkeydown="if(event.key==='Enter'){event.preventDefault();runVoiceCommand()}">
- <div class="voice-controls"><button class="action green" type="button" onclick="runVoiceCommand()">اجرای فرمان</button><button class="action gray" type="button" onclick="speakVoiceHelp()">راهنما</button></div>
- <div id="voiceTranscript" class="voice-transcript" aria-live="polite">فرمان‌های خواندن گزارش و جابه‌جایی بین بخش‌ها به‌صورت محلی اجرا می‌شوند.</div>
- <div class="muted">فرمان‌های محلی پس از تبدیل گفتار به متن بدون اینترنت پردازش می‌شوند. تشخیص گفتار به پشتیبانی مرورگر وابسته است و ممکن است اینترنت بخواهد. اتصال هوش مصنوعی آنلاین در مرحله بعد و با درگاه امن انجام می‌شود.</div>
+ <div id="voiceTranscript" class="voice-transcript" aria-live="polite">فرمان‌ها را پشت سر هم بگویید و در پایان بگویید «پایان» تا دستیار پردازش را شروع کند.</div>
+ <div class="muted">برای تمام‌کردن ضبط، بگویید «پایان». تشخیص گفتار به پشتیبانی مرورگر و مجوز میکروفون وابسته است.</div>
 </section>
 
 <main>
@@ -2066,101 +2060,97 @@ function stopCamera(){
  $('cameraMsg').textContent='';
 }
 
-/* دستیار صوتی محلی ارزان‌پوش - نسخه نخست، فقط فرمان‌های امن و خواندنی */
-let voiceRecognition=null,voiceListening=false;
+/* دستیار صوتی ارزان‌پوش - فرمان چندبخشی با پایان صوتی */
+let voiceRecognition=null,voiceListening=false,voiceAutoListen=false;
+let voiceCapturedText='',voiceFinishRequested=false;
 function normalizeVoiceText(value){
  const digits={'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
  return String(value||'').replace(/[۰-۹٠-٩]/g,ch=>digits[ch]||ch).replace(/[\u200c\u200f]/g,' ').replace(/[؟?!،,.؛:]/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
 }
-function setVoiceLanguage(language){
- if(!['fa-IR','ckb-IQ'].includes(language))language='fa-IR';
- db.settings.voiceLanguage=language;
- save();
- const state=$('voiceState');
- if(state)state.textContent=language==='fa-IR'?'زبان فارسی انتخاب شد':'زمان کردی سورانی انتخاب شد';
-}
-let voiceAutoListen=false;
-let voiceRestartTimer=null;
 function voiceSay(message){
  const box=$('voiceTranscript');if(box)box.textContent=message;
- if(!('speechSynthesis' in window)){
-  if(voiceAutoListen){clearTimeout(voiceRestartTimer);voiceRestartTimer=setTimeout(()=>{if(voiceAutoListen)startVoiceListening();},900);}
-  return;
- }
+ if(!('speechSynthesis' in window))return;
  try{
   window.speechSynthesis.cancel();
   const utterance=new SpeechSynthesisUtterance(message);
   utterance.lang=db.settings.voiceLanguage||'fa-IR';
   utterance.rate=0.94;utterance.pitch=1;
-  utterance.onend=()=>{if(voiceAutoListen){clearTimeout(voiceRestartTimer);voiceRestartTimer=setTimeout(()=>{if(voiceAutoListen&&!voiceListening)startVoiceListening();},350);}};
-  utterance.onerror=()=>{if(voiceAutoListen){clearTimeout(voiceRestartTimer);voiceRestartTimer=setTimeout(()=>{if(voiceAutoListen&&!voiceListening)startVoiceListening();},700);}};
   window.speechSynthesis.speak(utterance);
- }catch(e){
-  if(voiceAutoListen){clearTimeout(voiceRestartTimer);voiceRestartTimer=setTimeout(()=>{if(voiceAutoListen&&!voiceListening)startVoiceListening();},900);}
- }
+ }catch(e){}
 }
 function startVoiceListening(){
- voiceAutoListen=true;
+ if(voiceListening)return;
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SpeechRecognition){
-  voiceAutoListen=false;
-  voiceSay('تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. می‌توانید فرمان را در کادر بنویسید.');
+  voiceSay('تشخیص گفتار در این مرورگر پشتیبانی نمی‌شود. لطفاً از مرورگر سازگار با میکروفون استفاده کنید.');
+  $('voiceState').textContent='تشخیص گفتار پشتیبانی نمی‌شود';
   return;
  }
- if(voiceListening)return;
+ voiceCapturedText='';voiceFinishRequested=false;voiceAutoListen=true;
  try{
   voiceRecognition=new SpeechRecognition();
   voiceRecognition.lang=db.settings.voiceLanguage||'fa-IR';
-  voiceRecognition.continuous=false;
-  voiceRecognition.interimResults=false;
+  voiceRecognition.continuous=true;
+  voiceRecognition.interimResults=true;
   voiceRecognition.maxAlternatives=1;
-  voiceRecognition.onstart=()=>{voiceListening=true;$('voiceState').textContent=voiceAutoListen?'گوش‌به‌فرمان؛ پس از هر دستور دوباره آماده می‌شوم':'در حال گوش دادن...';};
-  voiceRecognition.onresult=e=>{
-   const phrase=(e.results?.[e.resultIndex]?.[0]?.transcript||'').trim();
-   if(!phrase)return;
-   $('voiceCommandInput').value=phrase;
-   $('voiceState').textContent='دستور دریافت شد؛ در حال اجرا';
-   $('voiceTranscript').textContent='دستور شما: '+phrase;
-   try{voiceRecognition.stop();}catch(err){}
-   runVoiceCommand();
+  voiceRecognition.onstart=()=>{
+   voiceListening=true;
+   $('voiceState').textContent='در حال شنیدن؛ در پایان بگویید «پایان»';
+   $('voiceTranscript').textContent='گوش می‌دهم... فرمان‌ها را پشت سر هم بگویید.';
+   $('voiceStartBtn').textContent='🎙 در حال شنیدن...';
+   $('voiceStartBtn').disabled=true;
   };
-  voiceRecognition.onerror=e=>{
-   voiceListening=false;
-   $('voiceState').textContent='خطای تشخیص گفتار';
-   const msg=e.error==='not-allowed'?'مجوز میکروفون داده نشده است.':e.error==='network'?'تشخیص گفتار مرورگر به اینترنت یا سرویس گفتار نیاز دارد.':'گفتار تشخیص داده نشد؛ دوباره تلاش کنید یا فرمان را بنویسید.';
-   $('voiceTranscript').textContent=msg;
-   if(voiceAutoListen&&e.error!=='not-allowed'&&e.error!=='service-not-allowed'){
-    clearTimeout(voiceRestartTimer);voiceRestartTimer=setTimeout(()=>{if(voiceAutoListen&&!voiceListening)startVoiceListening();},1200);
+  voiceRecognition.onresult=e=>{
+   let finalChunk='';
+   for(let i=e.resultIndex;i<e.results.length;i++){
+    const text=(e.results[i][0]?.transcript||'').trim();
+    if(e.results[i].isFinal&&text)finalChunk+=' '+text;
+   }
+   if(finalChunk){
+    voiceCapturedText=(voiceCapturedText+' '+finalChunk).trim();
+    $('voiceTranscript').textContent=voiceCapturedText;
+    if(/(^|\\s)(پایان|تموم|تمام|خلاص)(\\s|$)/i.test(normalizeVoiceText(finalChunk))){
+     voiceFinishRequested=true;
+     $('voiceState').textContent='پایان دریافت شد؛ در حال پردازش همه فرمان‌ها';
+     try{voiceRecognition.stop();}catch(err){}
+    }
    }
   };
+  voiceRecognition.onerror=e=>{
+   voiceListening=false;voiceAutoListen=false;
+   $('voiceState').textContent='خطای میکروفون یا تشخیص گفتار';
+   $('voiceTranscript').textContent=e.error==='not-allowed'?'مجوز میکروفون داده نشده است.':e.error==='network'?'سرویس تشخیص گفتار مرورگر به اینترنت نیاز دارد.':'گفتار تشخیص داده نشد؛ دوباره تلاش کنید.';
+   resetVoiceButton();
+  };
   voiceRecognition.onend=()=>{
-   voiceListening=false;
-   if(!voiceAutoListen&&$('voiceState').textContent.includes('گوش دادن'))$('voiceState').textContent='آماده فرمان محلی';
+   voiceListening=false;voiceRecognition=null;
+   if(voiceFinishRequested){
+    voiceAutoListen=false;
+    const command=voiceCapturedText.replace(/(^|\\s)(پایان|تموم|تمام|خلاص)(\\s|$)/ig,' ').trim();
+    resetVoiceButton();
+    if(command){
+     $('voiceState').textContent='فرمان کامل شد؛ در حال اجرا';
+     runVoiceCommand(command);
+    }else{
+     $('voiceState').textContent='فرمان خالی بود';
+     voiceSay('فرمانی قبل از پایان دریافت نکردم.');
+    }
+   }else if(voiceAutoListen){
+    $('voiceState').textContent='شنیدن قطع شد؛ برای شروع دوباره دکمه را بزنید';
+    resetVoiceButton();
+   }else resetVoiceButton();
   };
   voiceRecognition.start();
  }catch(e){
-  voiceListening=false;
+  voiceListening=false;voiceAutoListen=false;resetVoiceButton();
   voiceSay('شروع میکروفون ممکن نشد. مجوز میکروفون و اتصال امن صفحه را بررسی کنید.');
  }
 }
-function stopVoiceListening(){
- voiceAutoListen=false;
- clearTimeout(voiceRestartTimer);
- if('speechSynthesis' in window)try{window.speechSynthesis.cancel();}catch(e){}
- if(voiceRecognition){try{voiceRecognition.onresult=null;voiceRecognition.onend=null;voiceRecognition.stop();}catch(e){}voiceRecognition=null;}
- voiceListening=false;
- if($('voiceState'))$('voiceState').textContent='گوش‌به‌فرمان متوقف شد';
+function resetVoiceButton(){
+ const b=$('voiceStartBtn');if(b){b.disabled=false;b.textContent='🎤 فرمان شنیدن';}
 }
-function voiceOpenTab(id){
- const btn=[...document.querySelectorAll('#nav button')].find(b=>(b.getAttribute('onclick')||'').includes("tab('"+id+"'"));
- if(!btn||!$(id))return false;
- tab(id,btn);return true;
-}
-function speakVoiceHelp(){
- voiceSay('می‌توانید بگویید: برو به کالا و انبار، برو به فروش، گزارش فروش امروز، سود امروز، موجودی تی‌شرت مشکی، کالاهای کم موجود، یا تعداد فاکتورهای امروز.');
-}
-function runVoiceCommand(){
- const input=$('voiceCommandInput'),raw=(input?.value||'').trim();
+function runVoiceCommand(rawOverride){
+ const raw=String(rawOverride??'').trim();
  if(!raw){voiceSay('لطفاً فرمان را بگویید یا بنویسید.');return;}
  const q=normalizeVoiceText(raw);
  const navCommands=[
@@ -2217,6 +2207,7 @@ function runVoiceCommand(){
  voiceSay('این فرمان در نسخه فعلی شناخته نشد. فعلاً می‌توانم بخش‌ها را باز کنم و گزارش فروش، سود، فاکتورها و موجودی را بخوانم. برای راهنما دکمه راهنما را بزنید.');
 }
 
+
 /* راه‌اندازی اولیه */
 
 window.addEventListener('beforeunload',()=>{
@@ -2232,7 +2223,7 @@ save();
 refresh();
 paymentFields();
 startLiveClock();
-if($('voiceLanguage'))$('voiceLanguage').value=db.settings.voiceLanguage||'fa-IR';
+
 
 </script>
  <script>
