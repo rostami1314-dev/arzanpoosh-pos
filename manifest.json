@@ -1,12 +1,11 @@
-
-  "background_color": "#afbecc",
-  "dir": "ltr",
+{
+  "name": "ارزان‌پوش | مدیریت فروشگاه",
+  "short_name": "ارزان‌پوش",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "name": "rostami1314-dev.github",
-  "orientation": "any",
-  "scope": "/",
-  "short_name": "rostami1314-dev.github",
-  "start_url": "/",
+  "background_color": "#f1f5f9",
   "theme_color": "#172554",
-  "description": "Arzan Poosh Store"
+  "lang": "fa",
+  "dir": "rtl"
 }
