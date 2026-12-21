@@ -1,15 +1,12 @@
 
-
-{
-  "name": "ارزان پوش",
-  "short_name": "ارزان پوش",
-  "description": "سیستم مدیریت فروشگاه ارزان پوش",
-  "start_url": "./",
-  "scope": "./",
+  "background_color": "#afbecc",
+  "dir": "ltr",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#ffffff",
-  "theme_color": "#171717",
-  "lang": "fa",
-  "dir": "rtl"
+  "name": "rostami1314-dev.github",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "rostami1314-dev.github",
+  "start_url": "/",
+  "theme_color": "#172554",
+  "description": "Arzan Poosh Store"
 }
