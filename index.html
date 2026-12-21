@@ -226,6 +226,12 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 <p class="muted">بارکد کالای برگشتی را اسکن کن؛ اگر کالا در چند فاکتور فروخته شده باشد، فاکتور درست را انتخاب کن. هر اسکن یک عدد ثبت می‌کند.</p>
 <label>اسکن بارکد کالای برگشتی</label>
 <input id="returnBarcodeScan" placeholder="بارکد را اسکن کن و Enter بزن" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();scanReturnBarcode()}">
+<div class="row no-print">
+<button class="action gray" type="button" onclick="startReturnCamera()">📷 اسکن با دوربین</button>
+<button class="action red" type="button" onclick="stopReturnCamera()">بستن دوربین</button>
+</div>
+<video id="returnCamera" class="hidden" autoplay playsinline muted style="width:100%;max-height:280px;background:#111;border-radius:10px"></video>
+<div id="returnCameraMsg" class="muted"></div>
 <div class="grid">
 <div><label>وضعیت کالا</label><select id="scanReturnCondition"><option value="good">سالم؛ بازگشت به موجودی</option><option value="defective">معیوب؛ عدم بازگشت به موجودی</option></select></div>
 <div><label>روش بازپرداخت</label><select id="scanReturnMethod"><option value="cash">نقدی</option><option value="card">کارت‌خوان</option></select></div>
@@ -446,6 +452,7 @@ let db={
 };
 
 let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false,lastSavedDB=null;
+let returnCameraStream=null,returnDetector=null,returnCameraTimer=null,returnScanBusy=false;
 
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
@@ -1016,6 +1023,51 @@ function commitScannedReturn(sid,pid){
  processReturn(sid,pid);
  $('scanReturnStatus').textContent='مرجوعی بارکد '+item.name+' ثبت شد؛ موجودی و گزارش فروش به‌روزرسانی شدند.';
  inputFocusReturnScanner();
+}
+async function startReturnCamera(){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia||!('BarcodeDetector' in window)){
+   $('returnCameraMsg').textContent='مرورگر این دستگاه اسکن دوربینی بارکد را پشتیبانی نمی‌کند؛ از بارکدخوان بلوتوث/USB یا ورود دستی استفاده کن.';
+   return;
+  }
+  stopReturnCamera();
+  const formats=await BarcodeDetector.getSupportedFormats();
+  const wanted=['ean_13','code_39','code_128','ean_8','upc_a','upc_e','itf'];
+  const supported=wanted.filter(x=>formats.includes(x));
+  if(!supported.length){$('returnCameraMsg').textContent='فرمت بارکد پشتیبانی نمی‌شود.';return;}
+  returnDetector=new BarcodeDetector({formats:supported});
+  returnCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  const video=$('returnCamera');
+  video.srcObject=returnCameraStream;
+  video.classList.remove('hidden');
+  await video.play();
+  $('returnCameraMsg').textContent='دوربین فعال است؛ بارکد را واضح و روبه‌روی دوربین قرار بده.';
+  returnCameraTimer=setInterval(async()=>{
+   if(returnScanBusy||!returnCameraStream||video.readyState<2)return;
+   returnScanBusy=true;
+   try{
+    const found=await returnDetector.detect(video);
+    if(found.length&&found[0].rawValue){
+     const code=found[0].rawValue.trim();
+     stopReturnCamera();
+     $('returnBarcodeScan').value=code;
+     $('returnCameraMsg').textContent='بارکد خوانده شد: '+code;
+     scanReturnBarcode();
+    }
+   }catch(e){}
+   returnScanBusy=false;
+  },350);
+ }catch(e){
+  stopReturnCamera();
+  $('returnCameraMsg').textContent='دسترسی دوربین ممکن نشد. مجوز دوربین را فعال کن و برنامه را با آدرس HTTPS باز کن.';
+ }
+}
+function stopReturnCamera(){
+ if(returnCameraTimer){clearInterval(returnCameraTimer);returnCameraTimer=null;}
+ if(returnCameraStream){returnCameraStream.getTracks().forEach(t=>t.stop());returnCameraStream=null;}
+ const video=$('returnCamera');
+ if(video){video.pause();video.srcObject=null;video.classList.add('hidden');}
+ returnDetector=null;
 }
 function inputFocusReturnScanner(){const x=$('returnBarcodeScan');if(x){x.value='';x.focus();}}
 function findReturn(){
@@ -1955,6 +2007,7 @@ function stopCamera(){
 
 window.addEventListener('beforeunload',()=>{
  stopCamera();
+ stopReturnCamera();
  save();
 });
 
