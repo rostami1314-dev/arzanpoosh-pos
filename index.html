@@ -856,7 +856,7 @@ function saveProduct(fromVoice=false){
  let id=$('pId').value;
  let name=$('pName').value.trim();
  let barcode=$('pBarcode').value.trim();
- if(!name)return alert('نام کالا الزامی است');
+ if(!name)return fromVoice?(voiceSay('نام کالا وارد نشده است؛ ثبت انجام نشد.'),false):alert('نام کالا الزامی است');
 
  let old=db.products.find(p=>p.id===id);
  if(old&&barcode&&barcode!==old.barcode)
@@ -870,10 +870,10 @@ function saveProduct(fromVoice=false){
  let stock=num($('pStock').value);
  let minStock=num($('pMin').value);
  let buy=Number($('pBuy').value||0), price=Number($('pPrice').value||0);
- if(!Number.isInteger(stock)||!Number.isInteger(minStock))
-  return alert('موجودی و حد هشدار باید عدد صحیح باشند');
+ if(!Number.isInteger(stock)||stock<0||!Number.isInteger(minStock)||minStock<0)
+  return fromVoice?(voiceSay('موجودی و حد هشدار باید عدد صحیح و غیرمنفی باشند؛ کالا ثبت نشد.'),false):alert('موجودی و حد هشدار باید عدد صحیح و غیرمنفی باشند');
  if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(price)||price<0)
-  return alert('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشند');
+  return fromVoice?(voiceSay('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشند؛ کالا ثبت نشد.'),false):alert('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشند');
  let p={
   id:id||uid(),modelId:old?.modelId||$('pModelId').value||findModelId(name,$('pCategory').value.trim(),$('pBrand').value.trim()),name,
   category:$('pCategory').value.trim(),
@@ -898,9 +898,10 @@ function saveProduct(fromVoice=false){
   if(stock)addStockMovement(p,stock,'موجودی اولیه','ثبت موجودی اولیه کالا');
   log('ثبت کالا',name+' / '+barcode);
  }
- if(!save())return;
+ if(!save())return false;
  clearProduct();refresh();
- if(fromVoice)voiceSay('کالا با موفقیت ثبت شد. بارکد اختصاصی آن '+barcode+' است.');
+ if(fromVoice)voiceSay('انجام شد. کالا با موفقیت ثبت شد. بارکد اختصاصی آن '+barcode+' است.');
+ return true;
  else alert('کالا ذخیره شد. بارکد: '+barcode);
 }
 function editProduct(id){
@@ -1051,12 +1052,13 @@ function completeSale(fromVoice=false){
  let sub=subtotal();
  let discount=Number($('saleDiscount').value||0);
  let total=sub-discount;
- if(!Number.isSafeInteger(sub)||!Number.isSafeInteger(discount)||discount<0)
+ if(!Number.isSafeInteger(sub)||sub<0||!Number.isSafeInteger(discount)||discount<0||!Number.isSafeInteger(sub-discount))
   return alert('مبلغ کالاها و تخفیف باید عدد صحیح و معتبر باشند');
  let type=$('payType').value;
  let customer=$('saleCustomer').value.trim();
 
  if(discount>sub)return alert('تخفیف بیشتر از مبلغ فاکتور است');
+ if(!['cash','card','mixed','credit'].includes(type))return alert('روش پرداخت معتبر نیست');
  if(type==='credit'&&!customer)return alert('برای نسیه نام مشتری را وارد کنید');
 
  let cash=0,card=0,paid=0;
@@ -1071,7 +1073,7 @@ function completeSale(fromVoice=false){
   if(paid!==total)return alert('مجموع نقدی و کارت‌خوان باید دقیقاً برابر مبلغ نهایی باشد');
  }
  if(type==='credit'){paid=0;}
- if(paid>total)return alert('دریافتی بیشتر از مبلغ فاکتور است');
+ if(!Number.isSafeInteger(paid)||paid<0||paid>total)return alert('مبلغ دریافتی معتبر نیست یا از مبلغ فاکتور بیشتر است');
 
  for(let x of cart){
   let p=db.products.find(p=>p.id===x.id);
@@ -1317,8 +1319,8 @@ function processReturn(sid,pid){
  let already=db.returns.filter(r=>r.saleId===sid&&r.productId===pid)
   .reduce((a,r)=>a+r.qty,0);
 
- if(!Number.isInteger(qty)||qty<1||qty>item.qty-already||!reason)
-  return alert('تعداد صحیح و معتبر و علت مرجوعی را وارد کنید');
+ if(!Number.isInteger(qty)||qty<1||qty>item.qty-already||!reason||!['cash','card'].includes(refundMethod))
+  return alert('تعداد صحیح، علت مرجوعی و روش بازپرداخت معتبر را وارد کنید');
 
  returnProcessingKeys.add(returnKey);
  let unitDiscount=(item.discount||0)/Math.max(1,item.qty);
@@ -1747,8 +1749,8 @@ function renderHome(){
  const profit=ss.reduce((a,x)=>a+(Number(x.profit)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.profitImpact)||0),0);
  const sales=ss.reduce((a,x)=>a+(Number(x.total)||0),0)-refund;
  const paid=ss.reduce((a,x)=>a+(Number(x.paid)||0),0)+db.settlements.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0);
- const cash=ss.reduce((a,x)=>a+(Number(x.cash)||0),0);
- const card=ss.reduce((a,x)=>a+(Number(x.card)||0),0);
+ const cash=ss.reduce((a,x)=>a+(Number(x.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0),0);
+ const card=ss.reduce((a,x)=>a+(Number(x.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cardRefund)||0),0);
  const stockItems=db.products.filter(p=>p.active!==false);
  const low=stockItems.filter(p=>(Number(p.stock)||0)<=(Number(p.min)||0));
  $('dSales').textContent=money(Math.max(0,sales));
@@ -1763,11 +1765,14 @@ function renderHome(){
  $('dCash').textContent=money(cash);
  $('dCard').textContent=money(card);
  $('dReturns').textContent=money(refund);
+ const salesByDay=new Map(),returnsByDay=new Map();
+ db.sales.forEach(x=>salesByDay.set(x.day,(salesByDay.get(x.day)||0)+(Number(x.total)||0)));
+ db.returns.forEach(x=>returnsByDay.set(x.day,(returnsByDay.get(x.day)||0)+(Number(x.refund)||0)));
  const trend=[];
  for(let n=6;n>=0;n--){
   const dt=new Date();dt.setHours(12,0,0,0);dt.setDate(dt.getDate()-n);
   const key=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
-  const total=db.sales.filter(x=>x.day===key).reduce((a,x)=>a+(Number(x.total)||0),0)-db.returns.filter(x=>x.day===key).reduce((a,x)=>a+(Number(x.refund)||0),0);
+  const total=(salesByDay.get(key)||0)-(returnsByDay.get(key)||0);
   trend.push({key,label:n===0?'امروز':new Intl.DateTimeFormat('fa-IR',{weekday:'short'}).format(dt),value:Math.max(0,total)});
  }
  const max=Math.max(1,...trend.map(x=>x.value));
@@ -1804,8 +1809,8 @@ function renderReports(){
  $('rCount').textContent=money(arr.length);
  $('rSales').textContent=money(sales-returns.reduce((a,r)=>a+r.refund,0));
  $('rPaid').textContent=money(paid);
- $('rDebt').textContent=money(Math.max(0,arr.reduce((a,s)=>a+s.debt,0)-
- returns.reduce((a,r)=>a+(Number(r.debtReduction)||0),0)));
+ const outstanding=arr.reduce((a,s)=>a+(Number.isFinite(s.debtRemaining)?Math.max(0,s.debtRemaining):Math.max(0,(Number(s.debt)||0)-db.returns.filter(r=>r.saleId===s.id).reduce((v,r)=>v+(Number(r.debtReduction)||0),0))),0);
+ $('rDebt').textContent=money(outstanding);
  $('rProfit').textContent=money(profit);
  $('rExpense').textContent=money(expenses);
  $('rNet').textContent=money(profit-expenses);
@@ -1823,14 +1828,15 @@ function renderReports(){
  ).join('')+'</table>';
 
  let totals={};
+ const returnsByItem=new Map();
+ returns.forEach(r=>{const key=r.saleId+'|'+r.productId;const old=returnsByItem.get(key)||{qty:0,profit:0};old.qty+=Number(r.qty)||0;old.profit+=Number(r.profitImpact)||0;returnsByItem.set(key,old);});
  arr.forEach(s=>(s.items||[]).forEach(i=>{
   let k=i.name+' / '+(i.color||'')+' / '+(i.size||'');
   if(!totals[k])totals[k]={qty:0,profit:0};
-  const returned=db.returns.filter(r=>r.saleId===s.id&&r.productId===i.id&&valid(r.day));
-  const returnedQty=returned.reduce((a,r)=>a+(Number(r.qty)||0),0);
-  totals[k].qty+=Math.max(0,i.qty-returnedQty);
+  const returned=returnsByItem.get(s.id+'|'+i.id)||{qty:0,profit:0};
+  totals[k].qty+=Math.max(0,i.qty-returned.qty);
   const gross=(i.price*i.qty)-(i.discount||0)-(i.buy*i.qty);
-  totals[k].profit+=gross-returned.reduce((a,r)=>a+(Number(r.profitImpact)||0),0);
+  totals[k].profit+=gross-returned.profit;
  }));
 
  $('productProfits').innerHTML='<table><tr><th>کالا / تنوع</th><th>تعداد</th><th>سود تخمینی</th></tr>'+
