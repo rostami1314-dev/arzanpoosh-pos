@@ -666,12 +666,22 @@ function liveClock(){
  const todayBox=$('todayText');
  if(todayBox)todayBox.textContent=date+' | '+time;
 }
+let liveClockTimer=null;
 function startLiveClock(){
- liveClock();
- setInterval(liveClock,1000);
+ try{liveClock();}catch(e){console.error('Live clock render error:',e);}
+ if(liveClockTimer===null){
+  liveClockTimer=setInterval(()=>{
+   try{liveClock();}catch(e){console.error('Live clock update error:',e);}
+  },1000);
+ }
 }
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden)liveClock();
+ if(!document.hidden){
+  try{liveClock();}catch(e){console.error('Live clock resume error:',e);}
+ }
+});
+window.addEventListener('pageshow',()=>{
+ try{liveClock();}catch(e){console.error('Live clock pageshow error:',e);}
 });
 
 function log(action,detail=''){
@@ -2579,9 +2589,10 @@ window.addEventListener('beforeunload',()=>{
 migrate();
 checkPin();
 save();
+// راه‌اندازی ساعت مستقل از رندر داشبورد تا خطای احتمالی یک بخش، ساعت را متوقف نکند.
+startLiveClock();
 refresh();
 paymentFields();
-startLiveClock();
 initializeDailyBackup();
 
 
