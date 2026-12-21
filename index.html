@@ -161,6 +161,14 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 <button class="action orange" onclick="adjustStock()">ثبت اصلاح موجودی</button>
 </div>
 <div class="card">
+<h3>انبارگردانی دوره‌ای</h3>
+<p class="muted">ابتدا یک دوره شمارش بساز؛ تعداد واقعی هر کالا را ثبت کن و در پایان مغایرت‌ها به‌صورت سند اصلاح موجودی ثبت می‌شوند.</p>
+<div id="stocktakeStatus"></div>
+<button class="action" onclick="startStocktake()">شروع انبارگردانی جدید</button>
+<div id="stocktakeList"></div>
+<div class="row"><button class="action green" onclick="finalizeStocktake()">ثبت نهایی مغایرت‌ها</button><button class="action gray" onclick="cancelStocktake()">لغو دوره باز</button></div>
+</div>
+<div class="card">
 <h3>دفتر گردش موجودی</h3>
 <p class="muted">ورود و خروج ناشی از فروش، خرید، مرجوعی سالم و اصلاح دستی در این دفتر ثبت می‌شود. سوابق قدیمی پیش از فعال‌سازی دفتر، به‌صورت موجودی آغاز دفتر ثبت می‌شوند و تاریخچه گذشته را بازسازی نمی‌کنند.</p>
 <input id="inventoryMovementSearch" placeholder="جستجو نام کالا، بارکد، نوع یا فاکتور" oninput="renderInventoryMovements()">
@@ -294,6 +302,15 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 <input id="openingCash" type="number" min="0">
 <button class="action" onclick="setOpeningCash()">ذخیره موجودی اولیه</button>
 <div id="cashSummary"></div>
+<hr>
+<h4>بستن صندوق روزانه</h4>
+<div class="grid">
+<div><label>نقد واقعی شمارش‌شده (تومان)</label><input id="actualCashCount" type="number" min="0"></div>
+<div><label>مبلغ واقعی کارت‌خوان (تومان)</label><input id="actualCardCount" type="number" min="0"></div>
+</div>
+<button class="action green" onclick="closeCashDay()">ثبت بستن صندوق</button>
+<div id="cashClosingResult"></div>
+<div id="cashClosingHistory"></div>
 </div>
 <div class="card">
 <h3>سوابق هزینه‌ها</h3>
@@ -396,6 +413,7 @@ let db={
  products:[],sales:[],customers:[],settlements:[],
  returns:[],purchases:[],suppliers:[],expenses:[],
  inventoryMovements:[],inventoryLedgerInitialized:false,
+ stocktakes:[],cashClosings:[],
  audit:[],cash:{opening:0,day:''},
  settings:{pin:''},version:4
 };
@@ -481,7 +499,7 @@ function save(){
  }
 }
 function normalizeDB(){
- const arrays=['products','sales','customers','settlements','returns','purchases','suppliers','expenses','inventoryMovements','audit'];
+ const arrays=['products','sales','customers','settlements','returns','purchases','suppliers','expenses','inventoryMovements','audit','stocktakes','cashClosings'];
  arrays.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
  db.cash=db.cash&&typeof db.cash==='object'?db.cash:{opening:0,day:''};
  db.settings=db.settings&&typeof db.settings==='object'?db.settings:{pin:''};
@@ -553,6 +571,8 @@ function refresh(){
  renderReports();
  renderReturns();
  renderCash();
+ renderStocktake();
+ renderCashClosing();
  renderLabels();
  if($('labelElementControls')&&!$('labelElementControls').dataset.ready){$('labelElementControls').dataset.ready='1';renderLabelDesigner();}
  renderSalesMini();
@@ -767,7 +787,9 @@ function getCustomer(name){
  }
  return c;
 }
+let saleProcessing=false;
 function completeSale(){
+ if(saleProcessing)return alert('در حال ثبت فاکتور هستیم؛ لطفاً صبر کنید.');
  if(!cart.length)return alert('سبد خرید خالی است');
 
  let sub=subtotal();
@@ -801,6 +823,8 @@ function completeSale(){
  }
 
  let now=stamp();
+ if(db.sales.some(s=>s.idempotencyKey===saleAttemptKey))return alert('این فروش قبلاً ثبت شده است.');
+ saleProcessing=true;
  let maxNo=db.sales.reduce((m,s)=>Math.max(m,Number(s.invoiceNo)||0),0);
  let invoiceNo=String(maxNo+1).padStart(6,'0');
  let profit=0,allocatedDiscount=0;
@@ -827,7 +851,7 @@ function completeSale(){
  });
 
  let s={
-  id:uid(),invoiceNo,...now,customer,items,
+  id:uid(),idempotencyKey:saleAttemptKey,invoiceNo,...now,customer,items,
   subtotal:sub,discount,total,paid,debt:total-paid,
   debtRemaining:total-paid,
   type,cash,card,profit,
@@ -838,8 +862,10 @@ function completeSale(){
  if(s.debt>0)getCustomer(customer).debt+=s.debt;
 
  log('ثبت فروش','فاکتور '+invoiceNo+'؛ '+total);
- if(!save())return;
+ if(!save()){saleProcessing=false;return;}
 
+ saleAttemptKey=uid();
+ saleProcessing=false;
  cart=[];
  $('saleCustomer').value='';
  $('saleDiscount').value=0;
@@ -850,6 +876,7 @@ function completeSale(){
  showInvoice(s.id,true);
 }
 
+let saleAttemptKey=uid();
 /* نمایش و چاپ فاکتور */
 
 function escapeHTML(value){
@@ -1227,9 +1254,81 @@ function renderCash(){
  <div class="stat">خالص کارت‌خوان<b>${money(cardIn-cardOut)}</b></div>
  </div>`;
 
+ renderCashClosing();
  $('expenseList').innerHTML=expenses.slice().reverse().map(e=>
  `<div class="item">${escapeHTML(e.title)} | ${money(e.amount)} | ${escapeHTML(e.method)} | ${escapeHTML(e.timeText)}</div>`
  ).join('')||'هزینه‌ای امروز ثبت نشده';
+}
+
+/* انبارگردانی */
+function openStocktake(){return db.stocktakes.find(x=>x.status==='open')||null;}
+function startStocktake(){
+ if(openStocktake())return alert('یک دوره انبارگردانی باز وجود دارد.');
+ if(!confirm('موجودی فعلی تمام کالاهای فعال به‌عنوان مبنای شمارش ثبت شود؟'))return;
+ const t={id:uid(),...stamp(),status:'open',items:db.products.filter(p=>p.active!==false).map(p=>({productId:p.id,name:p.name,color:p.color||'',size:p.size||'',barcode:p.barcode||'',systemQty:Number(p.stock)||0,countedQty:null}))};
+ db.stocktakes.unshift(t);log('شروع انبارگردانی','دوره '+t.id);
+ if(!save())return;renderStocktake();
+}
+function renderStocktake(){
+ const box=$('stocktakeList');if(!box)return;
+ const t=openStocktake();
+ $('stocktakeStatus').innerHTML=t?'<div class="notice">دوره باز: '+escapeHTML(t.dateText)+' | '+t.items.length+' قلم کالا</div>':'<div class="muted">دوره بازی وجود ندارد.</div>';
+ if(!t){box.innerHTML='';return;}
+ box.innerHTML=t.items.map((it,i)=>'<div class="item"><b>'+escapeHTML(it.name)+'</b><div class="muted">'+escapeHTML(it.color)+' '+escapeHTML(it.size)+' | '+escapeHTML(it.barcode)+' | موجودی سیستم: '+money(it.systemQty)+'</div><label>تعداد واقعی شمارش‌شده</label><input class="qty-input" type="number" min="0" step="1" value="'+(it.countedQty==null?'':it.countedQty)+'" onchange="setStocktakeCount('+i+',this.value)"></div>').join('');
+}
+function setStocktakeCount(index,value){
+ const t=openStocktake();if(!t||!t.items[index])return;
+ if(value===''||!Number.isSafeInteger(Number(value))||Number(value)<0)return alert('تعداد باید عدد صحیح و غیرمنفی باشد.');
+ t.items[index].countedQty=Number(value);save();
+}
+function finalizeStocktake(){
+ const t=openStocktake();if(!t)return alert('دوره بازی وجود ندارد.');
+ if(t.items.some(x=>x.countedQty==null))return alert('ابتدا تعداد واقعی تمام کالاها را ثبت کن.');
+ const diffs=t.items.filter(x=>x.countedQty!==x.systemQty);
+ if(!confirm('تعداد اقلام دارای مغایرت: '+diffs.length+' . اصلاح موجودی‌ها ثبت شود؟'))return;
+ diffs.forEach(it=>{
+  const p=db.products.find(x=>x.id===it.productId);if(!p)return;
+  const delta=it.countedQty-it.systemQty;p.stock=it.countedQty;
+  addStockMovement(p,delta,'انبارگردانی','اصلاح پس از انبارگردانی '+t.id,t.id);
+ });
+ t.status='closed';t.closedAt=stamp();t.differences=diffs.length;
+ log('پایان انبارگردانی','تعداد مغایرت: '+diffs.length);
+ if(!save())return;renderStocktake();refresh();alert('انبارگردانی ثبت شد.');
+}
+function cancelStocktake(){
+ const t=openStocktake();if(!t)return;
+ if(!confirm('دوره باز لغو شود؟ موجودی کالاها تغییر نمی‌کند.'))return;
+ t.status='cancelled';t.cancelledAt=stamp();log('لغو انبارگردانی',t.id);
+ if(!save())return;renderStocktake();
+}
+
+/* بستن صندوق روزانه */
+function cashDayTotals(day=today()){
+ const sales=db.sales.filter(s=>s.day===day);
+ const expenses=db.expenses.filter(e=>e.day===day);
+ const cashIn=sales.reduce((a,s)=>a+(Number(s.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+(Number(x.amount)||0),0);
+ const cardIn=sales.reduce((a,s)=>a+(Number(s.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+(Number(x.amount)||0),0);
+ const cashOut=expenses.filter(e=>e.method==='نقدی').reduce((a,e)=>a+(Number(e.amount)||0),0)+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cashRefund)||0),0);
+ const cardOut=expenses.filter(e=>e.method==='کارت‌خوان').reduce((a,e)=>a+(Number(e.amount)||0),0)+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cardRefund)||0),0);
+ const opening=db.cash.day===day?(Number(db.cash.opening)||0):0;
+ return {opening,cashIn,cardIn,cashOut,cardOut,expectedCash:opening+cashIn-cashOut,expectedCard:cardIn-cardOut};
+}
+function closeCashDay(){
+ const day=today();db.cashClosings=db.cashClosings||[];
+ if(db.cashClosings.some(x=>x.day===day))return alert('صندوق امروز قبلاً بسته شده است.');
+ const actualCash=Number($('actualCashCount').value),actualCard=Number($('actualCardCount').value);
+ if(!Number.isSafeInteger(actualCash)||actualCash<0||!Number.isSafeInteger(actualCard)||actualCard<0)return alert('مبالغ شمارش‌شده باید عدد صحیح و غیرمنفی باشند.');
+ const t=cashDayTotals(day);
+ const c={id:uid(),day,...stamp(),...t,actualCash,actualCard,cashDifference:actualCash-t.expectedCash,cardDifference:actualCard-t.expectedCard};
+ if(!confirm('اختلاف نقدی: '+money(c.cashDifference)+' تومان | اختلاف کارت‌خوان: '+money(c.cardDifference)+' تومان. بستن صندوق ثبت شود؟'))return;
+ db.cashClosings.unshift(c);log('بستن صندوق',day+'؛ اختلاف نقدی '+c.cashDifference+'؛ اختلاف کارت '+c.cardDifference);
+ if(!save())return;renderCash();alert('گزارش بستن صندوق ذخیره شد.');
+}
+function renderCashClosing(){
+ const box=$('cashClosingHistory');if(!box)return;
+ const c=(db.cashClosings||[]).find(x=>x.day===today());
+ $('cashClosingResult').innerHTML=c?'<div class="notice">صندوق امروز بسته شده است. اختلاف نقدی: '+money(c.cashDifference)+' | اختلاف کارت‌خوان: '+money(c.cardDifference)+'</div>':'<div class="muted">صندوق امروز هنوز بسته نشده است.</div>';
+ $('cashClosingHistory').innerHTML=(db.cashClosings||[]).slice(0,20).map(x=>'<div class="item">'+escapeHTML(x.day)+' | نقدی: '+money(x.actualCash)+' / '+money(x.expectedCash)+' | اختلاف: '+money(x.cashDifference)+' | کارت: '+money(x.actualCard)+' / '+money(x.expectedCard)+' | اختلاف: '+money(x.cardDifference)+'</div>').join('');
 }
 
 /* داشبورد */
