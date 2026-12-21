@@ -268,7 +268,13 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 <div class="card">
 <h3>برگشت کالا به تأمین‌کننده</h3>
 <p class="muted">بارکد تنوع را وارد یا اسکن کن؛ فقط خریدهای همان بارکد نمایش داده می‌شوند. برگشت، موجودی را کم و بدهی تأمین‌کننده را اصلاح می‌کند.</p>
-<div class="row"><input id="purchaseReturnBarcode" placeholder="اسکن بارکد و Enter" onkeydown="if(event.key==='Enter'){event.preventDefault();findPurchaseForReturn()}"><button class="action" onclick="findPurchaseForReturn()">جستجوی خرید</button></div>
+<div class="row"><input id="purchaseReturnBarcode" placeholder="بارکد را وارد یا اسکن کن" onkeydown="if(event.key==='Enter'){event.preventDefault();findPurchaseForReturn()}"><button class="action" onclick="findPurchaseForReturn()">جستجوی خرید</button></div>
+<div class="row no-print">
+<button class="action gray" type="button" onclick="startPurchaseReturnCamera()">📷 اسکن با دوربین</button>
+<button class="action red" type="button" onclick="stopPurchaseReturnCamera()">بستن دوربین</button>
+</div>
+<video id="purchaseReturnCamera" class="hidden" autoplay playsinline muted style="width:100%;max-height:280px;background:#111;border-radius:10px"></video>
+<div id="purchaseReturnCameraMsg" class="muted"></div>
 <div id="purchaseReturnMatches"></div>
 </div>
 <div class="card">
@@ -453,6 +459,9 @@ let db={
 
 let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false,lastSavedDB=null;
 let returnCameraStream=null,returnDetector=null,returnCameraTimer=null,returnScanBusy=false;
+let purchaseReturnCameraStream=null,purchaseReturnDetector=null,purchaseReturnCameraTimer=null,purchaseReturnScanBusy=false;
+let purchaseReturnProcessing=false;
+let returnProcessingKeys=new Set();
 
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
@@ -1117,6 +1126,8 @@ function openReturnInvoice(id){
  }).join('');
 }
 function processReturn(sid,pid){
+ const returnKey=sid+'|'+pid;
+ if(returnProcessingKeys.has(returnKey))return alert('در حال ثبت مرجوعی این کالا هستیم؛ دوباره کلیک نکن.');
  let s=db.sales.find(x=>x.id===sid);
  let item=s?.items.find(i=>i.id===pid);
  if(!s||!item)return;
@@ -1132,6 +1143,7 @@ function processReturn(sid,pid){
  if(!Number.isInteger(qty)||qty<1||qty>item.qty-already||!reason)
   return alert('تعداد صحیح و معتبر و علت مرجوعی را وارد کنید');
 
+ returnProcessingKeys.add(returnKey);
  let unitDiscount=(item.discount||0)/Math.max(1,item.qty);
  let unitRefund=Math.max(0,item.price-unitDiscount);
  let refund=Math.round(unitRefund*qty);
@@ -1179,7 +1191,8 @@ function processReturn(sid,pid){
  s.returnedTotal=(s.returnedTotal||0)+refund;
  log('مرجوعی','فاکتور '+s.invoiceNo+'؛ '+item.name+'؛ '+qty);
 
- if(!save())return;
+ if(!save()){returnProcessingKeys.delete(returnKey);return;}
+ returnProcessingKeys.delete(returnKey);
  refresh();
  alert('مرجوعی ثبت شد؛ مبلغ '+money(refund)+' تومان');
 }
@@ -1286,14 +1299,60 @@ function renderSupplierLedger(){
  (rows.length?'<div class="tablewrap"><table><tr><th>تاریخ</th><th>شرح</th><th>بدهکار</th><th>بستانکار</th><th>مانده</th></tr>'+
  rows.map(x=>{balance+=x.debit-x.credit;return '<tr><td>'+escapeHTML(x.date)+'</td><td>'+escapeHTML(x.label)+'</td><td>'+money(x.debit)+'</td><td>'+money(x.credit+(x.extra||0))+'</td><td>'+money(balance)+'</td></tr>';}).join('')+'</table></div>':'تراکنشی برای این تأمین‌کننده ثبت نشده');
 }
+async function startPurchaseReturnCamera(){
+ try{
+  if(!navigator.mediaDevices?.getUserMedia||!('BarcodeDetector' in window)){
+   $('purchaseReturnCameraMsg').textContent='مرورگر اسکن دوربینی بارکد را پشتیبانی نمی‌کند؛ از بارکدخوان USB/بلوتوث یا ورود دستی استفاده کن.';
+   return;
+  }
+  stopPurchaseReturnCamera();
+  const formats=await BarcodeDetector.getSupportedFormats();
+  const wanted=['ean_13','code_39','code_128','ean_8','upc_a','upc_e','itf'];
+  const supported=wanted.filter(x=>formats.includes(x));
+  if(!supported.length){$('purchaseReturnCameraMsg').textContent='فرمت بارکد پشتیبانی نمی‌شود.';return;}
+  purchaseReturnDetector=new BarcodeDetector({formats:supported});
+  purchaseReturnCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  const video=$('purchaseReturnCamera');
+  video.srcObject=purchaseReturnCameraStream;
+  video.classList.remove('hidden');
+  await video.play();
+  $('purchaseReturnCameraMsg').textContent='بارکد را مقابل دوربین پشت گوشی قرار بده.';
+  purchaseReturnCameraTimer=setInterval(async()=>{
+   if(purchaseReturnScanBusy||!purchaseReturnCameraStream||video.readyState<2)return;
+   purchaseReturnScanBusy=true;
+   try{
+    const found=await purchaseReturnDetector.detect(video);
+    if(found.length&&found[0].rawValue){
+     const code=found[0].rawValue.trim();
+     stopPurchaseReturnCamera();
+     $('purchaseReturnBarcode').value=code;
+     $('purchaseReturnCameraMsg').textContent='بارکد خوانده شد: '+code;
+     findPurchaseForReturn();
+    }
+   }catch(e){}
+   purchaseReturnScanBusy=false;
+  },350);
+ }catch(e){
+  stopPurchaseReturnCamera();
+  $('purchaseReturnCameraMsg').textContent='دسترسی دوربین ممکن نشد. مجوز دوربین و آدرس HTTPS را بررسی کن.';
+ }
+}
+function stopPurchaseReturnCamera(){
+ if(purchaseReturnCameraTimer){clearInterval(purchaseReturnCameraTimer);purchaseReturnCameraTimer=null;}
+ if(purchaseReturnCameraStream){purchaseReturnCameraStream.getTracks().forEach(t=>t.stop());purchaseReturnCameraStream=null;}
+ const video=$('purchaseReturnCamera');
+ if(video){video.pause();video.srcObject=null;video.classList.add('hidden');}
+ purchaseReturnDetector=null;
+}
 function findPurchaseForReturn(){
  const code=$('purchaseReturnBarcode').value.trim();if(!code)return;
  const p=db.products.find(x=>x.barcode===code);if(!p){$('purchaseReturnMatches').textContent='بارکد کالا پیدا نشد.';return;}
  const matches=db.purchases.filter(x=>x.productId===p.id&&x.qty-(db.purchaseReturns||[]).filter(r=>r.purchaseId===x.id).reduce((a,r)=>a+(Number(r.qty)||0),0)>0).slice().reverse();
  if(!matches.length){$('purchaseReturnMatches').textContent='برای این بارکد خرید با تعداد برگشت‌نخورده وجود ندارد.';return;}
- $('purchaseReturnMatches').innerHTML=matches.map(x=>{const returned=(db.purchaseReturns||[]).filter(r=>r.purchaseId===x.id).reduce((a,r)=>a+(Number(r.qty)||0),0);return '<div class="item"><b>'+escapeHTML(x.productName)+'</b> | '+escapeHTML(x.supplier)+' | خرید '+escapeHTML(x.dateText||'')+' | تعداد باقی‌مانده: '+money(x.qty-returned)+' | قیمت خرید: '+money(x.cost)+'<button class="action orange" data-purchase-return="${escapeHTML(x.id)}" onclick="returnPurchase(this.dataset.purchaseReturn)">ثبت برگشت از این خرید</button></div>';}).join('');
+ $('purchaseReturnMatches').innerHTML=matches.map(x=>{const returned=(db.purchaseReturns||[]).filter(r=>r.purchaseId===x.id).reduce((a,r)=>a+(Number(r.qty)||0),0);return `<div class="item"><b>${escapeHTML(x.productName)}</b> | ${escapeHTML(x.supplier)} | خرید ${escapeHTML(x.dateText||'')} | تعداد باقی‌مانده: ${money(x.qty-returned)} | قیمت خرید: ${money(x.cost)}<button class="action orange" data-purchase-return="${escapeHTML(x.id)}" onclick="returnPurchase(this.dataset.purchaseReturn)">ثبت برگشت از این خرید</button></div>`;}).join('');
 }
 function returnPurchase(purchaseId){
+ if(purchaseReturnProcessing)return alert('در حال ثبت برگشت خرید هستیم؛ کمی صبر کن.');
  const purchase=db.purchases.find(x=>x.id===purchaseId);if(!purchase)return;
  const returned=(db.purchaseReturns||[]).filter(r=>r.purchaseId===purchaseId).reduce((a,r)=>a+(Number(r.qty)||0),0);
  const max=purchase.qty-returned;if(max<1)return alert('تعداد قابل برگشت باقی نمانده است.');
@@ -1303,12 +1362,15 @@ function returnPurchase(purchaseId){
  const supplier=getSupplier(purchase.supplier),amount=qty*Number(purchase.cost||0);
  const debtApplied=Math.min(Number(supplier.debt)||0,amount),creditBalanceAdded=amount-debtApplied;
  if(!confirm('برگشت '+qty+' عدد به مبلغ '+money(amount)+' تومان ثبت شود؟ موجودی کم می‌شود؛ '+money(debtApplied)+' از بدهی کم و '+money(creditBalanceAdded)+' به اعتبار شما نزد تأمین‌کننده افزوده می‌شود.'))return;
+ if((db.purchaseReturns||[]).some(r=>r.purchaseId===purchaseId&&Number(r.qty)>0&&r.idempotencyKey===purchaseId+'|'+returned+'|'+qty))return alert('این برگشت قبلاً ثبت شده است.');
+ purchaseReturnProcessing=true;
  product.stock-=qty;addStockMovement(product,-qty,'برگشت به تأمین‌کننده','برگشت خرید '+purchase.id,purchase.id);
  supplier.debt=Math.max(0,(Number(supplier.debt)||0)-debtApplied);
  supplier.creditBalance=(Number(supplier.creditBalance)||0)+creditBalanceAdded;
- db.purchaseReturns.unshift({id:uid(),purchaseId,supplier:supplier.name,productId:product.id,productName:product.name,barcode:product.barcode,qty,cost:purchase.cost,amount,debtApplied,creditBalanceAdded,...stamp()});
+ db.purchaseReturns.unshift({id:uid(),idempotencyKey:purchaseId+'|'+returned+'|'+qty,purchaseId,supplier:supplier.name,productId:product.id,productName:product.name,barcode:product.barcode,qty,cost:purchase.cost,amount,debtApplied,creditBalanceAdded,...stamp()});
  log('برگشت به تأمین‌کننده',supplier.name+'؛ '+product.name+'؛ '+qty);
- if(!save())return;
+ if(!save()){purchaseReturnProcessing=false;return;}
+ purchaseReturnProcessing=false;
  $('purchaseReturnBarcode').value='';$('purchaseReturnMatches').innerHTML='';refresh();alert('برگشت خرید ثبت شد.');
 }
 
@@ -2008,6 +2070,7 @@ function stopCamera(){
 window.addEventListener('beforeunload',()=>{
  stopCamera();
  stopReturnCamera();
+ stopPurchaseReturnCamera();
  save();
 });
 
