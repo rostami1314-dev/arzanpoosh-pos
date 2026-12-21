@@ -223,8 +223,17 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 <section id="returns">
 <div class="card">
 <h3>مرجوعی کالا از فاکتور فروش</h3>
-<label>شماره فاکتور یا بارکد کالا</label>
-<input id="returnSearch" placeholder="شماره فاکتور">
+<p class="muted">بارکد کالای برگشتی را اسکن کن؛ اگر کالا در چند فاکتور فروخته شده باشد، فاکتور درست را انتخاب کن. هر اسکن یک عدد ثبت می‌کند.</p>
+<label>اسکن بارکد کالای برگشتی</label>
+<input id="returnBarcodeScan" placeholder="بارکد را اسکن کن و Enter بزن" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();scanReturnBarcode()}">
+<div class="grid">
+<div><label>وضعیت کالا</label><select id="scanReturnCondition"><option value="good">سالم؛ بازگشت به موجودی</option><option value="defective">معیوب؛ عدم بازگشت به موجودی</option></select></div>
+<div><label>روش بازپرداخت</label><select id="scanReturnMethod"><option value="cash">نقدی</option><option value="card">کارت‌خوان</option></select></div>
+</div>
+<div id="scanReturnStatus" class="muted"></div>
+<hr>
+<label>جستجوی دستی شماره فاکتور یا بارکد</label>
+<input id="returnSearch" placeholder="شماره فاکتور یا بارکد">
 <button class="action" onclick="findReturn()">جستجو</button>
 <div id="returnResult"></div>
 </div>
@@ -968,6 +977,31 @@ function renderSalesMini(){
 }
 /* مرجوعی کالا */
 
+function scanReturnBarcode(){
+ const input=$('returnBarcodeScan'),code=input.value.trim();if(!code)return;
+ input.value='';
+ const p=db.products.find(x=>String(x.barcode)===code);
+ if(!p){$('scanReturnStatus').textContent='بارکد در کالاهای ثبت‌شده پیدا نشد.';return;}
+ const eligible=db.sales.slice().reverse().filter(s=>(s.items||[]).some(i=>i.id===p.id&&i.qty-db.returns.filter(r=>r.saleId===s.id&&r.productId===p.id).reduce((a,r)=>a+(Number(r.qty)||0),0)>0));
+ if(!eligible.length){$('scanReturnStatus').textContent='برای این بارکد فروشِ دارای تعداد مرجوع‌نشده پیدا نشد.';return;}
+ if(eligible.length===1){commitScannedReturn(eligible[0].id,p.id);return;}
+ $('scanReturnStatus').textContent='این کالا در چند فاکتور فروش رفته؛ فاکتور مربوط به همین مرجوعی را انتخاب کن:';
+ $('returnResult').innerHTML=eligible.map(s=>`<div class="item">فاکتور ${escapeHTML(s.invoiceNo)} | ${escapeHTML(s.dateText||'')} | مشتری: ${escapeHTML(s.customer||'آزاد')}<button class="action orange" onclick="commitScannedReturn('${s.id}','${p.id}')">انتخاب و ثبت یک عدد مرجوعی</button></div>`).join('');
+}
+function commitScannedReturn(sid,pid){
+ const s=db.sales.find(x=>x.id===sid),item=s?.items.find(x=>x.id===pid);
+ if(!s||!item)return;
+ const already=db.returns.filter(r=>r.saleId===sid&&r.productId===pid).reduce((a,r)=>a+(Number(r.qty)||0),0);
+ if(item.qty-already<1)return alert('از این کالا در این فاکتور تعداد مرجوع‌نشده باقی نمانده است.');
+ openReturnInvoice(sid);
+ const qty=$('rq_'+pid),condition=$('rs_'+pid),reason=$('rr_'+pid),method=$('rm_'+pid);
+ if(!qty||!condition||!reason||!method)return alert('فرم مرجوعی آماده نشد؛ از روش ثبت دستی استفاده کن.');
+ qty.value='1';condition.value=$('scanReturnCondition').value;reason.value='مرجوعی با اسکن بارکد';method.value=$('scanReturnMethod').value;
+ processReturn(sid,pid);
+ $('scanReturnStatus').textContent='مرجوعی بارکد '+item.name+' ثبت شد؛ موجودی و گزارش فروش به‌روزرسانی شدند.';
+ inputFocusReturnScanner();
+}
+function inputFocusReturnScanner(){const x=$('returnBarcodeScan');if(x){x.value='';x.focus();}}
 function findReturn(){
  let q=$('returnSearch').value.trim();
  let s=db.sales.find(x=>String(x.invoiceNo)===q||x.id===q);
@@ -1453,12 +1487,14 @@ function renderReports(){
  ).join('')+'</table>';
 
  let totals={};
-
  arr.forEach(s=>(s.items||[]).forEach(i=>{
   let k=i.name+' / '+(i.color||'')+' / '+(i.size||'');
   if(!totals[k])totals[k]={qty:0,profit:0};
-  totals[k].qty+=i.qty;
-  totals[k].profit+=(i.price*i.qty)-(i.discount||0)-(i.buy*i.qty);
+  const returned=db.returns.filter(r=>r.saleId===s.id&&r.productId===i.id&&valid(r.day));
+  const returnedQty=returned.reduce((a,r)=>a+(Number(r.qty)||0),0);
+  totals[k].qty+=Math.max(0,i.qty-returnedQty);
+  const gross=(i.price*i.qty)-(i.discount||0)-(i.buy*i.qty);
+  totals[k].profit+=gross-returned.reduce((a,r)=>a+(Number(r.profitImpact)||0),0);
  }));
 
  $('productProfits').innerHTML='<table><tr><th>کالا / تنوع</th><th>تعداد</th><th>سود تخمینی</th></tr>'+
