@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
  <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#172554">
+<meta name="theme-color" content="#312e81">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>ارزان‌پوش | مدیریت فروشگاه</title>
@@ -74,6 +74,99 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 @media(min-width:700px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:380px){.grid{grid-template-columns:1fr}.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media print{nav,header,.no-print{display:none!important}body{background:white}main{max-width:none;padding:0}.card{box-shadow:none}}
+
+/* رابط کاربری مدرن ارزان‌پوش */
+:root{
+ --app-bg:#f5f7fb;--surface:#ffffff;--ink:#172033;--muted:#718096;
+ --brand:#4338ca;--brand-deep:#312e81;--accent:#0f766e;
+ --line:#e6eaf2;--shadow:0 8px 26px rgba(30,41,59,.065);
+}
+html{scroll-behavior:smooth}
+body{background:var(--app-bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;line-height:1.65}
+header{
+ background:linear-gradient(125deg,#1e1b4b 0%,#312e81 58%,#4338ca 100%);
+ padding:17px 16px 15px;box-shadow:0 5px 20px rgba(30,27,75,.18);
+ border-bottom:1px solid rgba(255,255,255,.12)
+}
+header h2{font-size:21px;letter-spacing:-.3px}
+header small{color:#dbeafe}
+#liveClock{margin-top:9px;gap:1px}
+#liveClock .clock-time{font-size:27px;font-weight:800}
+#liveClock .clock-date{font-size:12px;color:#e0e7ff}
+#liveClock .clock-zone{font-size:10px;color:#c7d2fe}
+nav{
+ top:104px;background:rgba(255,255,255,.96);backdrop-filter:blur(14px);
+ border-bottom:1px solid var(--line);box-shadow:0 5px 18px rgba(15,23,42,.06);
+ padding:7px 8px;gap:5px;scrollbar-width:thin
+}
+nav button{
+ border:1px solid transparent;border-radius:11px;background:transparent;
+ padding:10px 14px;color:#526078;font-size:12px;font-weight:600;transition:all .18s ease
+}
+nav button.active{background:#eef2ff;color:var(--brand);border-color:#e0e7ff;box-shadow:inset 0 0 0 1px rgba(67,56,202,.03)}
+main{padding:14px 12px 28px;max-width:1180px}
+.card{
+ background:var(--surface);border:1px solid #edf0f5;border-radius:17px;
+ padding:17px;margin:12px 0;box-shadow:var(--shadow)
+}
+h3{color:#29256f;font-size:16px;font-weight:800;margin:3px 0 15px}
+h4{color:#39445a;font-size:14px}
+input,select,textarea{
+ border:1px solid #dce2ec;border-radius:11px;background:#fbfcfe;
+ color:var(--ink);padding:12px 13px;min-height:46px;transition:border-color .15s,box-shadow .15s,background .15s
+}
+input:focus,select:focus,textarea:focus{
+ outline:none;border-color:#818cf8;background:#fff;box-shadow:0 0 0 3px rgba(99,102,241,.12)
+}
+input::placeholder,textarea::placeholder{color:#a0aabd}
+label{color:#596579;font-weight:600}
+button{transition:filter .15s,transform .15s,box-shadow .15s}
+button:active{transform:translateY(1px)}
+.action{
+ border:0;border-radius:11px;padding:11px 15px;background:linear-gradient(135deg,#4f46e5,#3730a3);
+ color:#fff;font-size:12px;font-weight:700;box-shadow:0 3px 9px rgba(67,56,202,.15)
+}
+.action:hover{filter:brightness(1.06)}
+.green{background:linear-gradient(135deg,#0f9f79,#047857);box-shadow:0 3px 9px rgba(5,150,105,.14)}
+.red{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+.gray{background:linear-gradient(135deg,#64748b,#475569)}
+.orange{background:linear-gradient(135deg,#f59e0b,#c2410c)}
+.purple{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+.grid,.grid3{gap:10px}
+.stat{
+ background:linear-gradient(145deg,#f7f8ff,#eef2ff);border:1px solid #e4e8ff;
+ border-radius:14px;padding:14px 10px;color:#58617a
+}
+.stat b{color:#4338ca;font-size:19px;font-weight:800}
+table{font-size:12px}
+th,td{border-bottom:1px solid var(--line);padding:10px 9px}
+th{background:#f1f3ff;color:#37336f;font-weight:800}
+.item{border-bottom:1px solid var(--line);padding:12px 2px}
+.muted{color:var(--muted);line-height:1.8}
+.total{color:#047857;font-size:20px}
+.notice{background:#f0fdfa;border:1px solid #bcece2;color:#115e59;border-radius:12px;padding:12px;line-height:1.8}
+.bad{color:#b91c1c}.good{color:#047857}
+hr{border-top-color:var(--line)}
+.clockbox{background:linear-gradient(135deg,#3730a3,#4f46e5);border-radius:14px}
+.voice-panel{
+ background:linear-gradient(145deg,#fff,#f8faff);border:1px solid #dfe4ff;
+ border-radius:17px;box-shadow:var(--shadow);padding:15px
+}
+.voice-head{color:#312e81;font-weight:800}
+.voice-state{color:#047857;font-weight:700}
+.voice-transcript{background:#f2f4fb;border:1px solid #e7eaf3;border-radius:11px}
+.voice-controls #voiceStartBtn{border-radius:13px;min-height:56px;font-weight:800;box-shadow:0 6px 15px rgba(67,56,202,.18)}
+#camera{border-radius:14px}
+.qty-input{border-radius:9px}
+.label-row{border-bottom-color:var(--line)}
+@media(max-width:600px){
+ main{padding:10px 9px 24px}
+ .card{padding:14px;border-radius:15px;margin:10px 0}
+ nav{top:104px;padding:6px}
+ nav button{padding:9px 12px}
+ .action{padding:10px 12px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
