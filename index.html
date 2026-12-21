@@ -2323,31 +2323,28 @@ function resetVoiceButton(){
 function voiceNumberAfter(text,labels){
  const source=normalizeVoiceText(text);
  for(const label of labels){
-  const escaped=label.replace(/[.*+?^${}()|[\]\\]/g,'\\function runVoiceCommand(rawOverride){');
-  const m=source.match(new RegExp('(?:^|\\\\s)'+escaped+'\\\\s+([0-9]+)(?=\\\\s|$)'));
-  if(m)return Number(m[1]);
+  const escaped=label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const after=source.match(new RegExp('(?:^|\\s)'+escaped+'\\s+([0-9]+)(?=\\s|$)'));
+  if(after)return Number(after[1]);
+  const before=source.match(new RegExp('(?:^|\\s)([0-9]+)\\s+'+escaped+'(?=\\s|$)'));
+  if(before)return Number(before[1]);
  }
  return null;
 }
 function voiceField(text,labels){
  const source=normalizeVoiceText(text);
  for(const label of labels){
-  const i=source.indexOf(label+' ');
-  if(i>=0){
-   let tail=source.slice(i+label.length+1);
-   const stops=[' رنگ ',' سایز ',' اندازه ',' قیمت خرید ',' خرید ',' قیمت فروش ',' فروش ',' تعداد ',' حد هشدار ',' دسته ',' برند ',' پایان '];
-   let end=tail.length;
-   for(const stop of stops){const at=tail.indexOf(stop);if(at>=0&&at<end)end=at;}
-   return tail.slice(0,end).trim();
-  }
+  const escaped=label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+  const match=source.match(new RegExp('(?:^|\\s)'+escaped+'\\s+(.+?)(?=\\s+(?:رنگ|سایز|اندازه|قیمت خرید|خرید|قیمت فروش|فروش|تعداد|موجودی|حد هشدار|دسته|برند|تولیدی)\\s|$)'));
+  if(match&&match[1])return match[1].trim();
  }
  return '';
 }
 function voiceProductIntent(q,raw){
- return /ثبت (جنس|کالا)|جنس جدید|کالای جدید|ثبت کالا/.test(q);
+ return /ثبت (جنس|کالا)|جنس جدید|کالای جدید|ثبت کالا|اضافه کن (کالا|جنس)|افزودن (کالا|جنس)/.test(q);
 }
 function voiceRegisterProduct(raw,q){
- const name=voiceField(q,['نام کالا','نام جنس','اسم کالا','اسم جنس','کالا','جنس']);
+ const name=voiceField(q,['نام کالا','نام جنس','اسم کالا','اسم جنس']);
  const color=voiceField(q,['رنگ']);
  const size=voiceField(q,['سایز','اندازه']);
  const category=voiceField(q,['دسته']);
@@ -2381,14 +2378,14 @@ function voiceSellIntent(q){
 }
 function voiceSellProduct(raw,q){
  const qty=voiceNumberAfter(q,['تعداد','عدد','دانه']);
- if(!qty||!Number.isInteger(qty)||qty<1){voiceSay('تعداد فروش مشخص نیست. مثلاً بگویید فروش ۲ عدد تی‌شرت مشکی سایز XL.');return true;}
- let terms=q.replace(/^(فروش|بفروش|ثبت فروش|فاکتور فروش)\\s*/,'').replace(/(?:تعداد|عدد|دانه)\\s+[0-9]+/,' ').replace(/\\s+(نقدی|با کارت|کارتخوان|کارت خوان|نسیه).*$/,'').trim();
- const matches=db.products.filter(p=>p.active!==false&&normalizeVoiceText([p.name,p.color,p.size,p.barcode].join(' ')).includes(terms));
- let candidates=matches;
- if(!matches.length){
-  const words=terms.split(' ').filter(Boolean);
-  candidates=db.products.filter(p=>p.active!==false&&words.every(w=>normalizeVoiceText([p.name,p.color,p.size,p.barcode].join(' ')).includes(w)));
- }
+ if(!qty||!Number.isInteger(qty)||qty<1){voiceSay('تعداد فروش مشخص نیست. مثلاً بگویید فروش ۲ عدد تی‌شرت مشکی سایز XL یا فروش تی‌شرت مشکی تعداد ۲.');return true;}
+ let terms=q.replace(/^(فروش|بفروش|ثبت فروش|فاکتور فروش)\\s*/,'').replace(/(?:تعداد|عدد|دانه)\\s+[0-9]+|[0-9]+\\s+(?:عدد|دانه)/g,' ').replace(/\\s+(نقدی|با کارت|کارتخوان|کارت خوان|نسیه).*$/,'').trim();
+ const words=terms.split(' ').filter(Boolean);
+ const candidates=db.products.filter(p=>{
+  if(p.active===false)return false;
+  const hay=normalizeVoiceText([p.name,p.color,p.size,p.barcode].join(' '));
+  return words.length>0&&words.every(w=>hay.includes(w));
+ });
  if(candidates.length!==1){
   voiceSay(candidates.length?'مشخصات کالا با چند مورد جور است. نام، رنگ و سایز را دقیق‌تر بگویید.':'کالای موردنظر پیدا نشد. ابتدا کالا را ثبت کنید یا نام و رنگ و سایز را دقیق بگویید.');
   return true;
@@ -2429,7 +2426,12 @@ function runVoiceCommand(rawOverride){
   {id:'suppliers',words:['تامین کننده','تامین کنندگان','فرۆشیار']},
   {id:'cash',words:['صندوق','هزینه','برداشت','سندوق']},
   {id:'reports',words:['گزارش','گزارش ها','راپۆرت']},
-  {id:'backup',words:['پشتیبان','تنظیمات','ڕێکخستن']}
+  {id:'backup',words:['پشتیبان','تنظیمات','ڕێکخستن']},
+  {id:'sell',words:['ثبت فروش','فاکتور جدید','فروش جدید']},
+  {id:'products',words:['لیست کالا','لیست اجناس','مدیریت کالا']},
+  {id:'reports',words:['آمار','گزارشات','گزارش روزانه']},
+  {id:'customers',words:['لیست مشتری','دفتر مشتریان']},
+  {id:'suppliers',words:['لیست تامین کننده','دفتر تامین کنندگان']}
  ];
  for(const item of navCommands){
   if(item.words.some(w=>q===normalizeVoiceText('برو '+w)||q===normalizeVoiceText('برو به '+w)||q===normalizeVoiceText('بخش '+w)||q===normalizeVoiceText(w))){
@@ -2470,7 +2472,7 @@ function runVoiceCommand(rawOverride){
  if(q.includes('تاریخ')||q.includes('ڕۆژ')){
   voiceSay('امروز '+dateText()+' است.');return;
  }
- voiceSay('این فرمان در نسخه فعلی شناخته نشد. فعلاً می‌توانم بخش‌ها را باز کنم و گزارش فروش، سود، فاکتورها و موجودی را بخوانم. برای راهنما دکمه راهنما را بزنید.');
+ voiceSay('این فرمان را هنوز نمی‌شناسم. می‌توانی بگویی برو به فروش، کالاها، مشتریان، گزارش‌ها یا صندوق؛ فروش امروز، سود امروز، موجودی یک کالا، ثبت کالا، فروش کالا یا بکاپ بگیر.');
 }
 
 
