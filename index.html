@@ -85,9 +85,9 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 </header>
 
 <nav id="nav">
-<button class="active" onclick="tab('home',this)">داشبورد</button>
+<button class="active" onclick="tab('sell',this)">فروش</button>
+<button onclick="tab('home',this)">داشبورد</button>
 <button onclick="tab('products',this)">کالا و انبار</button>
-<button onclick="tab('sell',this)">فروش</button>
 <button onclick="tab('returns',this)">مرجوعی</button>
 <button onclick="tab('purchases',this)">خرید</button>
 <button onclick="tab('customers',this)">مشتریان</button>
@@ -114,7 +114,7 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 
 <main>
 
-<section id="home" class="active">
+<section id="home">
 <div class="card">
 <h3>داشبورد امروز</h3>
 <div id="todayText"></div>
@@ -201,7 +201,7 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 </div>
 </section>
 
-<section id="sell">
+<section id="sell" class="active">
 <div class="card">
 <h3>ثبت فروش</h3>
 <label>نام یا بارکد کالا</label>
