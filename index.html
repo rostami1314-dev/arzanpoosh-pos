@@ -581,18 +581,20 @@ function saveProduct(){
 
  let stock=num($('pStock').value);
  let minStock=num($('pMin').value);
+ let buy=Number($('pBuy').value||0), price=Number($('pPrice').value||0);
  if(!Number.isInteger(stock)||!Number.isInteger(minStock))
   return alert('موجودی و حد هشدار باید عدد صحیح باشند');
+ if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(price)||price<0)
+  return alert('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشند');
  let p={
   id:id||uid(),name,
   category:$('pCategory').value.trim(),
   brand:$('pBrand').value.trim(),
   color:$('pColor').value.trim(),
   size:$('pSize').value.trim(),
-  buy:num($('pBuy').value),
-  price:num($('pPrice').value),
+  buy,price,
   stock,min:minStock,
-  barcode,active:true
+  barcode,active:old?(old.active!==false):true
  };
 
  if(old){
@@ -747,8 +749,10 @@ function completeSale(){
  if(!cart.length)return alert('سبد خرید خالی است');
 
  let sub=subtotal();
- let discount=num($('saleDiscount').value);
- let total=finalTotal();
+ let discount=Number($('saleDiscount').value||0);
+ let total=sub-discount;
+ if(!Number.isSafeInteger(sub)||!Number.isSafeInteger(discount)||discount<0)
+  return alert('مبلغ کالاها و تخفیف باید عدد صحیح و معتبر باشند');
  let type=$('payType').value;
  let customer=$('saleCustomer').value.trim();
 
@@ -759,8 +763,10 @@ function completeSale(){
  if(type==='cash'){cash=total;paid=total;}
  if(type==='card'){card=total;paid=total;}
  if(type==='mixed'){
-  cash=num($('cashPart').value);
-  card=num($('cardPart').value);
+  cash=Number($('cashPart').value||0);
+  card=Number($('cardPart').value||0);
+  if(!Number.isSafeInteger(cash)||!Number.isSafeInteger(card)||cash<0||card<0)
+   return alert('مبالغ نقدی و کارت‌خوان باید عدد صحیح و غیرمنفی باشند');
   paid=cash+card;
   if(paid!==total)return alert('مجموع نقدی و کارت‌خوان باید دقیقاً برابر مبلغ نهایی باشد');
  }
@@ -791,10 +797,10 @@ function completeSale(){
 
   return {
    ...x,
-   buy:p.buy,
-   price:p.price,
+   buy:x.buy,
+   price:x.price,
    discount:lineDiscount,
-   originalCost:p.buy
+   originalCost:x.buy
   };
  });
 
@@ -1071,9 +1077,10 @@ function renderCustomers(){
 }
 function settleDebt(){
  let c=db.customers.find(x=>x.id===$('settleCustomer').value);
- let amount=num($('settleAmount').value);
+ let amount=Number($('settleAmount').value);
 
- if(!c||!amount||amount>c.debt)return alert('مبلغ نامعتبر است');
+ if(!c||!Number.isSafeInteger(amount)||amount<=0||amount>c.debt)
+  return alert('مبلغ تسویه باید عدد صحیح، مثبت و حداکثر برابر بدهی باشد');
 
  c.debt-=amount;
  let remaining=amount;
@@ -1110,9 +1117,10 @@ function renderSuppliers(){
 }
 function paySupplier(){
  let s=db.suppliers.find(x=>x.id===$('supplierPayName').value);
- let a=num($('supplierPayAmount').value);
+ let a=Number($('supplierPayAmount').value);
 
- if(!s||!a||a>s.debt)return alert('مبلغ پرداخت نامعتبر است');
+ if(!s||!Number.isSafeInteger(a)||a<=0||a>s.debt)
+  return alert('مبلغ پرداخت باید عدد صحیح، مثبت و حداکثر برابر بدهی باشد');
 
  s.debt-=a;
  db.expenses.push({
