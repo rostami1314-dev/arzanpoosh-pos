@@ -1122,7 +1122,7 @@ function renderHome(){
  $('dProfit').textContent=money(profit);
  $('dInvoices').textContent=money(ss.length);
  $('dDebt').textContent=money(db.customers.reduce((a,c)=>a+c.debt,0));
- $('dStock').textContent=money(db.products.reduce((a,p)=>a+p.stock,0));
+ $('dStock').textContent=money(db.products.filter(p=>p.active!==false).reduce((a,p)=>a+(Number(p.stock)||0),0));
  $('dLow').textContent=money(db.products.filter(p=>p.active!==false&&p.stock<=(p.min||0)).length);
  $('dExpenses').textContent=money(ex);
  $('dNet').textContent=money(profit-ex);
