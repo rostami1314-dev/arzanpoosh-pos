@@ -700,7 +700,7 @@ function addVariantFrom(id){
  $('products').scrollIntoView({behavior:'smooth'});
  $('pColor').focus();
 }
-function saveProduct(){
+function saveProduct(fromVoice=false){
  let id=$('pId').value;
  let name=$('pName').value.trim();
  let barcode=$('pBarcode').value.trim();
@@ -748,7 +748,8 @@ function saveProduct(){
  }
  if(!save())return;
  clearProduct();refresh();
- alert('کالا ذخیره شد. بارکد: '+barcode);
+ if(fromVoice)voiceSay('کالا با موفقیت ثبت شد. بارکد اختصاصی آن '+barcode+' است.');
+ else alert('کالا ذخیره شد. بارکد: '+barcode);
 }
 function editProduct(id){
  let p=db.products.find(x=>x.id===id);
@@ -891,7 +892,7 @@ function getCustomer(name){
  return c;
 }
 let saleProcessing=false;
-function completeSale(){
+function completeSale(fromVoice=false){
  if(saleProcessing)return alert('در حال ثبت فاکتور هستیم؛ لطفاً صبر کنید.');
  if(!cart.length)return alert('سبد خرید خالی است');
 
@@ -981,7 +982,7 @@ function completeSale(){
  $('cardPart').value=0;
 
  refresh();
- showInvoice(s.id,true);
+ showInvoice(s.id,!fromVoice);
 }
 
 let saleAttemptKey=uid();
@@ -2149,10 +2150,95 @@ function startVoiceListening(){
 function resetVoiceButton(){
  const b=$('voiceStartBtn');if(b){b.disabled=false;b.textContent='🎤 فرمان شنیدن';}
 }
+function voiceNumberAfter(text,labels){
+ const source=normalizeVoiceText(text);
+ for(const label of labels){
+  const escaped=label.replace(/[.*+?^${}()|[\]\\]/g,'\\function runVoiceCommand(rawOverride){');
+  const m=source.match(new RegExp('(?:^|\\\\s)'+escaped+'\\\\s+([0-9]+)(?=\\\\s|$)'));
+  if(m)return Number(m[1]);
+ }
+ return null;
+}
+function voiceField(text,labels){
+ const source=normalizeVoiceText(text);
+ for(const label of labels){
+  const i=source.indexOf(label+' ');
+  if(i>=0){
+   let tail=source.slice(i+label.length+1);
+   const stops=[' رنگ ',' سایز ',' اندازه ',' قیمت خرید ',' خرید ',' قیمت فروش ',' فروش ',' تعداد ',' حد هشدار ',' دسته ',' برند ',' پایان '];
+   let end=tail.length;
+   for(const stop of stops){const at=tail.indexOf(stop);if(at>=0&&at<end)end=at;}
+   return tail.slice(0,end).trim();
+  }
+ }
+ return '';
+}
+function voiceProductIntent(q,raw){
+ return /ثبت (جنس|کالا)|جنس جدید|کالای جدید|ثبت کالا/.test(q);
+}
+function voiceRegisterProduct(raw,q){
+ const name=voiceField(q,['نام کالا','نام جنس','اسم کالا','اسم جنس','کالا','جنس']);
+ const color=voiceField(q,['رنگ']);
+ const size=voiceField(q,['سایز','اندازه']);
+ const category=voiceField(q,['دسته']);
+ const brand=voiceField(q,['برند','تولیدی']);
+ const buy=voiceNumberAfter(q,['قیمت خرید','خرید']);
+ const price=voiceNumberAfter(q,['قیمت فروش','فروش']);
+ const stock=voiceNumberAfter(q,['تعداد','موجودی']);
+ if(!name||buy===null||price===null||stock===null){
+  voiceSay('برای ثبت کالا نام، قیمت خرید، قیمت فروش و تعداد لازم است. دوباره همه را در یک فرمان بگویید.');
+  return true;
+ }
+ if(!Number.isSafeInteger(buy)||!Number.isSafeInteger(price)||!Number.isInteger(stock)||buy<0||price<0||stock<0){
+  voiceSay('یکی از اعداد معتبر نیست. قیمت‌ها باید تومان و تعداد باید عدد صحیح باشد.');
+  return true;
+ }
+ const duplicate=db.products.find(p=>p.active!==false&&normalizeVoiceText(p.name)===name&&normalizeVoiceText(p.color)===color&&normalizeVoiceText(p.size)===size);
+ if(duplicate){
+  voiceSay('این ترکیب کالا، رنگ و سایز از قبل ثبت شده است. برای جلوگیری از موجودی تکراری، ثبت جدید انجام نشد.');
+  return true;
+ }
+ clearProduct();
+ $('pName').value=name;$('pCategory').value=category;$('pBrand').value=brand;
+ $('pColor').value=color;$('pSize').value=size;
+ $('pBuy').value=buy;$('pPrice').value=price;$('pStock').value=stock;
+ $('pMin').value=2;
+ saveProduct(true);
+ return true;
+}
+function voiceSellIntent(q){
+ return /^(فروش|بفروش|ثبت فروش|فاکتور فروش)/.test(q);
+}
+function voiceSellProduct(raw,q){
+ const qty=voiceNumberAfter(q,['تعداد','عدد','دانه']);
+ if(!qty||!Number.isInteger(qty)||qty<1){voiceSay('تعداد فروش مشخص نیست. مثلاً بگویید فروش ۲ عدد تی‌شرت مشکی سایز XL.');return true;}
+ let terms=q.replace(/^(فروش|بفروش|ثبت فروش|فاکتور فروش)\\s*/,'').replace(/(?:تعداد|عدد|دانه)\\s+[0-9]+/,' ').replace(/\\s+(نقدی|با کارت|کارتخوان|کارت خوان|نسیه).*$/,'').trim();
+ const matches=db.products.filter(p=>p.active!==false&&normalizeVoiceText([p.name,p.color,p.size,p.barcode].join(' ')).includes(terms));
+ let candidates=matches;
+ if(!matches.length){
+  const words=terms.split(' ').filter(Boolean);
+  candidates=db.products.filter(p=>p.active!==false&&words.every(w=>normalizeVoiceText([p.name,p.color,p.size,p.barcode].join(' ')).includes(w)));
+ }
+ if(candidates.length!==1){
+  voiceSay(candidates.length?'مشخصات کالا با چند مورد جور است. نام، رنگ و سایز را دقیق‌تر بگویید.':'کالای موردنظر پیدا نشد. ابتدا کالا را ثبت کنید یا نام و رنگ و سایز را دقیق بگویید.');
+  return true;
+ }
+ const p=candidates[0];
+ if(p.stock<qty){voiceSay('موجودی کافی نیست. موجودی فعلی '+money(p.stock)+' عدد است. فروش ثبت نشد.');return true;}
+ cart=[];cart.push({id:p.id,name:p.name,barcode:p.barcode,color:p.color,size:p.size,price:p.price,buy:p.buy,qty});
+ $('saleDiscount').value=0;$('saleCustomer').value='';
+ const credit=/نسیه/.test(q),card=/کارتخوان|کارت خوان|با کارت/.test(q);
+ $('payType').value=credit?'credit':card?'card':'cash';
+ if(credit){voiceSay('برای فروش نسیه باید نام مشتری ثبت شود. فروش را به‌صورت خودکار انجام ندادم؛ لطفاً نام مشتری را در فرم وارد کن.');voiceOpenTab('sell');renderCart();return true;}
+ voiceOpenTab('sell');renderCart();completeSale(true);
+ return true;
+}
 function runVoiceCommand(rawOverride){
  const raw=String(rawOverride??'').trim();
  if(!raw){voiceSay('لطفاً فرمان را بگویید یا بنویسید.');return;}
  const q=normalizeVoiceText(raw);
+ if(voiceProductIntent(q,raw)){voiceRegisterProduct(raw,q);return;}
+ if(voiceSellIntent(q)){voiceSellProduct(raw,q);return;}
  const navCommands=[
   {id:'home',words:['داشبورد','صفحه اصلی','خانه','سەرەکی']},
   {id:'products',words:['کالا','کالاها','انبار','موجودی کالا','کاڵا','کۆگا']},
