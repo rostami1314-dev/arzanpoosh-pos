@@ -376,3 +376,36 @@ function printLabels(){
  let html=ids.map(id=>{let p=db.products.find(x=>x.id===id);return `<div class="label"><b>ارزان‌پوش</b><div>${p.name}</div><div>${p.color||''} - ${p.size||''}</div>${barcodeSvg(p.barcode)}<small>${p.barcode}</small></div>`}).join('');
  let w=window.open('','_blank');if(!w){alert('اجازه باز شدن پنجره چاپ را بدهید');return}
  w.document.write(`<html lang="fa" dir="rtl"><meta charset="UTF-8"><title>لیبل ارزان‌پوش</title><style>body{font-family:Tahoma;text-align:center}.label{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48mm;height:30mm;bo
+
+w.document.close();
+}
+function exportData(){
+ let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+ let url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='arzanpoosh-backup-'+today()+'.json';a.click();URL.revokeObjectURL(url);
+}
+function importData(){
+ let f=importFile.files[0];if(!f){alert('فایل پشتیبان را انتخاب کنید');return}
+ if(!confirm('اطلاعات فعلی با فایل پشتیبان جایگزین شود؟'))return;
+ let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(!Array.isArray(x.products)||!Array.isArray(x.sales))throw 0;db={products:x.products,sales:x.sales,customers:x.customers||[],settlements:x.settlements||[]};save();refresh();alert('بازیابی انجام شد')}catch(e){alert('فایل پشتیبان معتبر نیست')}};r.readAsText(f);
+}
+async function startCamera(){
+ try{
+  if(!('BarcodeDetector'in window)){cameraMsg.textContent='این مرورگر اسکن خودکار بارکد را پشتیبانی نمی‌کند؛ از بارکدخوان دستی استفاده کنید.';return}
+  detector=new BarcodeDetector();
+  cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+  camera.srcObject=cameraStream;camera.classList.remove('hidden');
+  cameraTimer=setInterval(async()=>{
+   try{let codes=await detector.detect(camera);if(codes.length){sellSearch.value=codes[0].rawValue;quickAdd()}}catch(e){}
+  },700);
+ }catch(e){cameraMsg.textContent='دسترسی به دوربین ممکن نشد. مجوز دوربین را بررسی کنید.'}
+}
+function stopCamera(){
+ if(cameraTimer)clearInterval(cameraTimer);
+ if(cameraStream)cameraStream.getTracks().forEach(t=>t.stop());
+ cameraStream=null;camera.classList.add('hidden');
+}
+load();refresh();
+</script>
+</body>
+</html>
