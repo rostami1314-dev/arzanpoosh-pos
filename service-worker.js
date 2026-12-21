@@ -1,50 +1,77 @@
+const CACHE_NAME = "arzanpoosh-offline-v2";
 
-const CACHE_NAME = "arzanpoosh-v1";
-
-const FILES_TO_CACHE = [
+const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.json"
 ];
 
-self.addEventListener("install", (event) => {
+self.addEventListener("install", event => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(FILES_TO_CACHE);
-    })
+    caches.open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_FILES))
+      .then(() => self.skipWaiting())
   );
-  self.skipWaiting();
 });
 
-self.addEventListener("activate", (event) => {
+self.addEventListener("activate", event => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
+    caches.keys()
+      .then(keys => Promise.all(
         keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      )
-    )
+          .filter(key => key.startsWith("arzanpoosh-") && key !== CACHE_NAME)
+          .map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
+self.addEventListener("fetch", event => {
+  const request = event.request;
+
+  if (request.method !== "GET") return;
+
+  const url = new URL(request.url);
+
+  if (url.origin !== self.location.origin) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then(response => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => {
+              cache.put(
+                new URL("./index.html", self.registration.scope),
+                copy
+              );
+            });
+          }
+          return response;
+        })
+        .catch(async () => {
+          return await caches.match(
+            new URL("./index.html", self.registration.scope)
+          );
+        })
+    );
+    return;
+  }
 
   event.respondWith(
-    fetch(event.request)
-      .then((response) => {
+    caches.match(request).then(cached => {
+      if (cached) return cached;
+
+      return fetch(request).then(response => {
         if (response.ok) {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, copy);
+          caches.open(CACHE_NAME).then(cache => {
+            cache.put(request, copy);
           });
         }
         return response;
-      })
-      .catch(() => caches.match(event.request).then((cached) => {
-        return cached || caches.match("./index.html");
-      }))
+      });
+    })
   );
 });
