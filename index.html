@@ -160,6 +160,12 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 </div>
 <button class="action orange" onclick="adjustStock()">ثبت اصلاح موجودی</button>
 </div>
+<div class="card">
+<h3>دفتر گردش موجودی</h3>
+<p class="muted">ورود و خروج ناشی از فروش، خرید، مرجوعی سالم و اصلاح دستی در این دفتر ثبت می‌شود. سوابق قدیمی پیش از فعال‌سازی دفتر، به‌صورت موجودی آغاز دفتر ثبت می‌شوند و تاریخچه گذشته را بازسازی نمی‌کنند.</p>
+<input id="inventoryMovementSearch" placeholder="جستجو نام کالا، بارکد، نوع یا فاکتور" oninput="renderInventoryMovements()">
+<div id="inventoryMovementList"></div>
+</div>
 </section>
 
 <section id="sell">
@@ -368,6 +374,7 @@ const OLDKEYS=['arzanpoosh_pos_v3','arzanpoosh_pos_v2','arzanpoosh_pos_v1'];
 let db={
  products:[],sales:[],customers:[],settlements:[],
  returns:[],purchases:[],suppliers:[],expenses:[],
+ inventoryMovements:[],inventoryLedgerInitialized:false,
  audit:[],cash:{opening:0,day:''},
  settings:{pin:''},version:4
 };
@@ -427,6 +434,16 @@ function log(action,detail=''){
  db.audit.unshift({id:uid(),...stamp(),action,detail});
  db.audit=db.audit.slice(0,1000);
 }
+function addStockMovement(product,delta,type,reason,reference=''){
+ if(!product||!Number.isInteger(delta)||delta===0)return;
+ const after=Number(product.stock)||0;
+ db.inventoryMovements.unshift({
+  id:uid(),productId:product.id,productName:product.name,
+  barcode:product.barcode||'',type,qty:delta,
+  before:after-delta,after,reason:reason||'',reference,...stamp()
+ });
+ db.inventoryMovements=db.inventoryMovements.slice(0,10000);
+}
 function save(){
  try{
   const serialized=JSON.stringify(db);
@@ -443,7 +460,7 @@ function save(){
  }
 }
 function normalizeDB(){
- const arrays=['products','sales','customers','settlements','returns','purchases','suppliers','expenses','audit'];
+ const arrays=['products','sales','customers','settlements','returns','purchases','suppliers','expenses','inventoryMovements','audit'];
  arrays.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
  db.cash=db.cash&&typeof db.cash==='object'?db.cash:{opening:0,day:''};
  db.settings=db.settings&&typeof db.settings==='object'?db.settings:{pin:''};
@@ -486,6 +503,14 @@ function migrate(){
   catch(e){alert('اطلاعات قبلی قابل خواندن نیست. قبل از ادامه فایل پشتیبان را بررسی کنید.');}
  }
  normalizeDB();
+ if(!db.inventoryLedgerInitialized){
+  db.inventoryMovements=db.products.filter(p=>(Number(p.stock)||0)!==0).map(p=>({
+   id:uid(),productId:p.id,productName:p.name,barcode:p.barcode||'',
+   type:'موجودی آغاز دفتر',qty:Number(p.stock)||0,before:0,after:Number(p.stock)||0,
+   reason:'ثبت موجودی فعلی هنگام راه‌اندازی دفتر گردش',reference:'',...stamp()
+  }));
+  db.inventoryLedgerInitialized=true;
+ }
  lastSavedDB=JSON.stringify(db);
 }
 function tab(id,btn){
@@ -499,6 +524,7 @@ function refresh(){
  liveClock();
  renderHome();
  renderProducts();
+ renderInventoryMovements();
  renderCart();
  renderCustomers();
  renderSuppliers();
@@ -572,10 +598,14 @@ function saveProduct(){
  if(old){
   let delta=stock-num(old.stock);
   Object.assign(old,p);
-  if(delta)log('اصلاح موجودی',name+'؛ '+delta);
+  if(delta){
+   addStockMovement(old,delta,'اصلاح از فرم کالا','تغییر موجودی هنگام ویرایش کالا');
+   log('اصلاح موجودی',name+'؛ '+delta);
+  }
   log('ویرایش کالا',name);
  }else{
   db.products.push(p);
+  if(stock)addStockMovement(p,stock,'موجودی اولیه','ثبت موجودی اولیه کالا');
   log('ثبت کالا',name+' / '+barcode);
  }
  if(!save())return;
@@ -633,6 +663,7 @@ function adjustStock(){
  if(!p||!Number.isInteger(delta)||delta===0||!reason)return alert('کالا، مقدار و علت را وارد کنید');
  if(p.stock+delta<0)return alert('موجودی نمی‌تواند منفی شود');
  p.stock+=delta;
+ addStockMovement(p,delta,'اصلاح دستی',reason);
  log('اصلاح موجودی',p.name+'؛ '+delta+'؛ '+reason);
  if(!save())return;
  $('adjustQty').value='';
@@ -749,6 +780,7 @@ function completeSale(){
  let items=cart.map((x,index)=>{
   let p=db.products.find(p=>p.id===x.id);
   p.stock-=x.qty;
+  addStockMovement(p,-x.qty,'فروش','خروج بابت فروش فاکتور '+invoiceNo,invoiceNo);
 
   let lineDiscount=index===cart.length-1
    ?discount-allocatedDiscount
@@ -915,7 +947,10 @@ function processReturn(sid,pid){
  db.returns.push(r);
 
  let p=db.products.find(x=>x.id===pid);
- if(p&&condition==='good')p.stock+=qty;
+ if(p&&condition==='good'){
+  p.stock+=qty;
+  addStockMovement(p,qty,'مرجوعی سالم','بازگشت کالای سالم از فاکتور '+s.invoiceNo,s.invoiceNo);
+ }
 
  /* ابتدا مانده بدهی مشتری کم می‌شود */
  r.debtReduction=0;
@@ -939,6 +974,18 @@ function processReturn(sid,pid){
  if(!save())return;
  refresh();
  alert('مرجوعی ثبت شد؛ مبلغ '+money(refund)+' تومان');
+}
+function renderInventoryMovements(){
+ const host=$('inventoryMovementList');
+ if(!host)return;
+ const q=($('inventoryMovementSearch')?.value||'').trim().toLowerCase();
+ const rows=db.inventoryMovements.filter(m=>!q||[m.productName,m.barcode,m.type,m.reason,m.reference].join(' ').toLowerCase().includes(q)).slice(0,250);
+ host.innerHTML=rows.map(m=>`<div class="item">
+  <b>${escapeHTML(m.productName||'کالای حذف‌شده')}</b> | ${escapeHTML(m.type)}
+  <div class="muted">${escapeHTML(m.dateText||'')} ${escapeHTML(m.timeText||'')} | بارکد ${escapeHTML(m.barcode||'-')}</div>
+  <div>تغییر: <b class="${m.qty<0?'bad':'good'}">${m.qty>0?'+':''}${money(m.qty)}</b> | قبل: ${money(m.before)} | بعد: ${money(m.after)}</div>
+  <div class="muted">${escapeHTML(m.reason||'')}${m.reference?' | مرجع: '+escapeHTML(m.reference):''}</div>
+ </div>`).join('')||'گردش موجودی ثبت نشده';
 }
 function renderReturns(){
  $('returnList').innerHTML=db.returns.slice().reverse().map(r=>
@@ -978,6 +1025,7 @@ function recordPurchase(){
  let sp=getSupplier(supplier);
 
  p.stock+=qty;
+ addStockMovement(p,qty,'خرید','ورود از تأمین‌کننده '+supplier);
  p.buy=cost;
  sp.debt+=total-paid;
 
