@@ -1972,6 +1972,7 @@ function exportData(){
  a.remove();
 
  setTimeout(()=>URL.revokeObjectURL(url),2000);
+ return true;
 }
 function importData(){
  let f=$('importFile').files[0];
@@ -2306,7 +2307,12 @@ function voiceSellProduct(raw,q){
  const credit=/نسیه/.test(q),card=/کارتخوان|کارت خوان|با کارت/.test(q);
  $('payType').value=credit?'credit':card?'card':'cash';
  if(credit){voiceSay('برای فروش نسیه باید نام مشتری ثبت شود. فروش را به‌صورت خودکار انجام ندادم؛ لطفاً نام مشتری را در فرم وارد کن.');voiceOpenTab('sell');renderCart();return true;}
+ const beforeCount=db.sales.length;
  voiceOpenTab('sell');renderCart();completeSale(true);
+ if(db.sales.length>beforeCount){
+  const invoice=db.sales[db.sales.length-1];
+  voiceSay('انجام شد. فروش ثبت شد. شماره فاکتور '+invoice.invoiceNo+'، مبلغ '+money(invoice.total)+' تومان.');
+ }
  return true;
 }
 function runVoiceCommand(rawOverride){
@@ -2314,8 +2320,8 @@ function runVoiceCommand(rawOverride){
  if(!raw){voiceSay('لطفاً فرمان را بگویید یا بنویسید.');return;}
  const q=normalizeVoiceText(raw);
  if(q.includes('بکاپ')||q.includes('بک آپ')||q.includes('پشتیبان بگیر')||q.includes('نسخه پشتیبان')||q.includes('پشتیبان‌گیری کن')){
-  exportData();
-  createLocalBackup(true).then(()=>voiceSay('درخواست بکاپ انجام شد. فایل JSON برای ذخیره در دستگاه آماده شد و نسخه داخلی هم ذخیره شد.')).catch(()=>voiceSay('نسخه داخلی ذخیره نشد؛ فایل دانلودشده را نگه دارید.'));
+  const downloaded=exportData();
+  createLocalBackup(true).then(()=>voiceSay(downloaded?'انجام شد. فایل پشتیبان JSON برای ذخیره در دستگاه آماده شد و نسخه داخلی هم ذخیره شد.':'نسخه داخلی پشتیبان ذخیره شد؛ دانلود فایل JSON آغاز نشد.')).catch(()=>voiceSay(downloaded?'دانلود فایل JSON آغاز شد، اما ذخیره نسخه داخلی ناموفق بود.':'پشتیبان‌گیری انجام نشد.'));
   return;
  }
  if(voiceProductIntent(q,raw)){voiceRegisterProduct(raw,q);return;}
@@ -2334,7 +2340,7 @@ function runVoiceCommand(rawOverride){
  ];
  for(const item of navCommands){
   if(item.words.some(w=>q===normalizeVoiceText('برو '+w)||q===normalizeVoiceText('برو به '+w)||q===normalizeVoiceText('بخش '+w)||q===normalizeVoiceText(w))){
-   voiceOpenTab(item.id);voiceSay('بخش '+item.words[0]+' باز شد.');return;
+   voiceOpenTab(item.id);voiceSay('انجام شد. بخش '+item.words[0]+' باز شد.');return;
   }
  }
  if(q.includes('راهنما')||q.includes('چی بگم')||q.includes('چۆن')){speakVoiceHelp();return;}
