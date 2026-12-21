@@ -1,1 +1,15 @@
 
+
+{
+  "name": "ارزان پوش",
+  "short_name": "ارزان پوش",
+  "description": "سیستم مدیریت فروشگاه ارزان پوش",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#171717",
+  "lang": "fa",
+  "dir": "rtl"
+}
