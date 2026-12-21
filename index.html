@@ -1809,7 +1809,7 @@ function renderReports(){
  $('rCount').textContent=money(arr.length);
  $('rSales').textContent=money(sales-returns.reduce((a,r)=>a+r.refund,0));
  $('rPaid').textContent=money(paid);
- const outstanding=arr.reduce((a,s)=>a+(Number.isFinite(s.debtRemaining)?Math.max(0,s.debtRemaining):Math.max(0,(Number(s.debt)||0)-db.returns.filter(r=>r.saleId===s.id).reduce((v,r)=>v+(Number(r.debtReduction)||0),0))),0);
+ const outstanding=arr.reduce((a,s)=>a+(Number.isFinite(s.debtRemaining)?Math.max(0,s.debtRemaining):Math.max(0,(Number(s.debt)||0)-returns.filter(r=>r.saleId===s.id).reduce((v,r)=>v+(Number(r.debtReduction)||0),0))),0);
  $('rDebt').textContent=money(outstanding);
  $('rProfit').textContent=money(profit);
  $('rExpense').textContent=money(expenses);
@@ -2419,17 +2419,17 @@ function voiceField(text,labels){
  return '';
 }
 function voiceProductIntent(q,raw){
- return /ثبت (جنس|کالا)|جنس جدید|کالای جدید|ثبت کالا|اضافه کن (کالا|جنس)|افزودن (کالا|جنس)/.test(q);
+ return /ثبت (جنس|کالا)|جنس جدید|کالای جدید|ثبت کالا|ثبت کن (جنس|کالا)|اضافه کن (کالا|جنس)|اضافه کردن (کالا|جنس)|افزودن (کالا|جنس)|کالای تازه/.test(q);
 }
 function voiceRegisterProduct(raw,q){
- const name=voiceField(q,['نام کالا','نام جنس','اسم کالا','اسم جنس']);
+ const name=voiceField(q,['نام کالا','نام جنس','اسم کالا','اسم جنس','نام','اسم']);
  const color=voiceField(q,['رنگ']);
  const size=voiceField(q,['سایز','اندازه']);
  const category=voiceField(q,['دسته']);
  const brand=voiceField(q,['برند','تولیدی']);
  const buy=voiceNumberAfter(q,['قیمت خرید','خرید']);
  const price=voiceNumberAfter(q,['قیمت فروش','فروش']);
- const stock=voiceNumberAfter(q,['تعداد','موجودی']);
+ const stock=voiceNumberAfter(q,['تعداد','موجودی','موجودی اولیه']);
  if(!name||buy===null||price===null||stock===null){
   voiceSay('برای ثبت کالا نام، قیمت خرید، قیمت فروش و تعداد لازم است. دوباره همه را در یک فرمان بگویید.');
   return true;
@@ -2487,7 +2487,7 @@ function runVoiceCommand(rawOverride){
  const raw=String(rawOverride??'').trim();
  if(!raw){voiceSay('لطفاً فرمان را بگویید یا بنویسید.');return;}
  const q=normalizeVoiceText(raw);
- if(q.includes('بکاپ')||q.includes('بک آپ')||q.includes('پشتیبان بگیر')||q.includes('نسخه پشتیبان')||q.includes('پشتیبان‌گیری کن')){
+ if(q.includes('بکاپ')||q.includes('بک آپ')||q.includes('پشتیبان بگیر')||q.includes('نسخه پشتیبان')||q.includes('پشتیبان‌گیری کن')||q.includes('از اطلاعاتم نسخه بگیر')){
   const downloaded=exportData();
   createLocalBackup(true).then(()=>voiceSay(downloaded?'انجام شد. فایل پشتیبان JSON برای ذخیره در دستگاه آماده شد و نسخه داخلی هم ذخیره شد.':'نسخه داخلی پشتیبان ذخیره شد؛ دانلود فایل JSON آغاز نشد.')).catch(()=>voiceSay(downloaded?'دانلود فایل JSON آغاز شد، اما ذخیره نسخه داخلی ناموفق بود.':'پشتیبان‌گیری انجام نشد.'));
   return;
@@ -2514,7 +2514,8 @@ function runVoiceCommand(rawOverride){
  const navText=q
   .replace(/^(لطفا |لطفاً )/,'')
   .replace(/^(برو|بیا|باز کن|بازش کن|برو به|برو توی|برو تو|برو قسمت|برو بخش|قسمت|بخش|صفحه)\s*/,'')
-  .replace(/\s*(را|رو|لطفا|لطفاً|باز کن|بازش کن)$/,'')
+  .replace(/\s*(را|رو|لطفا|لطفاً)?\s*(باز کن|بازش کن|بیار|نشون بده|برو)$/,'')
+  .replace(/^(برو به|برو توی|برو تو|قسمت|بخش|صفحه)\s*/,'')
   .trim();
  for(const item of navCommands){
   const aliases=item.words.map(normalizeVoiceText);
