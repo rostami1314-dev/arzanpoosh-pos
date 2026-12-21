@@ -292,7 +292,7 @@ hr{border-top-color:var(--line)}
 <div><label>حد هشدار موجودی</label><input id="pMin" type="number" min="0" value="2"></div>
 </div>
 <label>بارکد (خالی باشد خودکار ساخته می‌شود)</label>
-<input id="pBarcode" inputmode="numeric">
+<div class="row"><input id="pBarcode" inputmode="numeric"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pBarcode')">📷 دوربین</button></div>
 <div class="row">
 <button class="action gray" onclick="makeBarcode()">تولید بارکد</button>
 <button class="action purple" onclick="startVariantFromForm()">ثبت تنوع دیگر همین مدل</button>
@@ -304,14 +304,14 @@ hr{border-top-color:var(--line)}
 
 <div class="card">
 <h3>جستجوی کالا و انبار</h3>
-<input id="pSearch" placeholder="نام، بارکد، رنگ، سایز..." oninput="renderProducts()">
+<div class="row"><input id="pSearch" placeholder="نام، بارکد، رنگ، سایز..." oninput="renderProducts()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pSearch')">📷</button></div>
 <div id="pList"></div>
 </div>
 
 <div class="card">
 <h3>اصلاح موجودی با ثبت سابقه</h3>
 <label>بارکد یا نام کالا</label>
-<input id="adjustSearch" list="productOptions">
+<div class="row"><input id="adjustSearch" list="productOptions"><button class="action gray" type="button" onclick="startFieldBarcodeScan('adjustSearch')">📷</button></div>
 <datalist id="productOptions"></datalist>
 <div class="grid">
 <div><label>مقدار تغییر مثبت یا منفی</label><input id="adjustQty" type="number"></div>
@@ -330,7 +330,7 @@ hr{border-top-color:var(--line)}
 <div class="card">
 <h3>دفتر گردش موجودی</h3>
 <p class="muted">ورود و خروج ناشی از فروش، خرید، مرجوعی سالم و اصلاح دستی در این دفتر ثبت می‌شود. سوابق قدیمی پیش از فعال‌سازی دفتر، به‌صورت موجودی آغاز دفتر ثبت می‌شوند و تاریخچه گذشته را بازسازی نمی‌کنند.</p>
-<input id="inventoryMovementSearch" placeholder="جستجو نام کالا، بارکد، نوع یا فاکتور" oninput="renderInventoryMovements()">
+<div class="row"><input id="inventoryMovementSearch" placeholder="جستجو نام کالا، بارکد، نوع یا فاکتور" oninput="renderInventoryMovements()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('inventoryMovementSearch')">📷</button></div>
 <div id="inventoryMovementList"></div>
 </div>
 </section>
@@ -339,7 +339,7 @@ hr{border-top-color:var(--line)}
 <div class="card">
 <h3>ثبت فروش</h3>
 <label>نام یا بارکد کالا</label>
-<input id="sellSearch" placeholder="بارکد را وارد یا اسکن کنید" oninput="searchSell()" onkeydown="if(event.key==='Enter')quickAdd()">
+<div class="row"><input id="sellSearch" placeholder="بارکد را وارد یا اسکن کنید" oninput="searchSell()" onkeydown="if(event.key==='Enter')quickAdd()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('sellSearch')">📷 دوربین</button></div>
 <div id="sellSuggest" class="suggest"></div>
 <div class="row no-print">
 <button class="action gray" onclick="startCamera()">اسکن دوربین</button>
@@ -382,7 +382,7 @@ hr{border-top-color:var(--line)}
 <h3>مرجوعی کالا از فاکتور فروش</h3>
 <p class="muted">بارکد کالای برگشتی را اسکن کن؛ اگر کالا در چند فاکتور فروخته شده باشد، فاکتور درست را انتخاب کن. هر اسکن یک عدد ثبت می‌کند.</p>
 <label>اسکن بارکد کالای برگشتی</label>
-<input id="returnBarcodeScan" placeholder="بارکد را اسکن کن و Enter بزن" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();scanReturnBarcode()}">
+<div class="row"><input id="returnBarcodeScan" placeholder="بارکد را اسکن کن و Enter بزن" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();scanReturnBarcode()}"><button class="action gray" type="button" onclick="startFieldBarcodeScan('returnBarcodeScan')">📷 دوربین</button></div>
 <div class="row no-print">
 <button class="action gray" type="button" onclick="startReturnCamera()">📷 اسکن با دوربین</button>
 <button class="action red" type="button" onclick="stopReturnCamera()">بستن دوربین</button>
@@ -396,7 +396,7 @@ hr{border-top-color:var(--line)}
 <div id="scanReturnStatus" class="muted"></div>
 <hr>
 <label>جستجوی دستی شماره فاکتور یا بارکد</label>
-<input id="returnSearch" placeholder="شماره فاکتور یا بارکد">
+<div class="row"><input id="returnSearch" placeholder="شماره فاکتور یا بارکد"><button class="action gray" type="button" onclick="startFieldBarcodeScan('returnSearch')">📷</button></div>
 <button class="action" onclick="findReturn()">جستجو</button>
 <div id="returnResult"></div>
 </div>
@@ -425,7 +425,7 @@ hr{border-top-color:var(--line)}
 <div class="card">
 <h3>برگشت کالا به تأمین‌کننده</h3>
 <p class="muted">بارکد تنوع را وارد یا اسکن کن؛ فقط خریدهای همان بارکد نمایش داده می‌شوند. برگشت، موجودی را کم و بدهی تأمین‌کننده را اصلاح می‌کند.</p>
-<div class="row"><input id="purchaseReturnBarcode" placeholder="بارکد را وارد یا اسکن کن" onkeydown="if(event.key==='Enter'){event.preventDefault();findPurchaseForReturn()}"><button class="action" onclick="findPurchaseForReturn()">جستجوی خرید</button></div>
+<div class="row"><input id="purchaseReturnBarcode" placeholder="بارکد را وارد یا اسکن کن" onkeydown="if(event.key==='Enter'){event.preventDefault();findPurchaseForReturn()}"><button class="action gray" type="button" onclick="startFieldBarcodeScan('purchaseReturnBarcode')">📷 دوربین</button><button class="action" onclick="findPurchaseForReturn()">جستجوی خرید</button></div>
 <div class="row no-print">
 <button class="action gray" type="button" onclick="startPurchaseReturnCamera()">📷 اسکن با دوربین</button>
 <button class="action red" type="button" onclick="stopPurchaseReturnCamera()">بستن دوربین</button>
@@ -592,7 +592,7 @@ hr{border-top-color:var(--line)}
 </div>
 <div class="card">
 <h3>انتخاب کالا و تعداد چاپ</h3>
-<input id="labelSearch" placeholder="نام یا بارکد" oninput="renderLabels()">
+<div class="row"><input id="labelSearch" placeholder="نام یا بارکد" oninput="renderLabels()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('labelSearch')">📷</button></div>
 <div class="row">
 <button class="action gray" onclick="selectAllLabels()">انتخاب همه نتایج</button>
 <button class="action gray" onclick="clearLabelSelection()">لغو انتخاب‌ها</button>
@@ -2298,6 +2298,23 @@ function checkPin(){
  }
 }
 
+/* اسکن دوربین برای فیلدهای بارکد */
+let fieldBarcodeStream=null,fieldBarcodeDetector=null,fieldBarcodeTimer=null,fieldBarcodeBusy=false,fieldBarcodeTarget='';
+function stopFieldBarcodeScan(){if(fieldBarcodeTimer){clearInterval(fieldBarcodeTimer);fieldBarcodeTimer=null;}if(fieldBarcodeStream){fieldBarcodeStream.getTracks().forEach(t=>t.stop());fieldBarcodeStream=null;}const v=$('fieldBarcodeVideo');if(v){v.pause();v.srcObject=null;}fieldBarcodeDetector=null;fieldBarcodeBusy=false;}
+async function startFieldBarcodeScan(targetId){
+ const target=$(targetId);if(!target)return;
+ if(!navigator.mediaDevices?.getUserMedia||!('BarcodeDetector' in window)){alert('اسکن دوربینی در این مرورگر پشتیبانی نمی‌شود. از بارکدخوان یا ورود دستی استفاده کنید.');return;}
+ stopFieldBarcodeScan();fieldBarcodeTarget=targetId;
+ let panel=$('fieldBarcodePanel');if(!panel){panel=document.createElement('div');panel.id='fieldBarcodePanel';panel.style.cssText='position:fixed;z-index:10000;inset:8% 5%;background:#fff;border:2px solid #64748b;border-radius:16px;padding:14px;box-shadow:0 10px 40px #0006;display:flex;flex-direction:column;gap:10px;direction:rtl';
+ panel.innerHTML='<b>اسکن بارکد با دوربین</b><video id="fieldBarcodeVideo" autoplay playsinline muted style="width:100%;max-height:65vh;background:#111;border-radius:10px"></video><div id="fieldBarcodeStatus">بارکد را مقابل دوربین قرار دهید.</div><button class="action red" type="button" onclick="closeFieldBarcodePanel()">بستن دوربین</button>';document.body.appendChild(panel);}
+ const video=$('fieldBarcodeVideo');
+ try{const formats=await BarcodeDetector.getSupportedFormats();const supported=['ean_13','code_39','code_128','ean_8','upc_a','upc_e','itf'].filter(x=>formats.includes(x));if(!supported.length)throw Error('فرمت بارکد پشتیبانی نمی‌شود');
+ fieldBarcodeDetector=new BarcodeDetector({formats:supported});fieldBarcodeStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});video.srcObject=fieldBarcodeStream;await video.play();
+ fieldBarcodeTimer=setInterval(async()=>{if(fieldBarcodeBusy||!fieldBarcodeStream||video.readyState<2)return;fieldBarcodeBusy=true;try{const found=await fieldBarcodeDetector.detect(video);if(found.length&&found[0].rawValue){const value=found[0].rawValue.trim(),id=fieldBarcodeTarget;stopFieldBarcodeScan();$('fieldBarcodePanel')?.remove();const input=$(id);if(input){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));}
+ if(id==='sellSearch'){const p=db.products.find(x=>x.active!==false&&String(x.barcode)===value);if(p)addCart(p.id);}else if(id==='returnBarcodeScan')scanReturnBarcode();else if(id==='returnSearch')findReturn();else if(id==='purchaseReturnBarcode')findPurchaseForReturn();else if(id==='pSearch')renderProducts();else if(id==='inventoryMovementSearch')renderInventoryMovements();else if(id==='labelSearch')renderLabels();}}catch(e){console.error('Barcode scan:',e);}fieldBarcodeBusy=false;},300);
+ }catch(e){stopFieldBarcodeScan();$('fieldBarcodePanel')?.remove();alert('دوربین فعال نشد؛ مجوز دوربین را بررسی کنید.');}
+}
+function closeFieldBarcodePanel(){stopFieldBarcodeScan();$('fieldBarcodePanel')?.remove();}
 /* اسکن بارکد با دوربین */
 
 async function startCamera(){
