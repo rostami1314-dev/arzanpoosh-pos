@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>پشتیبان ارزان‌پوش</title>
+<body style="font-family:tahoma;text-align:center;padding:30px">
+<h2>پشتیبان اطلاعات ارزان‌پوش</h2>
+<button onclick="backup()" style="padding:18px;font-size:18px">
+دانلود پشتیبان اطلاعات
+</button>
+<p id="msg"></p>
+<script>
+function backup(){
+  const data=localStorage.getItem('arzanpoosh_pos_v1');
+  if(!data){
+    document.getElementById('msg').innerText='اطلاعاتی با این شناسه پیدا نشد.';
+    return;
+  }
+  const blob=new Blob([data],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='arzanpoosh-backup.json';
+  a.click();
+  document.getElementById('msg').innerText='دانلود پشتیبان انجام شد.';
+}
+</script>
+</body>
+</html>
