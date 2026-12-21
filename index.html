@@ -2505,9 +2505,20 @@ function runVoiceCommand(rawOverride){
   {id:'customers',words:['لیست مشتری','دفتر مشتریان']},
   {id:'suppliers',words:['لیست تامین کننده','دفتر تامین کنندگان']}
  ];
+ const navText=q
+  .replace(/^(لطفا |لطفاً )/,'')
+  .replace(/^(برو|بیا|باز کن|بازش کن|برو به|برو توی|برو تو|برو قسمت|برو بخش|قسمت|بخش|صفحه)\s*/,'')
+  .replace(/\s*(را|رو|لطفا|لطفاً|باز کن|بازش کن)$/,'')
+  .trim();
  for(const item of navCommands){
-  if(item.words.some(w=>q===normalizeVoiceText('برو '+w)||q===normalizeVoiceText('برو به '+w)||q===normalizeVoiceText('برو قسمت '+w)||q===normalizeVoiceText('بخش '+w)||q===normalizeVoiceText(w))){
-   voiceOpenTab(item.id);voiceSay('انجام شد. بخش '+item.words[0]+' باز شد.');return;
+  const aliases=item.words.map(normalizeVoiceText);
+  if(aliases.some(w=>navText===w||navText.includes(w)||q===w||q.includes('برو به '+w)||q.includes('برو '+w)||q.includes('بخش '+w)||q.includes('صفحه '+w))){
+   if(voiceOpenTab(item.id)){
+    voiceSay('انجام شد. بخش '+item.words[0]+' باز شد.');
+   }else{
+    voiceSay('باز کردن این بخش ممکن نشد. صفحه را دوباره بارگذاری کنید.');
+   }
+   return;
   }
  }
  if(q.includes('راهنما')||q.includes('چی بگم')||q.includes('چۆن')){speakVoiceHelp();return;}
