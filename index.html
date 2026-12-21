@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
@@ -7,170 +8,371 @@
 <title>فروشگاه ارزان‌پوش</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f1f5f9;color:#172033;font-family:Tahoma,Arial,sans-serif}
+body{margin:0;background:#f1f5f9;color:#172033;font-family:Tahoma,Arial; padding-bottom:30px}
 header{background:#172554;color:white;padding:18px;text-align:center}
-header h2{margin:0 0 7px} header small{color:#cbd5e1}
-nav{display:flex;flex-wrap:wrap;background:white;padding:7px;gap:6px;position:sticky;top:0;z-index:5;box-shadow:0 2px 6px #0001}
-button{border:0;border-radius:8px;padding:11px 14px;background:#1d4ed8;color:white;font-size:14px;cursor:pointer}
-nav button{flex:1;background:#e2e8f0;color:#172554;min-width:85px}
-nav button.active{background:#172554;color:white}
-main{padding:12px;max-width:1100px;margin:auto}
-.panel{display:none;background:white;padding:15px;border-radius:12px;margin:12px 0;box-shadow:0 2px 8px #0001}
-.panel.active{display:block} h3{margin-top:0;color:#172554}
-input,select{width:100%;padding:12px;margin:5px 0 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;background:white}
-label{font-size:13px;font-weight:bold}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:9px}.full{grid-column:1/-1}
-.green{background:#15803d}.red{background:#dc2626}.gray{background:#475569}.orange{background:#c2410c}
-.card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:12px;margin:9px 0}
-table{width:100%;border-collapse:collapse;font-size:12px}td,th{padding:9px;border-bottom:1px solid #e2e8f0;text-align:center;white-space:nowrap}
-th{background:#e2e8f0}.tablewrap{overflow-x:auto}.money{font-weight:bold;color:#15803d}
-.stat{background:#eff6ff;border-radius:10px;padding:14px;margin:6px 0}.stat b{font-size:20px;display:block;margin-top:8px}
-.actions{display:flex;flex-wrap:wrap;gap:5px}.actions button{font-size:12px;padding:8px}
-small,.muted{color:#64748b}hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
-.suggestions{border:1px solid #cbd5e1;border-radius:8px;margin-top:-8px;margin-bottom:12px;overflow:hidden}
-.suggestion{padding:11px;background:#fff;border-bottom:1px solid #e2e8f0;cursor:pointer}
-.suggestion:last-child{border-bottom:0}.suggestion:active{background:#eff6ff}
-#cameraBox{display:none;background:#0f172a;color:white;padding:12px;border-radius:12px;margin:10px 0}
-#cameraVideo{width:100%;max-height:320px;background:#000;border-radius:8px}
-.pill{display:inline-block;background:#dbeafe;color:#1e40af;border-radius:20px;padding:4px 8px;font-size:12px}
-@media(max-width:500px){.row{grid-template-columns:1fr}td,th{padding:7px}}
-@media print{body{background:white}body *{visibility:hidden}#printArea,#printArea *{visibility:visible}#printArea{position:absolute;top:0;right:0;width:100%;padding:10px}}
+header h2{margin:0 0 6px}
+header small{color:#cbd5e1}
+nav{display:flex;overflow:auto;background:white;position:sticky;top:0;z-index:5;box-shadow:0 2px 6px #0001}
+nav button{border:0;background:white;padding:14px 13px;white-space:nowrap;font-size:13px;color:#334155}
+nav button.active{background:#dbeafe;color:#1d4ed8;font-weight:bold}
+main{padding:12px;max-width:900px;margin:auto}
+section{display:none}
+section.active{display:block}
+.card{background:white;border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 2px 8px #0000000c}
+h3{margin:5px 0 14px;color:#1e3a8a}
+input,select,textarea{width:100%;padding:12px;margin:5px 0 10px;border:1px solid #cbd5e1;border-radius:8px;font:14px Tahoma;background:white}
+label{font-size:13px;color:#475569}
+button{cursor:pointer;font-family:Tahoma}
+.action{border:0;border-radius:8px;padding:12px 15px;background:#1d4ed8;color:white;font-size:14px;margin:3px}
+.green{background:#15803d}.red{background:#b91c1c}.gray{background:#475569}.orange{background:#c2410c}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stat{background:#eff6ff;border-radius:10px;padding:12px;text-align:center}
+.stat b{display:block;font-size:19px;color:#1d4ed8;margin-top:8px}
+table{width:100%;border-collapse:collapse;font-size:12px;min-width:500px}
+th,td{border-bottom:1px solid #e2e8f0;padding:9px;text-align:center}
+th{background:#eff6ff}
+.tablewrap{overflow:auto}
+.item{border-bottom:1px solid #e2e8f0;padding:10px 0}
+.item:last-child{border:0}
+.muted{color:#64748b;font-size:12px}
+.suggest{background:white;border:1px solid #cbd5e1;border-radius:8px;max-height:160px;overflow:auto}
+.suggest div{padding:9px;border-bottom:1px solid #eee;cursor:pointer}
+.suggest div:active{background:#dbeafe}
+.hidden{display:none!important}
+.total{font-size:20px;font-weight:bold;color:#15803d}
+@media(min-width:650px){.grid3{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
-<header><h2>ارزان‌پوش</h2><small>سیستم مدیریت فروشگاه پوشاک</small></header>
+<header>
+<h2>ارزان‌پوش</h2>
+<small>سیستم مدیریت فروشگاه پوشاک</small>
+</header>
 <nav>
-<button class="active" onclick="showTab('dashboard',this)">داشبورد</button>
-<button onclick="showTab('products',this)">کالاها</button>
-<button onclick="showTab('sales',this)">فروش</button>
-<button onclick="showTab('customers',this)">مشتریان</button>
-<button onclick="showTab('reports',this)">گزارشات</button>
-<button onclick="showTab('labels',this)">چاپ لیبل</button>
-<button onclick="showTab('backup',this)">پشتیبان</button>
+<button class="active" onclick="tab('home',this)">داشبورد</button>
+<button onclick="tab('products',this)">کالاها</button>
+<button onclick="tab('sell',this)">فروش</button>
+<button onclick="tab('customers',this)">مشتریان</button>
+<button onclick="tab('reports',this)">گزارشات</button>
+<button onclick="tab('labels',this)">چاپ لیبل</button>
+<button onclick="tab('backup',this)">پشتیبان</button>
 </nav>
 <main>
-<section id="dashboard" class="panel active">
+
+<section id="home" class="active">
+<div class="card">
 <h3>داشبورد فروشگاه</h3>
-<div class="row">
-<div class="stat">تعداد کالاها<b id="dProducts">۰</b></div>
-<div class="stat">تعداد فروش امروز<b id="dSales">۰</b></div>
-<div class="stat">مبلغ فروش امروز<b id="dMoney">۰</b></div>
-<div class="stat">مجموع بدهی مشتریان<b id="dDebt">۰</b></div>
-<div class="stat">سود ناخالص امروز<b id="dProfit">۰</b></div>
+<div id="todayText"></div>
+<div class="grid">
+<div class="stat">تعداد کالاها<b id="countProducts">۰</b></div>
+<div class="stat">موجودی کل<b id="countStock">۰</b></div>
+<div class="stat">فروش امروز<b id="todaySales">۰</b></div>
+<div class="stat">سود امروز<b id="todayProfit">۰</b></div>
+<div class="stat">دریافتی امروز<b id="todayPaid">۰</b></div>
+<div class="stat">بدهی مشتریان<b id="allDebt">۰</b></div>
 </div>
-<div class="card"><strong>به سیستم فروش ارزان‌پوش خوش آمدید</strong><p>برای شروع، ابتدا کالاهای فروشگاه را ثبت کنید.</p><div id="clockNow" class="pill"></div></div>
+</div>
+<div class="card">
+<h3>آخرین فروش‌ها</h3>
+<div id="recentSales"></div>
+</div>
 </section>
 
-<section id="products" class="panel">
-<h3>ثبت و مدیریت کالا</h3><input type="hidden" id="editId">
-<div class="row">
-<div><label>نام کالا</label><input id="pName" placeholder="مثلاً شلوار بگ"></div>
-<div><label>بارکد</label><input id="pBarcode" placeholder="بارکد کالا"></div>
-<div><label>دسته‌بندی</label><input id="pCategory" placeholder="زنانه، مردانه، بچگانه"></div>
-<div><label>رنگ</label><input id="pColor" placeholder="مشکی"></div>
-<div><label>سایز</label><input id="pSize" placeholder="مثلاً ۵۵"></div>
+<section id="products">
+<div class="card">
+<h3 id="productFormTitle">ثبت کالای جدید</h3>
+<input type="hidden" id="editId">
+<label>نام کالا</label>
+<input id="pName" placeholder="نام محصول">
+<label>بارکد</label>
+<input id="pBarcode" placeholder="بارکد کالا">
+<label>دسته‌بندی</label>
+<input id="pCategory" placeholder="مثلاً مردانه، زنانه، بچگانه">
+<div class="grid">
+<div><label>رنگ</label><input id="pColor" placeholder="رنگ"></div>
+<div><label>سایز</label><input id="pSize" placeholder="سایز"></div>
 <div><label>قیمت خرید (تومان)</label><input id="pBuy" type="number" min="0"></div>
 <div><label>قیمت فروش (تومان)</label><input id="pPrice" type="number" min="0"></div>
-<div><label>تعداد موجودی</label><input id="pStock" type="number" min="0"></div>
+<div><label>موجودی</label><input id="pStock" type="number" min="0"></div>
 </div>
-<button class="green" onclick="saveProduct()">ذخیره کالا</button><button class="gray" onclick="clearProduct()">پاک کردن فرم</button>
-<hr><h3>فهرست کالاها</h3><input id="productSearch" placeholder="جست‌وجوی نام یا بارکد..." oninput="renderProducts()">
-<div class="tablewrap"><table><thead><tr><th>کالا</th><th>بارکد</th><th>رنگ/سایز</th><th>خرید</th><th>فروش</th><th>موجودی</th><th>عملیات</th></tr></thead><tbody id="productList"></tbody></table></div>
-</section>
-
-<section id="sales" class="panel">
-<h3>ثبت فروش</h3><label>جست‌وجوی هوشمند کالا یا بارکد</label>
-<div class="row"><div class="full"><input id="saleSearch" placeholder="نام کالا یا بارکد را تایپ یا اسکن کنید..." autocomplete="off" oninput="renderSaleProducts()" onkeydown="saleSearchKey(event)"><div id="saleProducts" class="suggestions"></div></div></div>
-<button onclick="startCamera()">📷 اسکن بارکد با دوربین</button>
-<div id="cameraBox"><video id="cameraVideo" autoplay playsinline></video><p id="cameraStatus">دوربین در حال آماده‌سازی است...</p><button class="red" onclick="stopCamera()">بستن دوربین</button></div>
-<hr><h3>سبد خرید</h3><div id="cartList"></div>
-<div class="stat">مبلغ کل: <b id="cartTotal">۰ تومان</b></div>
-<label>نام مشتری (برای نسیه الزامی است)</label><input id="saleCustomer" placeholder="نام مشتری">
-<div class="row"><div><label>روش پرداخت</label><select id="paymentType" onchange="paymentChanged()"><option value="cash">نقدی</option><option value="card">کارت‌خوان</option><option value="mixed">ترکیبی</option><option value="credit">نسیه</option></select></div>
-<div><label>مبلغ پرداخت‌شده (تومان)</label><input id="paidAmount" type="number" value="0" min="0"></div></div>
-<button class="green" onclick="completeSale()">ثبت نهایی فروش</button>
-</section>
-
-<section id="customers" class="panel"><h3>مدیریت مشتریان و بدهی‌ها</h3>
-<div class="card"><label>نام مشتری</label><input id="cName" placeholder="نام مشتری"><label>مبلغ تسویه (تومان)</label><input id="cPay" type="number" min="1" placeholder="مبلغ پرداختی"><button class="green" onclick="settleDebt()">ثبت تسویه</button></div><div id="customerList"></div>
-</section>
-
-<section id="reports" class="panel"><h3>گزارشات کامل فروش و سود</h3>
-<div class="row"><div><label>از تاریخ</label><input type="date" id="reportFrom"></div><div><label>تا تاریخ</label><input type="date" id="reportTo"></div></div>
-<button onclick="renderReports()">اعمال بازه</button><button class="gray" onclick="clearReportDates()">همه تاریخ‌ها</button>
-<div class="row">
-<div class="stat">مجموع فروش<b id="rAll">۰</b></div><div class="stat">مجموع سود ناخالص<b id="rProfit">۰</b></div>
-<div class="stat">تعداد فاکتورها<b id="rCount">۰</b></div><div class="stat">مجموع پرداختی<b id="rPaid">۰</b></div>
-<div class="stat">مانده نسیه این فروش‌ها<b id="rDebt">۰</b></div><div class="stat">تعداد اقلام فروخته‌شده<b id="rQty">۰</b></div>
+<button class="action green" onclick="saveProduct()">ذخیره کالا</button>
+<button class="action gray" onclick="clearProduct()">پاک‌کردن فرم</button>
 </div>
-<hr><h3>ریز فاکتورها و تراکنش‌ها</h3><div class="tablewrap"><table><thead><tr><th>تاریخ و ساعت</th><th>شماره</th><th>مشتری</th><th>شرح اقلام</th><th>مبلغ</th><th>پرداخت</th><th>باقی‌مانده</th><th>سود</th><th>نوع</th></tr></thead><tbody id="reportList"></tbody></table></div>
-<hr><h3>گزارش سود هر کالا</h3><div class="tablewrap"><table><thead><tr><th>کالا</th><th>تعداد</th><th>فروش</th><th>بهای خرید</th><th>سود</th></tr></thead><tbody id="itemProfitList"></tbody></table></div>
+<div class="card">
+<h3>جستجوی کالاها</h3>
+<input id="productSearch" placeholder="نام، بارکد، رنگ، سایز یا دسته..." oninput="renderProducts()">
+<div id="productList"></div>
+</div>
 </section>
 
-<section id="labels" class="panel"><h3>طراحی و چاپ لیبل کالا</h3><label>انتخاب کالا</label><select id="labelProduct" onchange="previewLabel()"></select><label>تعداد لیبل</label><input type="number" id="labelCount" value="1" min="1"><button onclick="printLabels()">چاپ لیبل</button><div id="labelPreview" class="card"></div></section>
-<section id="backup" class="panel"><h3>پشتیبان‌گیری اطلاعات</h3><div class="card"><p>برای نگهداری اطلاعات، مرتباً پشتیبان بگیرید.</p><button class="green" onclick="exportData()">دریافت فایل پشتیبان</button><hr><label>بازیابی فایل پشتیبان</label><input type="file" id="restoreFile" accept=".json"><button class="orange" onclick="importData()">بازیابی اطلاعات</button></div></section>
-<div id="printArea"></div>
+<section id="sell">
+<div class="card">
+<h3>ثبت فروش</h3>
+<label>جستجوی نام یا بارکد کالا</label>
+<input id="sellSearch" placeholder="نام یا بارکد کالا را وارد کنید" oninput="searchSell()" onkeydown="if(event.key==='Enter')quickAdd()">
+<div id="sellSuggest" class="suggest hidden"></div>
+<button class="action gray" onclick="startCamera()">اسکن با دوربین</button>
+<button class="action gray" onclick="stopCamera()">بستن دوربین</button>
+<video id="camera" class="hidden" autoplay playsinline style="width:100%;max-height:240px"></video>
+<div id="cameraMsg" class="muted"></div>
+</div>
+<div class="card">
+<h3>سبد خرید</h3>
+<div id="cartList"></div>
+<div>مبلغ کل: <span class="total" id="cartTotal">۰</span> تومان</div>
+<label>نام مشتری (برای نسیه الزامی)</label>
+<input id="saleCustomer" placeholder="نام مشتری">
+<label>نوع پرداخت</label>
+<select id="payType" onchange="paymentFields()">
+<option value="cash">نقدی</option>
+<option value="card">کارت‌خوان</option>
+<option value="mixed">ترکیبی</option>
+<option value="credit">نسیه</option>
+</select>
+<div id="mixedFields" class="hidden">
+<label>مبلغ نقدی</label><input id="cashPart" type="number" value="0">
+<label>مبلغ کارت‌خوان</label><input id="cardPart" type="number" value="0">
+</div>
+<button class="action green" onclick="completeSale()">ثبت نهایی فروش</button>
+</div>
+</section>
+
+<section id="customers">
+<div class="card">
+<h3>مانده حساب مشتریان</h3>
+<div id="customerList"></div>
+</div>
+<div class="card">
+<h3>ثبت تسویه مشتری</h3>
+<label>انتخاب مشتری</label>
+<select id="settleCustomer"></select>
+<label>مبلغ پرداختی</label>
+<input id="settleAmount" type="number" min="1">
+<label>روش پرداخت</label>
+<select id="settleMethod"><option>نقدی</option><option>کارت‌خوان</option></select>
+<button class="action green" onclick="settleDebt()">ثبت تسویه</button>
+</div>
+</section>
+
+<section id="reports">
+<div class="card">
+<h3>گزارش فروش و سود</h3>
+<label>از تاریخ</label><input type="date" id="fromDate">
+<label>تا تاریخ</label><input type="date" id="toDate">
+<button class="action" onclick="renderReports()">نمایش گزارش</button>
+<div class="grid">
+<div class="stat">تعداد فاکتور<b id="rCount">۰</b></div>
+<div class="stat">مبلغ فروش<b id="rSales">۰</b></div>
+<div class="stat">دریافتی<b id="rPaid">۰</b></div>
+<div class="stat">مانده نسیه<b id="rDebt">۰</b></div>
+<div class="stat">سود ناخالص<b id="rProfit">۰</b></div>
+</div>
+</div>
+<div class="card">
+<h3>ریز فاکتورها</h3>
+<div id="reportList" class="tablewrap"></div>
+</div>
+<div class="card">
+<h3>سود هر کالا</h3>
+<div id="productProfits" class="tablewrap"></div>
+</div>
+</section>
+
+<section id="labels">
+<div class="card">
+<h3>چاپ لیبل بارکد کالا</h3>
+<input id="labelSearch" placeholder="نام یا بارکد کالا" oninput="renderLabels()">
+<div id="labelList"></div>
+<button class="action" onclick="printLabels()">چاپ لیبل‌های انتخاب‌شده</button>
+<p class="muted">قیمت روی لیبل چاپ نمی‌شود.</p>
+</div>
+</section>
+
+<section id="backup">
+<div class="card">
+<h3>پشتیبان اطلاعات</h3>
+<p>برای نگهداری اطلاعات، مرتباً فایل پشتیبان دریافت کن.</p>
+<button class="action green" onclick="exportData()">دانلود پشتیبان اطلاعات</button>
+<hr>
+<h3>بازیابی اطلاعات</h3>
+<input type="file" id="importFile" accept=".json,application/json">
+<button class="action orange" onclick="importData()">بازیابی فایل پشتیبان</button>
+<p class="muted">بازیابی، اطلاعات فعلی را با اطلاعات فایل پشتیبان جایگزین می‌کند.</p>
+</div>
+</section>
+
 </main>
 <script>
 const KEY='arzanpoosh_pos_v1';
-let db={products:[],sales:[],customers:[]},cart=[],cameraStream=null,scanDetector=null,scanLoop=false;
-const $=id=>document.getElementById(id);
-function load(){try{const x=localStorage.getItem(KEY);if(x)db=JSON.parse(x)}catch(e){alert('خطا در خواندن اطلاعات')}if(!Array.isArray(db.products))db.products=[];if(!Array.isArray(db.sales))db.sales=[];if(!Array.isArray(db.customers))db.customers=[];db.sales.forEach(s=>{if(!s.items)s.items=[]})}
-function save(){localStorage.setItem(KEY,JSON.stringify(db));refresh()}
-function money(n){return Number(n||0).toLocaleString('fa-IR')+' تومان'}
-function num(n){return Number(n||0).toLocaleString('fa-IR')}
-function dateKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-function today(){return dateKey()}
-function dateTime(v){const d=new Date(v);if(isNaN(d))return '-';return d.toLocaleDateString('fa-IR')+' '+d.toLocaleTimeString('fa-IR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
-function showTab(id,btn){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));btn.classList.add('active');refresh()}
-function newBarcode(){return 'AP'+Date.now().toString().slice(-10)}
-function clearProduct(){['editId','pName','pBarcode','pCategory','pColor','pSize','pBuy','pPrice','pStock'].forEach(id=>$(id).value='')}
-function saveProduct(){
- let id=$('editId').value,name=$('pName').value.trim(),barcode=$('pBarcode').value.trim()||newBarcode();
- if(!name){alert('نام کالا را وارد کنید');return}if(!$('pPrice').value||Number($('pPrice').value)<0){alert('قیمت فروش را وارد کنید');return}
- let old=db.products.find(x=>x.id===id),duplicate=db.products.find(x=>x.barcode===barcode&&x.id!==id);if(duplicate){alert('این بارکد قبلاً ثبت شده است');return}
- let item={id:id||String(Date.now()),barcode,name,category:$('pCategory').value,color:$('pColor').value,size:$('pSize').value,buy:Number($('pBuy').value),price:Number($('pPrice').value),stock:Math.max(0,Number($('pStock').value)||0)};
- if(old)db.products=db.products.map(x=>x.id===id?item:x);else db.products.push(item);save();clearProduct();alert('کالا ذخیره شد')
+let db={products:[],sales:[],customers:[],settlements:[]};
+let cart=[];
+let cameraStream=null,detector=null,cameraTimer=null;
+
+function load(){
+ try{
+  let x=JSON.parse(localStorage.getItem(KEY)||'{}');
+  db.products=Array.isArray(x.products)?x.products:[];
+  db.sales=Array.isArray(x.sales)?x.sales:[];
+  db.customers=Array.isArray(x.customers)?x.customers:[];
+  db.settlements=Array.isArray(x.settlements)?x.settlements:[];
+ }catch(e){alert('خطا در خواندن اطلاعات ذخیره‌شده');}
+ db.products.forEach(p=>{if(!p.id)p.id=uid();if(!p.barcode)p.barcode='';});
 }
-function editProduct(id){let p=db.products.find(x=>x.id===id);if(!p)return;$('editId').value=p.id;$('pName').value=p.name;$('pBarcode').value=p.barcode;$('pCategory').value=p.category;$('pColor').value=p.color;$('pSize').value=p.size;$('pBuy').value=p.buy;$('pPrice').value=p.price;$('pStock').value=p.stock;document.querySelector('nav button:nth-child(2)').click()}
-function deleteProduct(id){if(!confirm('کالا حذف شود؟'))return;db.products=db.products.filter(x=>x.id!==id);save()}
-function renderProducts(){let q=$('productSearch').value.trim().toLowerCase(),items=db.products.filter(p=>(p.name+' '+p.barcode+' '+p.category).toLowerCase().includes(q));$('productList').innerHTML=items.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.barcode)}</td><td>${esc(p.color)} / ${esc(p.size)}</td><td>${money(p.buy)}</td><td>${money(p.price)}</td><td>${num(p.stock)}</td><td><div class="actions"><button onclick="editProduct('${p.id}')">ویرایش</button><button class="red" onclick="deleteProduct('${p.id}')">حذف</button></div></td></tr>`).join('')}
-function smartMatch(p,q){let text=(p.name+' '+p.barcode+' '+(p.category||'')+' '+(p.color||'')+' '+(p.size||'')).toLowerCase(),parts=q.toLowerCase().split(/\s+/).filter(Boolean);return parts.every(w=>text.includes(w))}
-function renderSaleProducts(){let q=$('saleSearch').value.trim(),items=db.products.filter(p=>p.stock>0&&(!q||smartMatch(p,q))).slice(0,12);$('saleProducts').innerHTML=items.map((p,i)=>`<div class="suggestion" onclick="addCart('${p.id}')"><b>${esc(p.name)}</b> <span class="muted">${esc(p.color||'')} ${esc(p.size||'')}</span><br><small>بارکد: ${esc(p.barcode)} | ${money(p.price)} | موجودی: ${num(p.stock)}</small></div>`).join('');if(q&&!items.length)$('saleProducts').innerHTML='<div class="suggestion muted">کالایی با این عبارت پیدا نشد.</div>'}
-function saleSearchKey(e){if(e.key==='Enter'){let q=$('saleSearch').value.trim(),p=db.products.find(x=>x.barcode===q);if(!p){let a=db.products.filter(x=>x.stock>0&&smartMatch(x,q));if(a.length===1)p=a[0]}if(p){addCart(p.id);$('saleSearch').value='';renderSaleProducts()}}}
-function addCart(id){let p=db.products.find(x=>x.id===id);if(!p||p.stock<1)return;let c=cart.find(x=>x.id===id);if(c){if(c.qty>=p.stock){alert('موجودی کافی نیست');return}c.qty++}else cart.push({id,qty:1});renderCart()}
-function changeQty(id,delta){let c=cart.find(x=>x.id===id),p=db.products.find(x=>x.id===id);if(!c||!p)return;c.qty+=delta;if(c.qty<=0)cart=cart.filter(x=>x.id!==id);else if(c.qty>p.stock){c.qty=p.stock;alert('موجودی کافی نیست')}renderCart()}
-function total(){return cart.reduce((s,c)=>s+(db.products.find(p=>p.id===c.id)?.price||0)*c.qty,0)}
-function renderCart(){$('cartList').innerHTML=cart.map(c=>{let p=db.products.find(x=>x.id===c.id);if(!p)return '';return `<div class="card">${esc(p.name)} | تعداد: ${num(c.qty)} | ${money(p.price*c.qty)}<button onclick="changeQty('${c.id}',1)">+</button><button class="gray" onclick="changeQty('${c.id}',-1)">-</button></div>`}).join('');$('cartTotal').textContent=money(total())}
-function paymentChanged(){if($('paymentType').value==='credit')$('paidAmount').value=0;else if(['cash','card'].includes($('paymentType').value))$('paidAmount').value=total()}
+function save(){localStorage.setItem(KEY,JSON.stringify(db));}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function money(n){return Math.round(Number(n)||0).toLocaleString('fa-IR')}
+function today(){return new Date().toISOString().slice(0,10)}
+function dateText(d){
+ try{return new Date(d).toLocaleDateString('fa-IR-u-ca-persian',{weekday:'long',year:'numeric',month:'2-digit',day:'2-digit'})}
+ catch(e){return d}
+}
+function tab(id,btn){
+ document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+ btn.classList.add('active');
+ refresh();
+}
+function refresh(){
+ document.getElementById('todayText').textContent=dateText(new Date())+' - '+new Date().toLocaleTimeString('fa-IR');
+ document.getElementById('countProducts').textContent=money(db.products.length);
+ document.getElementById('countStock').textContent=money(db.products.reduce((a,p)=>a+(+p.stock||0),0));
+ let salesToday=db.sales.filter(s=>s.day===today());
+ document.getElementById('todaySales').textContent=money(salesToday.reduce((a,s)=>a+s.total,0));
+ document.getElementById('todayPaid').textContent=money(salesToday.reduce((a,s)=>a+s.paid,0));
+ document.getElementById('todayProfit').textContent=money(salesToday.reduce((a,s)=>a+(s.profit||0),0));
+ document.getElementById('allDebt').textContent=money(db.customers.reduce((a,c)=>a+(c.debt||0),0));
+ document.getElementById('recentSales').innerHTML=db.sales.slice(-5).reverse().map(s=>`<div class="item">${s.customer||'مشتری آزاد'} - ${money(s.total)} تومان <span class="muted">${s.dateText}</span></div>`).join('')||'هنوز فروشی ثبت نشده است.';
+ renderProducts();renderCart();renderCustomers();renderReports();renderLabels();
+}
+function clearProduct(){
+ ['editId','pName','pBarcode','pCategory','pColor','pSize','pBuy','pPrice','pStock'].forEach(id=>document.getElementById(id).value='');
+ document.getElementById('productFormTitle').textContent='ثبت کالای جدید';
+}
+function saveProduct(){
+ let id=document.getElementById('editId').value;
+ let name=document.getElementById('pName').value.trim();
+ let barcode=document.getElementById('pBarcode').value.trim();
+ if(!name){alert('نام کالا را وارد کنید');return}
+ if(barcode&&db.products.some(p=>p.barcode===barcode&&p.id!==id)){alert('این بارکد قبلاً ثبت شده است');return}
+ let old=db.products.find(p=>p.id===id);
+ let p={id:id||uid(),name,barcode,category:pCategory.value.trim(),color:pColor.value.trim(),size:pSize.value.trim(),buy:+pBuy.value||0,price:+pPrice.value||0,stock:+pStock.value||0};
+ if(old)Object.assign(old,p);else db.products.push(p);
+ save();clearProduct();refresh();alert('کالا ذخیره شد');
+}
+function editProduct(id){
+ let p=db.products.find(x=>x.id===id);if(!p)return;
+ editId.value=p.id;pName.value=p.name;pBarcode.value=p.barcode;pCategory.value=p.category;
+ pColor.value=p.color;pSize.value=p.size;pBuy.value=p.buy;pPrice.value=p.price;pStock.value=p.stock;
+ productFormTitle.textContent='ویرایش کالا';
+ document.getElementById('products').scrollIntoView();
+}
+function deleteProduct(id){
+ if(!confirm('کالا حذف شود؟'))return;
+ db.products=db.products.filter(p=>p.id!==id);save();refresh();
+}
+function renderProducts(){
+ let q=(productSearch.value||'').trim().toLowerCase();
+ let arr=db.products.filter(p=>[p.name,p.barcode,p.category,p.color,p.size].join(' ').toLowerCase().includes(q));
+ productList.innerHTML=arr.slice(0,300).map(p=>`<div class="item"><b>${p.name}</b><div class="muted">بارکد: ${p.barcode||'-'} | ${p.color} | ${p.size} | موجودی: ${money(p.stock)}</div><div>خرید: ${money(p.buy)} - فروش: ${money(p.price)} تومان</div><button class="action" onclick="editProduct('${p.id}')">ویرایش</button><button class="action red" onclick="deleteProduct('${p.id}')">حذف</button></div>`).join('')||'کالایی پیدا نشد.';
+}
+function searchSell(){
+ let q=sellSearch.value.trim().toLowerCase();
+ let a=db.products.filter(p=>q&&[p.name,p.barcode,p.color,p.size,p.category].join(' ').toLowerCase().includes(q)).slice(0,12);
+ sellSuggest.innerHTML=a.map(p=>`<div onclick="addCart('${p.id}')">${p.name} - ${p.color} - ${p.size} | ${money(p.price)} تومان | موجودی ${money(p.stock)}</div>`).join('');
+ sellSuggest.classList.toggle('hidden',!a.length);
+}
+function quickAdd(){
+ let q=sellSearch.value.trim().toLowerCase();
+ let p=db.products.find(x=>x.barcode.toLowerCase()===q)||db.products.find(x=>x.name.toLowerCase()===q);
+ if(p)addCart(p.id);
+}
+function addCart(id){
+ let p=db.products.find(x=>x.id===id);if(!p)return;
+ let line=cart.find(x=>x.id===id);
+ if((line?line.qty:0)>=p.stock){alert('موجودی کافی نیست');return}
+ if(line)line.qty++;else cart.push({id:p.id,name:p.name,price:p.price,buy:p.buy,qty:1});
+ sellSearch.value='';sellSuggest.classList.add('hidden');renderCart();
+}
+function changeQty(id,delta){
+ let x=cart.find(x=>x.id===id),p=db.products.find(x=>x.id===id);if(!x)return;
+ if(delta>0&&x.qty>=p.stock){alert('موجودی کافی نیست');return}
+ x.qty+=delta;if(x.qty<=0)cart=cart.filter(y=>y.id!==id);renderCart();
+}
+function renderCart(){
+ cartList.innerHTML=cart.map(x=>`<div class="item"><b>${x.name}</b><div>${money(x.price)} تومان × ${x.qty} <button class="action" onclick="changeQty('${x.id}',1)">+</button><button class="action gray" onclick="changeQty('${x.id}',-1)">-</button></div></div>`).join('')||'سبد خرید خالی است';
+ cartTotal.textContent=money(cart.reduce((a,x)=>a+x.price*x.qty,0));
+}
+function paymentFields(){mixedFields.classList.toggle('hidden',payType.value!=='mixed')}
+function customerFor(name){
+ let c=db.customers.find(x=>x.name===name);
+ if(!c){c={id:uid(),name,debt:0};db.customers.push(c)}
+ return c;
+}
 function completeSale(){
  if(!cart.length){alert('سبد خرید خالی است');return}
- let sum=total(),type=$('paymentType').value,customer=$('saleCustomer').value.trim(),paid=type==='credit'?0:Number($('paidAmount').value);
- if(type==='cash'||type==='card')paid=sum;
- if(type==='mixed'&&(paid<=0||paid>=sum)){alert('برای پرداخت ترکیبی، مبلغ پرداختی باید کمتر از کل و بیشتر از صفر باشد');return}
- if((type!=='credit'&&paid<0)||paid>sum){alert('مبلغ پرداختی نامعتبر است');return}
- if(type==='credit'&&!customer){alert('نام مشتری را وارد کنید');return}
- if(type==='mixed'&&!customer)customer='مشتری';
- for(let c of cart){let p=db.products.find(x=>x.id===c.id);if(!p||p.stock<c.qty){alert('موجودی یکی از کالاها کافی نیست');return}}
- let items=cart.map(c=>{let p=db.products.find(x=>x.id===c.id);p.stock-=c.qty;return {productId:p.id,name:p.name,barcode:p.barcode,buy:Number(p.buy)||0,price:Number(p.price)||0,qty:c.qty,profit:(Number(p.price)-Number(p.buy||0))*c.qty}});
- let debt=sum-paid,now=new Date().toISOString();
- db.sales.push({id:String(Date.now()),date:now,customer:customer||'مشتری حضوری',items,total:sum,paid,debt,type});
- if(debt>0){let c=db.customers.find(x=>x.name===customer);if(!c){c={name:customer,debt:0};db.customers.push(c)}c.debt+=debt}
- cart=[];$('saleCustomer').value='';$('paidAmount').value=0;save();renderCart();alert('فروش با موفقیت ثبت شد')
+ let total=cart.reduce((a,x)=>a+x.price*x.qty,0),type=payType.value;
+ let customer=saleCustomer.value.trim();
+ if(type==='credit'&&!customer){alert('برای فروش نسیه نام مشتری را وارد کنید');return}
+ let paid=type==='credit'?0:type==='mixed'?(+cashPart.value||0)+(+cardPart.value||0):total;
+ if(paid>total){alert('مبلغ پرداختی بیشتر از مبلغ فاکتور است');return}
+ if(type==='mixed'&&paid===0){alert('مبلغ پرداخت ترکیبی را وارد کنید');return}
+ for(let x of cart){let p=db.products.find(p=>p.id===x.id);if(!p||p.stock<x.qty){alert('موجودی '+x.name+' کافی نیست');return}}
+ let profit=0;
+ let items=cart.map(x=>{
+  let p=db.products.find(p=>p.id===x.id);p.stock-=x.qty;
+  profit+=(x.price-x.buy)*x.qty;
+  return {...x};
+ });
+ let s={id:uid(),day:today(),date:new Date().toISOString(),dateText:dateText(new Date()),customer,items,total,paid,debt:total-paid,type,profit};
+ db.sales.push(s);
+ if(s.debt>0)customerFor(customer).debt+=s.debt;
+ save();cart=[];saleCustomer.value='';refresh();alert('فروش با موفقیت ثبت شد');
 }
-function settleDebt(){let name=$('cName').value.trim(),amount=Number($('cPay').value),c=db.customers.find(x=>x.name===name);if(!c){alert('مشتری پیدا نشد');return}if(amount<=0||amount>c.debt){alert('مبلغ تسویه نامعتبر است');return}c.debt-=amount;db.sales.push({id:String(Date.now()),date:new Date().toISOString(),customer:name,total:0,paid:amount,debt:0,type:'settlement',items:[],profit:0});save();$('cPay').value='';alert('تسویه ثبت شد')}
-function renderCustomers(){$('customerList').innerHTML=db.customers.map(c=>`<div class="card"><b>${esc(c.name)}</b><p>مانده بدهی: <strong>${money(c.debt)}</strong></p></div>`).join('')}
-function saleProfit(s){let items=s.items||[];if(!items.length)return 0;if(items.some(i=>i.buy===undefined||i.buy===null))return null;return items.reduce((a,i)=>a+(Number.isFinite(Number(i.profit))?Number(i.profit):(Number(i.price||0)-Number(i.buy||0))*Number(i.qty||0)),0)}
-function inRange(s){let day=(s.date||'').slice(0,10),from=$('reportFrom').value,to=$('reportTo').value;return (!from||day>=from)&&(!to||day<=to)}
-function clearReportDates(){$('reportFrom').value='';$('reportTo').value='';renderReports()}
+function renderCustomers(){
+ customerList.innerHTML=db.customers.map(c=>`<div class="item"><b>${c.name}</b><div>مانده بدهی: <span class="total">${money(c.debt)} تومان</span></div></div>`).join('')||'مشتری بدهکار ثبت نشده است';
+ settleCustomer.innerHTML=db.customers.map(c=>`<option value="${c.id}">${c.name} - بدهی ${money(c.debt)}</option>`).join('');
+}
+function settleDebt(){
+ let c=db.customers.find(x=>x.id===settleCustomer.value),amount=+settleAmount.value;
+ if(!c||amount<=0){alert('مشتری و مبلغ را مشخص کنید');return}
+ if(amount>c.debt){alert('مبلغ تسویه از بدهی بیشتر است');return}
+ c.debt-=amount;
+ db.settlements.push({id:uid(),customer:c.name,amount,method:settleMethod.value,date:new Date().toISOString(),day:today()});
+ save();settleAmount.value='';refresh();alert('تسویه ثبت شد');
+}
 function renderReports(){
- let rows=db.sales.filter(inRange).slice().sort((a,b)=>new Date(b.date)-new Date(a.date)),sales=rows.filter(s=>s.type!=='settlement'),profit=sales.reduce((a,s)=>a+(saleProfit(s)??0),0),unknownProfit=sales.some(s=>saleProfit(s)===null),qty=sales.reduce((a,s)=>a+(s.items||[]).reduce((x,i)=>x+Number(i.qty||0),0),0);
- $('rAll').textContent=money(sales.reduce((a,s)=>a+Number(s.total||0),0));$('rProfit').textContent=money(profit)+(unknownProfit?' + فروش‌های قدیمیِ بدون قیمت خرید':'');$('rCount').textContent=num(sales.length);$('rPaid').textContent=money(sales.reduce((a,s)=>a+Number(s.paid||0),0));$('rDebt').textContent=money(sales.reduce((a,s)=>a+Number(s.debt||0),0));$('rQty').textContent=num(qty);
- $('reportList').innerHTML=rows.map(s=>`<tr><td>${dateTime(s.date)}</td><td>${esc(s.id)}</td><td>${esc(s.customer)}</td><td>${(s.items||[]).map(i=>esc(i.name)+' × '+num(i.qty)).join('، ')||'تسویه بدهی'}</td><td>${money(s.total)}</td><td>${money(s.paid)}</td><td>${money(s.debt)}</td><td>${(s.type==='settlement'||saleProfit(s)!==null)?money(s.type==='settlement'?0:saleProfit(s)):'نامشخص (قیمت خرید ثبت نشده)'}</td><td>${s.type==='settlement'?'تسویه':s.type==='credit'?'نسیه':s.type==='mixed'?'ترکیبی':s.type==='card'?'کارت‌خوان':'نقدی'}</td></tr>`).join('');
- let agg={};sales.forEach(s=>(s.items||[]).forEach(i=>{let k=i.productId||i.barcode||i.name;if(!agg[k])agg[k]={name:i.name,qty:0,sale:0,cost:0,profit:0};let a=agg[k],q=Number(i.qty||0),buy=Number(i.buy||0),price=Number(i.price||0);a.qty+=q;a.sale+=price*q;a.cost+=buy*q;if(i.buy!==undefined&&i.buy!==null)a.profit+=(Number.isFinite(Number(i.profit))?Number(i.profit):(price-buy)*q);else a.profit=null}));
- $('itemProfitList').innerHTML=Object.values(agg).sort((a,b)=>b.profit-a.profit).map(a=>`<tr><td>${esc(a.name)}</td><td>${num(a.qty)}</td><td>${money(a.sale)}</td><td>${money(a.cost)}</td><td>${a.profit===null?'نامشخص':money(a.profit)}</td></tr>`).join('')||'<tr><td colspan="5">در این بازه فروشی ثبت نشده است.</td></tr>'
+ let from=fromDate.value,to=toDate.value;
+ let arr=db.sales.filter(s=>(!from||s.day>=from)&&(!to||s.day<=to));
+ rCount.textContent=money(arr.length);
+ rSales.textContent=money(arr.reduce((a,s)=>a+s.total,0));
+ rPaid.textContent=money(arr.reduce((a,s)=>a+s.paid,0));
+ rDebt.textContent=money(arr.reduce((a,s)=>a+s.debt,0));
+ rProfit.textContent=money(arr.reduce((a,s)=>a+(s.profit||0),0));
+ reportList.innerHTML='<table><tr><th>تاریخ</th><th>مشتری</th><th>مبلغ</th><th>دریافتی</th><th>نسیه</th><th>سود</th><th>جزئیات</th></tr>'+arr.slice().reverse().map(s=>`<tr><td>${s.dateText}</td><td>${s.customer||'-'}</td><td>${money(s.total)}</td><td>${money(s.paid)}</td><td>${money(s.debt)}</td><td>${money(s.profit||0)}</td><td><button class="action" onclick="showInvoice('${s.id}')">نمایش</button></td></tr>`).join('')+'</table>';
+ let totals={};
+ arr.forEach(s=>(s.items||[]).forEach(i=>{if(!totals[i.name])totals[i.name]={qty:0,profit:0};totals[i.name].qty+=i.qty;totals[i.name].profit+=(i.price-i.buy)*i.qty}));
+ productProfits.innerHTML='<table><tr><th>کالا</th><th>تعداد فروش</th><th>سود</th></tr>'+Object.entries(totals).map(([n,v])=>`<tr><td>${n}</td><td>${money(v.qty)}</td><td>${money(v.profit)}</td></tr>`).join('')+'</table>';
 }
-function renderLabels(){$('labelProduct').innerHTML=db.products.map(p=>`<option value="${p.id}">${esc(p.name)} - ${esc(p.color)} - ${esc(p.size)}</option>`).join('');previewLabel()}
-function previewLabel(){let p=db.products.find(x=>x.id===$('labelProduct').value);$('labelPreview').innerHTML=p?`<center><b>ارزان‌پوش</b><h3>${esc(p.name)}</h3><div style="font-size:20px;letter-spacing:2px">*${esc(p.barcode)}*</div><p>${esc(p.color)} | ${esc(p.size)}</p><b>${money(p.price)}</b></center>`:'کالایی ثبت نشده است'}
-function printLabels(){let p=db.products.find(x=>x.id===$('labelProduct').value),count=Math.max(1,Math.min(100,Number($('labelCount').value)||1));if(!p){alert('کالا را انتخاب کنید');return}$('printArea').innerHTML=Array.from({length:count},()=>`<div style="display:inline-block;width:48%;border:1px solid #333;padding:10px;margin:4px;text-align:center;page-break-inside:avoid"><b>ارزان‌پوش</b><h3>${esc(p.name)}</h3><div style="font-family:monospace;font-size:17px;letter-spacing:2px">*${esc(p.barcode)}*</div><p>${esc(p.color)} | سایز ${esc(p.size)}</p><b>${money(p.price)}</b></div>`).join('');window.print()}
-function exportData(){let blob=new Blob([JSON.stri
+function showInvoice(id){
+ let s=db.sales.find(x=>x.id===id);if(!s)return;
+ alert('فاکتور '+s.dateText+'\nمشتری: '+(s.customer||'-')+'\n'+s.items.map(i=>i.name+' × '+i.qty+' = '+money(i.price*i.qty)).join('\n')+'\nجمع: '+money(s.total)+' تومان\nپرداخت: '+money(s.paid)+'\nمانده: '+money(s.debt));
+}
+function renderLabels(){
+ let q=(labelSearch.value||'').toLowerCase();
+ labelList.innerHTML=db.products.filter(p=>[p.name,p.barcode].join(' ').toLowerCase().includes(q)).slice(0,200).map(p=>`<label class="item"><input type="checkbox" class="labelCheck" value="${p.id}" style="width:auto"> ${p.name} - ${p.color} - ${p.size} - ${p.barcode}</label>`).join('');
+}
+const C39={'0':'nnnwwnwnn','1':'wnnwnnnnw','2':'nnwwnnnnw','3':'wnwwnnnnn','4':'nnnwwnnnw','5':'wnnwwnnnn','6':'nnwwwnnnn','7':'nnnwnnwnw','8':'wnnwnnwnn','9':'nnwwnnwnn','A':'wnnnnwnnw','B':'nnwnnwnnw','C':'wnwnnwnnn','D':'nnnnwwnnw','E':'wnnnwwnnn','F':'nnwnwwnnn','G':'nnnnnwwnw','H':'wnnnnwwnn','I':'nnwnnwwnn','J':'nnnnwwwnn','K':'wnnnnnnww','L':'nnwnnnnww','M':'wnwnnnnwn','N':'nnnnwnnww','O':'wnnnwnnwn','P':'nnwnwnnwn','Q':'nnnnnnwww','R':'wnnnnnwwn','S':'nnwnnnwwn','T':'nnnnwnwwn','U':'wwnnnnnnw','V':'nwwnnnnnw','W':'wwwnnnnnn','X':'nwnnwnnnw','Y':'wwnnwnnnn','Z':'nwwnwnnnn','-':'nwnnnnwnw','.':'wwnnnnwnn',' ':'nwwnnnwnn','$':'nwnwnwnnn','/':'nwnwnnnwn','+':'nwnnnwnwn','%':'nnnwnwnwn','*':'nwnnwnwnn'};
+function barcodeSvg(value){
+ let v=String(value||'').toUpperCase().replace(/[^0-9A-Z. \-$/+%]/g,'');
+ if(!v)return '';
+ let seq='*'+v+'*',x=0,parts=[];
+ for(let ch of seq){let pattern=C39[ch]||C39['-'];for(let i=0;i<9;i++){let w=pattern[i]==='w'?3:1;if(i%2===0)parts.push(`<rect x="${x}" y="0" width="${w}" height="42"/>`);x+=w}x+=1}
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="${x}" height="48" viewBox="0 0 ${x} 48"><g fill="black">${parts.join('')}</g></svg>`;
+}
+function printLabels(){
+ let ids=[...document.querySelectorAll('.labelCheck:checked')].map(x=>x.value);
+ if(!ids.length){alert('حداقل یک کالا انتخاب کنید');return}
+ let html=ids.map(id=>{let p=db.products.find(x=>x.id===id);return `<div class="label"><b>ارزان‌پوش</b><div>${p.name}</div><div>${p.color||''} - ${p.size||''}</div>${barcodeSvg(p.barcode)}<small>${p.barcode}</small></div>`}).join('');
+ let w=window.open('','_blank');if(!w){alert('اجازه باز شدن پنجره چاپ را بدهید');return}
+ w.document.write(`<html lang="fa" dir="rtl"><meta charset="UTF-8"><title>لیبل ارزان‌پوش</title><style>body{font-family:Tahoma;text-align:center}.label{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:48mm;height:30mm;bo
