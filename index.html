@@ -368,7 +368,7 @@ let db={
  settings:{pin:''},version:4
 };
 
-let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false;
+let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false,lastSavedDB=null;
 
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
@@ -411,10 +411,16 @@ function log(action,detail=''){
 }
 function save(){
  try{
-  localStorage.setItem(KEY,JSON.stringify(db));
+  const serialized=JSON.stringify(db);
+  localStorage.setItem(KEY,serialized);
+  lastSavedDB=serialized;
   return true;
  }catch(e){
-  alert('ذخیره اطلاعات انجام نشد. فضای دستگاه کافی نیست؛ فوراً پشتیبان تهیه کنید.');
+  if(lastSavedDB){
+   try{db=JSON.parse(lastSavedDB);normalizeDB();}catch(ignore){}
+  }
+  alert('ذخیره اطلاعات انجام نشد. تغییرات ذخیره‌نشده برگردانده شد؛ فضای دستگاه را بررسی و فوراً پشتیبان تهیه کنید.');
+  if(typeof refresh==='function')refresh();
   return false;
  }
 }
@@ -462,6 +468,7 @@ function migrate(){
   catch(e){alert('اطلاعات قبلی قابل خواندن نیست. قبل از ادامه فایل پشتیبان را بررسی کنید.');}
  }
  normalizeDB();
+ lastSavedDB=JSON.stringify(db);
 }
 function tab(id,btn){
  document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));
@@ -598,7 +605,7 @@ function adjustStock(){
  let p=db.products.find(x=>x.barcode===q)||db.products.find(x=>x.name===q);
  let delta=Number($('adjustQty').value);
  let reason=$('adjustReason').value.trim();
- if(!p||!Number.isFinite(delta)||delta===0||!reason)return alert('کالا، مقدار و علت را وارد کنید');
+ if(!p||!Number.isInteger(delta)||delta===0||!reason)return alert('کالا، مقدار و علت را وارد کنید');
  if(p.stock+delta<0)return alert('موجودی نمی‌تواند منفی شود');
  p.stock+=delta;
  log('اصلاح موجودی',p.name+'؛ '+delta+'؛ '+reason);
@@ -615,7 +622,7 @@ function adjustStock(){
 function searchSell(){
  let q=$('sellSearch').value.trim().toLowerCase();
  let a=db.products.filter(p=>p.active!==false&&q&&
- [p.name,p.barcode,p.color,p.size,p.category].join(' ').toLowerCase().includes(q)).slice(0,15);
+ [p.name,p.barcode,p.color,p.size,p.category,p.brand].join(' ').toLowerCase().includes(q)).slice(0,15);
  $('sellSuggest').innerHTML=a.map(p=>`
  <div class="item" onclick="addCart('${p.id}')">
  ${p.name} ${p.color||''} ${p.size||''} | ${money(p.price)} تومان | موجودی ${money(p.stock)}
@@ -623,8 +630,8 @@ function searchSell(){
 }
 function quickAdd(){
  let q=$('sellSearch').value.trim().toLowerCase();
- let p=db.products.find(x=>String(x.barcode).toLowerCase()===q)||
- db.products.find(x=>x.name.toLowerCase()===q);
+ let p=db.products.find(x=>x.active!==false&&String(x.barcode).toLowerCase()===q)||
+ db.products.find(x=>x.active!==false&&x.name.toLowerCase()===q);
  if(p)addCart(p.id);
  else alert('کالا پیدا نشد');
 }
@@ -711,14 +718,16 @@ function completeSale(){
  let now=stamp();
  let maxNo=db.sales.reduce((m,s)=>Math.max(m,Number(s.invoiceNo)||0),0);
  let invoiceNo=String(maxNo+1).padStart(6,'0');
- let profit=0;
+ let profit=0,allocatedDiscount=0;
 
- let items=cart.map(x=>{
+ let items=cart.map((x,index)=>{
   let p=db.products.find(p=>p.id===x.id);
   p.stock-=x.qty;
 
-  let share=sub?discount*(x.price*x.qty/sub):0;
-  let lineDiscount=Math.round(share);
+  let lineDiscount=index===cart.length-1
+   ?discount-allocatedDiscount
+   :Math.floor(sub?discount*(x.price*x.qty/sub):0);
+  allocatedDiscount+=lineDiscount;
   let lineProfit=(x.price*x.qty-lineDiscount)-(x.buy*x.qty);
   profit+=lineProfit;
 
@@ -849,15 +858,15 @@ function processReturn(sid,pid){
  let item=s?.items.find(i=>i.id===pid);
  if(!s||!item)return;
 
- let qty=num($('rq_'+pid).value);
+ let qty=Number($('rq_'+pid).value);
  let condition=$('rs_'+pid).value;
  let reason=$('rr_'+pid).value.trim();
 
  let already=db.returns.filter(r=>r.saleId===sid&&r.productId===pid)
   .reduce((a,r)=>a+r.qty,0);
 
- if(!qty||qty>item.qty-already||!reason)
-  return alert('تعداد معتبر و علت مرجوعی را وارد کنید');
+ if(!Number.isInteger(qty)||qty<1||qty>item.qty-already||!reason)
+  return alert('تعداد صحیح و معتبر و علت مرجوعی را وارد کنید');
 
  let unitDiscount=(item.discount||0)/Math.max(1,item.qty);
  let unitRefund=Math.max(0,item.price-unitDiscount);
@@ -880,6 +889,8 @@ function processReturn(sid,pid){
  if(p&&condition==='good')p.stock+=qty;
 
  /* ابتدا مانده بدهی مشتری کم می‌شود */
+ r.debtReduction=0;
+ r.cashRefund=refund;
  if(s.customer){
   let c=db.customers.find(x=>x.name===s.customer);
   if(c){
@@ -927,11 +938,11 @@ function getSupplier(name){
 function recordPurchase(){
  let supplier=$('buySupplier').value.trim();
  let p=db.products.find(x=>x.id===$('buyProduct').value);
- let qty=num($('buyQty').value);
+ let qty=Number($('buyQty').value);
  let cost=num($('buyCost').value);
  let paid=num($('buyPaid').value);
 
- if(!supplier||!p||!qty||!cost||paid>qty*cost)
+ if(!supplier||!p||!Number.isInteger(qty)||qty<1||!cost||paid>qty*cost)
   return alert('اطلاعات خرید معتبر نیست');
 
  let total=qty*cost;
@@ -1069,7 +1080,9 @@ function renderCash(){
  .reduce((a,x)=>a+x.amount,0);
 
  let cashOut=expenses.filter(e=>e.method==='نقدی')
- .reduce((a,e)=>a+e.amount,0);
+ .reduce((a,e)=>a+e.amount,0)+
+ db.returns.filter(r=>r.day===today())
+ .reduce((a,r)=>a+(Number(r.cashRefund)||0),0);
 
  let cardOut=expenses.filter(e=>e.method==='کارت‌خوان')
  .reduce((a,e)=>a+e.amount,0);
@@ -1101,8 +1114,11 @@ function renderHome(){
  db.returns.filter(r=>r.day===today())
  .reduce((a,r)=>a+(r.profitImpact||0),0);
 
- $('dSales').textContent=money(ss.reduce((a,s)=>a+s.total,0));
- $('dPaid').textContent=money(ss.reduce((a,s)=>a+s.paid,0));
+ $('dSales').textContent=money(ss.reduce((a,s)=>a+s.total,0)-
+ db.returns.filter(r=>r.day===today()).reduce((a,r)=>a+r.refund,0));
+ $('dPaid').textContent=money(ss.reduce((a,s)=>a+s.paid,0)+
+ db.settlements.filter(x=>x.day===today()).reduce((a,x)=>a+x.amount,0)-
+ db.returns.filter(r=>r.day===today()).reduce((a,r)=>a+(Number(r.cashRefund)||0),0));
  $('dProfit').textContent=money(profit);
  $('dInvoices').textContent=money(ss.length);
  $('dDebt').textContent=money(db.customers.reduce((a,c)=>a+c.debt,0));
@@ -1136,7 +1152,9 @@ function renderReports(){
  .reduce((a,e)=>a+e.amount,0);
 
  let sales=arr.reduce((a,s)=>a+s.total,0);
- let paid=arr.reduce((a,s)=>a+s.paid,0);
+ let paid=arr.reduce((a,s)=>a+s.paid,0)+
+ db.settlements.filter(x=>valid(x.day)).reduce((a,x)=>a+x.amount,0)-
+ returns.reduce((a,r)=>a+(Number(r.cashRefund)||0),0);
 
  let profit=arr.reduce((a,s)=>a+(s.profit||0),0)-
  returns.reduce((a,r)=>a+(r.profitImpact||0),0);
@@ -1144,7 +1162,8 @@ function renderReports(){
  $('rCount').textContent=money(arr.length);
  $('rSales').textContent=money(sales-returns.reduce((a,r)=>a+r.refund,0));
  $('rPaid').textContent=money(paid);
- $('rDebt').textContent=money(arr.reduce((a,s)=>a+s.debt,0));
+ $('rDebt').textContent=money(Math.max(0,arr.reduce((a,s)=>a+s.debt,0)-
+ returns.reduce((a,r)=>a+(Number(r.debtReduction)||0),0)));
  $('rProfit').textContent=money(profit);
  $('rExpense').textContent=money(expenses);
  $('rNet').textContent=money(profit-expenses);
