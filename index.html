@@ -769,11 +769,19 @@ function migrate(){
  lastSavedDB=JSON.stringify(db);
 }
 function tab(id,btn){
+ const target=$(id);
+ if(!target)return false;
  document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));
- $(id).classList.add('active');
+ target.classList.add('active');
  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
- btn.classList.add('active');
+ if(btn)btn.classList.add('active');
  refresh();
+ return true;
+}
+function voiceOpenTab(id){
+ const buttons=[...document.querySelectorAll('nav button')];
+ const btn=buttons.find(b=>(b.getAttribute('onclick')||'').includes("tab('"+id+"'"));
+ return tab(id,btn||null);
 }
 function refresh(){
  liveClock();
@@ -2443,7 +2451,7 @@ function voiceSellIntent(q){
 function voiceSellProduct(raw,q){
  const qty=voiceNumberAfter(q,['تعداد','عدد','دانه']);
  if(!qty||!Number.isInteger(qty)||qty<1){voiceSay('تعداد فروش مشخص نیست. مثلاً بگویید فروش ۲ عدد تی‌شرت مشکی سایز XL یا فروش تی‌شرت مشکی تعداد ۲.');return true;}
- let terms=q.replace(/^(فروش|بفروش|ثبت فروش|فاکتور فروش)\\s*/,'').replace(/(?:تعداد|عدد|دانه)\\s+[0-9]+|[0-9]+\\s+(?:عدد|دانه)/g,' ').replace(/\\s+(نقدی|با کارت|کارتخوان|کارت خوان|نسیه).*$/,'').trim();
+ let terms=q.replace(/^(فروش|بفروش|ثبت فروش|فاکتور فروش)\s*/,'').replace(/(?:تعداد|عدد|دانه)\s+[0-9]+|[0-9]+\s+(?:عدد|دانه)/g,' ').replace(/\s+(نقدی|با کارت|کارتخوان|کارت خوان|نسیه).*$/,'').trim();
  const words=terms.split(' ').filter(Boolean);
  const candidates=db.products.filter(p=>{
   if(p.active===false)return false;
@@ -2482,7 +2490,7 @@ function runVoiceCommand(rawOverride){
  if(voiceSellIntent(q)){voiceSellProduct(raw,q);return;}
  const navCommands=[
   {id:'home',words:['داشبورد','صفحه اصلی','خانه','سەرەکی']},
-  {id:'products',words:['کالا','کالاها','انبار','موجودی کالا','کاڵا','کۆگا']},
+  {id:'products',words:['کالا','کالاها','انبار','موجودی','موجودی کالا','کاڵا','کۆگا']},
   {id:'sell',words:['فروش','فاکتور فروش','فرۆشتن']},
   {id:'returns',words:['مرجوعی','برگشت از فروش','گەڕاندنەوە']},
   {id:'purchases',words:['خرید','خریدها','کڕین']},
@@ -2498,7 +2506,7 @@ function runVoiceCommand(rawOverride){
   {id:'suppliers',words:['لیست تامین کننده','دفتر تامین کنندگان']}
  ];
  for(const item of navCommands){
-  if(item.words.some(w=>q===normalizeVoiceText('برو '+w)||q===normalizeVoiceText('برو به '+w)||q===normalizeVoiceText('بخش '+w)||q===normalizeVoiceText(w))){
+  if(item.words.some(w=>q===normalizeVoiceText('برو '+w)||q===normalizeVoiceText('برو به '+w)||q===normalizeVoiceText('برو قسمت '+w)||q===normalizeVoiceText('بخش '+w)||q===normalizeVoiceText(w))){
    voiceOpenTab(item.id);voiceSay('انجام شد. بخش '+item.words[0]+' باز شد.');return;
   }
  }
