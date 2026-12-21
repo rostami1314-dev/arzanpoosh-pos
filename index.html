@@ -910,9 +910,12 @@ function saveProduct(fromVoice=false){
  }
  if(!save())return false;
  clearProduct();refresh();
- if(fromVoice)voiceSay('انجام شد. کالا با موفقیت ثبت شد. بارکد اختصاصی آن '+barcode+' است.');
+ if(fromVoice){
+  voiceSay('انجام شد. کالا با موفقیت ثبت شد. بارکد اختصاصی آن '+barcode+' است.');
+ }else{
+  alert('کالا ذخیره شد. بارکد: '+barcode);
+ }
  return true;
- else alert('کالا ذخیره شد. بارکد: '+barcode);
 }
 function editProduct(id){
  let p=db.products.find(x=>x.id===id);
