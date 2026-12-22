@@ -461,7 +461,11 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <div class="grid">
 <div><label>دسته‌بندی</label><select id="pCategory"><option value="">انتخاب دسته‌بندی</option><option value="بچگانه">بچگانه</option><option value="زنانه">زنانه</option><option value="مردانه">مردانه</option><option value="سایر">سایر</option></select></div>
 <div><label>برند / تولیدی</label><input id="pBrand"></div>
-<div><label>رنگ</label><input id="pColor"></div>
+<div><label for="pColor">رنگ</label><input id="pColor" list="colorOptions" placeholder="انتخاب یا تایپ رنگ">
+<datalist id="colorOptions">
+<option value="مشکی"><option value="سفید"><option value="طوسی"><option value="ذغالی"><option value="کرم"><option value="نسکافه‌ای"><option value="قهوه‌ای"><option value="شیری"><option value="استخوانی"><option value="بژ"><option value="شتری"><option value="سرمه‌ای"><option value="آبی"><option value="آبی روشن"><option value="آبی تیره"><option value="جین"><option value="آسمانی"><option value="فیروزه‌ای"><option value="سبز"><option value="سبز زیتونی"><option value="سبز یشمی"><option value="سبز سدری"><option value="قرمز"><option value="زرشکی"><option value="صورتی"><option value="گلبهی"><option value="یاسی"><option value="بنفش"><option value="نارنجی"><option value="زرد"><option value="طلایی"><option value="نقره‌ای"><option value="مسی"><option value="لیمویی"><option value="آجری"><option value="کله‌غازی"><option value="چند رنگ"><option value="طرح‌دار">
+</datalist>
+<small class="muted">از فهرست انتخاب کن یا رنگ دلخواه را تایپ کن.</small></div>
 <div><label>طرح / نوع چاپ</label><input id="pPrint" placeholder="مثلاً چاپ خرس، نوشته انگلیسی، گل‌دار"></div>
 <div><label>جنس پارچه</label><input id="pFabric" placeholder="مثلاً پنبه، دورس، جین، نخ"></div>
 <div><label>ویژگی ظاهری / جزئیات</label><input id="pDetail" placeholder="مثلاً چاپ جلو، گلدوزی، نگین‌دار، جیب‌دار"></div>
