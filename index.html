@@ -2701,7 +2701,7 @@ function startVoiceListening(){
    voiceListening=false;voiceRecognition=null;voiceAutoListen=false;
    const command=voiceCapturedText.split(/\s+/).filter(t=>!['پایان','تموم','تمام','خلاص'].includes(normalizeVoiceText(t))).join(' ').trim();
    resetVoiceButton();
-   if(command&&/^(لغو|انصراف|بیخیال|بی خیال)(?:\\s|$)/.test(normalizeVoiceText(command))){
+   if(command&&/^(لغو|انصراف|بیخیال|بی خیال)(?:\s|$)/.test(normalizeVoiceText(command))){
     $('voiceState').textContent='فرمان لغو شد';
     voiceSay('فرمان لغو شد؛ هیچ تغییری در اطلاعات ایجاد نشد.');
    }else if(command){
@@ -2816,14 +2816,20 @@ function resolvePendingVoiceSale(command){
  const q=normalizeVoiceText(command);
  if(!pendingVoiceSale)return false;
  if(['تأیید فروش','تایید فروش','تأیید','تایید','بله','آره','درسته','ثبت کن'].includes(q)){
-  const pending=pendingVoiceSale;pendingVoiceSale=null;
+  const pending=pendingVoiceSale;
   const p=db.products.find(x=>x.id===pending.productId);
   if(!p||p.active===false||Number(p.stock)<pending.qty){
-   cart=[];renderCart();voiceSay('موجودی کالا تغییر کرده یا کالا غیرفعال است؛ فروش ثبت نشد.');return true;
+   pendingVoiceSale=null;cart=[];renderCart();
+   voiceSay('موجودی کالا تغییر کرده یا کالا غیرفعال است؛ فروش ثبت نشد.');return true;
   }
   const before=db.sales.length;completeSale(true);
-  if(db.sales.length>before){const invoice=db.sales[db.sales.length-1];voiceSay('فروش با موفقیت ثبت شد. فاکتور '+invoice.invoiceNo+'، مبلغ '+money(invoice.total)+' تومان.');}
-  else voiceSay('فاکتور ثبت نشد. پیام خطا را بررسی کنید.');
+  if(db.sales.length>before){
+   pendingVoiceSale=null;
+   const invoice=db.sales[db.sales.length-1];
+   voiceSay('فروش با موفقیت ثبت شد. فاکتور '+invoice.invoiceNo+'، مبلغ '+money(invoice.total)+' تومان.');
+  }else{
+   voiceSay('فاکتور هنوز ثبت نشده است. پیش‌فاکتور حفظ شد؛ خطا را بررسی کنید و دوباره تأیید یا لغو کنید.');
+  }
   return true;
  }
  if(['لغو فروش','لغو','انصراف','نه','خیر','بیخیال','بی خیال'].includes(q)){
@@ -2871,6 +2877,14 @@ function voiceSellProduct(raw,q){
   return true;
  }
  const p=candidates[0];
+ if(cart.length){
+  voiceSay('سبد فروش فعلی خالی نیست. برای جلوگیری از حذف یا مخلوط‌شدن کالاها، ابتدا فاکتور فعلی را ثبت یا لغو کنید؛ سپس فرمان فروش صوتی را بگویید.');
+  return true;
+ }
+ if(pendingVoiceSale){
+  voiceSay('یک پیش‌فاکتور صوتی در انتظار تأیید است. ابتدا آن را تأیید یا لغو کنید.');
+  return true;
+ }
  if(Number(p.stock)<qty){voiceSay('موجودی کافی نیست. موجودی فعلی '+money(p.stock)+' عدد است. فروش ثبت نشد.');return true;}
  const credit=/(?:^|\s)نسیه(?=\s|$)/.test(q),mixed=/(?:^|\s)ترکیبی(?=\s|$)/.test(q),cash=/(?:^|\s)نقدی(?=\s|$)/.test(q);
  if(credit&&!customer){voiceSay('برای فروش نسیه نام مشتری را هم بگویید.');return true;}
