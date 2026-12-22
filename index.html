@@ -3019,6 +3019,7 @@ function voiceAppendPendingItem(command){
  const terms=q
   .replace(/^(?:لطفا |لطفاً )?(?:اضافه کن|اضافه کن به فاکتور|افزودن|بیفزا)\s*/,'')
   .replace(/(?:تعداد|عدد|دانه)\s+.+$/,' ')
+  .replace(/\b(?:یک|یه|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده)\b/g,' ')
   .replace(/\s+/g,' ').trim();
  const words=terms.split(' ').filter(Boolean);
  const matches=db.products.filter(p=>p.active!==false&&words.length&&words.every(w=>voiceCanonicalText([p.name,p.color,p.size,p.barcode].join(' ')).includes(w)));
@@ -3035,7 +3036,7 @@ function voiceAppendPendingItem(command){
  else cart.push({id:p.id,name:p.name,category:p.category||'',brand:p.brand||'',barcode:p.barcode,color:p.color,size:p.size,price:Number(p.price),buy:Number(p.buy)||0,qty});
  renderCart();
  const summary=voicePendingSummary();
- pendingVoiceSale={...pendingVoiceSale,total:summary.total,paymentName:summary.paymentName,summary:summary.summary};
+ pendingVoiceSale={...pendingVoiceSale,total:summary.total,paymentName:summary.paymentName,summary:summary.summary,voiceItemIds:[...new Set([...(pendingVoiceSale.voiceItemIds||[pendingVoiceSale.productId]),p.id])]};
  voiceSay('کالا به پیش‌فاکتور اضافه شد. '+summary.summary+' . برای افزودن کالای دیگر بگویید اضافه کن ...؛ برای ثبت بگویید تأیید فروش؛ برای لغو بگویید لغو فروش.');
  return true;
 }
@@ -3077,7 +3078,7 @@ function resolvePendingVoiceSale(command){
   return true;
  }
  if(['لغو فروش','لغو','انصراف','نه','خیر','بیخیال','بی خیال'].includes(q)){
-  pendingVoiceSale=null;cart=[];$('saleCustomer').value='';$('saleDiscount').value=0;$('cashPart').value=0;$('cardPart').value=0;renderCart();voiceSay('فروش لغو شد؛ هیچ فاکتوری ثبت نشد.');return true;
+  const voiceIds=new Set(pendingVoiceSale.voiceItemIds||[pendingVoiceSale.productId]);cart=cart.filter(line=>!voiceIds.has(line.id));pendingVoiceSale=null;$('saleCustomer').value='';$('saleDiscount').value=0;$('cashPart').value=0;$('cardPart').value=0;renderCart();paymentFields();voiceSay('پیش‌فاکتور صوتی لغو شد؛ هیچ فاکتوری ثبت نشد. اقلام دیگری که جداگانه به سبد اضافه شده‌اند حفظ شدند.');return true;
  }
  voiceSay('پیش‌فاکتور در انتظار تأیید است. برای افزودن کالا بگویید اضافه کن نام کالا رنگ و سایز تعداد دو؛ برای ثبت بگویید تأیید فروش یا برای لغو بگویید لغو فروش.');
  return true;
@@ -3100,6 +3101,7 @@ function voiceCanonicalText(value){
   .replace(/مردونه|آقایان/g,'مردانه')
   .replace(/تی شرت/g,'تیشرت')
   .replace(/شلوار جین/g,'شلوار لی')
+  .replace(/شلوارلی/g,'شلوار لی')
   .replace(/دورس/g,'سویشرت');
 }
 function voiceCatalogHelp(kind){
@@ -3118,6 +3120,7 @@ function voiceSellProduct(raw,q){
  let terms=voiceCanonicalText(q)
   .replace(/^(?:فروش|بفروش|ثبت فروش|فاکتور فروش)\s*/,'')
   .replace(/(?:تعداد|عدد|دانه)\s+.+$/,' ')
+  .replace(/\b(?:یک|یه|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده)\b/g,' ')
   .replace(/\s+(?:مشتری|به نام)\s+.+?(?=\s+(?:تخفیف|نقدی|کارتخوان|نسیه|ترکیبی)|$)/,' ')
   .replace(/\s+تخفیف\s+.+?(?=\s+(?:نقدی|کارتخوان|نسیه|ترکیبی)|$)/,' ')
   .replace(/(?:^|\s)(?:سایز|اندازه|رنگ)(?=\s|$)/g,' ')
@@ -3166,7 +3169,7 @@ function voiceSellProduct(raw,q){
  $('payType').value=type;
  if(mixed){$('cashPart').value=cashPart;$('cardPart').value=cardPart;}
  renderCart();paymentFields();
- pendingVoiceSale={productId:p.id,qty,total,paymentName,summary};
+ pendingVoiceSale={productId:p.id,qty,total,paymentName,summary,voiceItemIds:[p.id]};
  voiceSay('پیش‌فاکتور آماده است. '+summary+' . برای ثبت بگویید تأیید فروش؛ برای لغو بگویید لغو فروش.');
  return true;
 }
