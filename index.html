@@ -1638,10 +1638,12 @@ function subtotal(){
 function finalTotal(){
  return Math.max(0,subtotal()-num($('saleDiscount').value));
 }
+function updateCartPrice(input){const line=input.closest('.sale-cart-line');const x=cart.find(v=>v.id===line?.dataset.productId);const price=Number(input.value);if(!x)return;if(!Number.isSafeInteger(price)||price<0){alert('قیمت فروش باید عدد صحیح و غیرمنفی باشد.');renderCart();return;}x.price=price;renderCart();}
+function saveCartPriceAsDefault(button){const line=button.closest('.sale-cart-line');const x=cart.find(v=>v.id===line?.dataset.productId);const p=db.products.find(v=>v.id===x?.id);if(!x||!p)return;if(!Number.isSafeInteger(Number(x.price))||Number(x.price)<0)return alert('قیمت معتبر نیست.');p.price=Number(x.price);p.updatedAt=Date.now();log('تغییر قیمت فروش',p.name+'؛ '+p.price);if(!save())return;alert('قیمت اصلی کالا برای فروش‌های بعدی ذخیره شد.');renderCart();}
 function renderCart(){
  $('cartList').innerHTML=cart.map(x=>`
- <div class="sale-cart-line">
-  <div class="sale-cart-info"><b>${escapeHTML(x.name)}</b><small>${escapeHTML([x.color,x.size].filter(Boolean).join(' · '))} | بارکد: ${escapeHTML(x.barcode||'-')}</small><strong>${money(x.price)} تومان</strong></div>
+ <div class="sale-cart-line" data-product-id="${x.id}">
+  <div class="sale-cart-info"><b>${escapeHTML(x.name)}</b><small>${escapeHTML([x.color,x.size].filter(Boolean).join(' · '))} | بارکد: ${escapeHTML(x.barcode||'-')}</small><label>قیمت فروش این فاکتور (تومان)</label><input class="sale-price-input" type="number" min="0" step="1" value="${Number(x.price)||0}" onchange="updateCartPrice(this)" style="max-width:190px;margin:4px 0"><button type="button" class="action gray small-btn" onclick="saveCartPriceAsDefault(this)">ذخیره به‌عنوان قیمت اصلی</button></div>
   <div class="sale-cart-controls"><button class="sale-qty-btn" type="button" onclick="changeQty('${x.id}',-1)" aria-label="کاهش تعداد">−</button><input class="sale-qty-input" type="number" min="1" max="${Math.max(1,Number(db.products.find(p=>p.id===x.id)?.stock)||x.qty)}" value="${x.qty}" onchange="setCartQty('${x.id}',this.value)" aria-label="تعداد"><button class="sale-qty-btn" type="button" onclick="changeQty('${x.id}',1)" aria-label="افزایش تعداد">+</button></div>
   <div class="sale-line-total"><b>${money(x.price*x.qty)} تومان</b><button class="sale-text-btn" type="button" onclick="beginReplaceCartItem('${x.id}')">تعویض کالا</button><button class="sale-remove-btn" type="button" onclick="removeCartItem('${x.id}')">حذف از سبد</button></div>
  </div>`).join('')||'<div class="sale-empty"><span>سبد خرید خالی است</span><small>نام کالا یا بارکد را جستجو یا اسکن کن.</small></div>';
