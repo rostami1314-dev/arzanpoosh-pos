@@ -1923,22 +1923,49 @@ function commitScannedReturn(sid,pid){
 }
 async function startReturnCamera(){
  try{
-  if(!navigator.mediaDevices?.getUserMedia||!('BarcodeDetector' in window)){
-   $('returnCameraMsg').textContent='مرورگر این دستگاه اسکن دوربینی بارکد را پشتیبانی نمی‌کند؛ از بارکدخوان بلوتوث/USB یا ورود دستی استفاده کن.';
+  stopReturnCamera();
+  if(!navigator.mediaDevices?.getUserMedia){
+   $('returnCameraMsg').textContent='دسترسی دوربین در این مرورگر فعال نیست؛ سایت را با HTTPS و Chrome به‌روز باز کن.';
    return;
   }
-  stopReturnCamera();
-  const formats=await BarcodeDetector.getSupportedFormats();
-  const wanted=['ean_13','code_39','code_128','ean_8','upc_a','upc_e','itf'];
-  const supported=wanted.filter(x=>formats.includes(x));
-  if(!supported.length){$('returnCameraMsg').textContent='فرمت بارکد پشتیبانی نمی‌شود.';return;}
-  returnDetector=new BarcodeDetector({formats:supported});
-  returnCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  try{
+   returnCameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}});
+  }catch(cameraError){
+   console.warn('Return rear camera request failed; trying default camera:',cameraError);
+   returnCameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
+  }
   const video=$('returnCamera');
-  video.srcObject=returnCameraStream;
-  video.classList.remove('hidden');
-  await video.play();
-  $('returnCameraMsg').textContent='دوربین فعال است؛ بارکد را واضح و روبه‌روی دوربین قرار بده.';
+  video.setAttribute('playsinline','');video.setAttribute('autoplay','');video.muted=true;
+  video.srcObject=returnCameraStream;video.classList.remove('hidden');await video.play();
+  $('returnCameraMsg').textContent='دوربین وصل شد؛ در حال آماده‌سازی بارکدخوان...';
+  try{
+   const ZX=await loadZXingScanner();
+   if(!returnCameraStream)return;
+   returnZXingReader=new ZX.BrowserMultiFormatReader(undefined,120);
+   $('returnCameraMsg').textContent='بارکدخوان آماده است؛ بارکد را مقابل دوربین قرار بده.';
+   returnZXingReader.decodeFromVideoElement(video,(result,error)=>{
+    if(result?.getText){
+     const code=result.getText().trim();
+     stopReturnCamera();
+     $('returnBarcodeScan').value=code;
+     $('returnCameraMsg').textContent='بارکد خوانده شد: '+code;
+     scanReturnBarcode();
+     return;
+    }
+    if(error&&error.name!=='NotFoundException'&&error.name!=='ChecksumException'&&error.name!=='FormatException')console.warn('Return ZXing scan:',error);
+   }).then(controls=>{returnZXingControls=controls;}).catch(error=>{
+    console.error('Return ZXing scan failed:',error);
+    if(returnCameraStream)$('returnCameraMsg').textContent='شروع اسکن ناموفق بود: '+(error?.message||'خطای نامشخص');
+   });
+   return;
+  }catch(zxingError){
+   console.warn('Return ZXing unavailable; trying native scanner:',zxingError);
+  }
+  if(!('BarcodeDetector' in window))throw Error('موتور اسکن در دسترس نیست؛ اتصال اینترنت را بررسی کن.');
+  const formats=await BarcodeDetector.getSupportedFormats();
+  const supported=['ean_13','code_39','code_128','ean_8','upc_a','upc_e','itf'].filter(x=>formats.includes(x));
+  if(!supported.length)throw Error('فرمت بارکد پشتیبانی نمی‌شود.');
+  returnDetector=new BarcodeDetector({formats:supported});
   returnCameraTimer=setInterval(async()=>{
    if(returnScanBusy||!returnCameraStream||video.readyState<2)return;
    returnScanBusy=true;
@@ -1951,14 +1978,15 @@ async function startReturnCamera(){
      $('returnCameraMsg').textContent='بارکد خوانده شد: '+code;
      scanReturnBarcode();
     }
-   }catch(e){}
-   returnScanBusy=false;
-  },350);
+   }catch(e){console.warn('Return barcode detection:',e);}
+   finally{returnScanBusy=false;}
+  },250);
  }catch(e){
   stopReturnCamera();
-  $('returnCameraMsg').textContent='دسترسی دوربین ممکن نشد. مجوز دوربین را فعال کن و برنامه را با آدرس HTTPS باز کن.';
+  $('returnCameraMsg').textContent='دسترسی دوربین ممکن نشد: '+(e?.message||'مجوز دوربین و HTTPS را بررسی کن.');
  }
 }
+let returnZXingReader=null,returnZXingControls=null;
 function stopReturnCamera(){
  if(returnCameraTimer){clearInterval(returnCameraTimer);returnCameraTimer=null;}
  if(returnCameraStream){returnCameraStream.getTracks().forEach(t=>t.stop());returnCameraStream=null;}
