@@ -886,6 +886,7 @@ let db={
 };
 
 let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false,lastSavedDB=null;
+let cameraZXingReader=null,cameraZXingLoading=null;
 let voiceContext={lastProductIds:[],lastSection:'home',lastCustomer:''};
 let returnCameraStream=null,returnDetector=null,returnCameraTimer=null,returnScanBusy=false;
 let purchaseReturnCameraStream=null,purchaseReturnDetector=null,purchaseReturnCameraTimer=null,purchaseReturnScanBusy=false;
@@ -3278,66 +3279,81 @@ async function startFieldBarcodeScan(targetId){
 function closeFieldBarcodePanel(){stopFieldBarcodeScan();$('fieldBarcodePanel')?.remove();}
 /* اسکن بارکد با دوربین */
 
+async function loadZXingScanner(){
+ if(window.ZXing?.BrowserMultiFormatReader)return window.ZXing;
+ if(cameraZXingLoading)return cameraZXingLoading;
+ cameraZXingLoading=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');
+  script.src='https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';
+  script.async=true;
+  script.onload=()=>window.ZXing?.BrowserMultiFormatReader?resolve(window.ZXing):reject(Error('کتابخانه بارکدخوان بارگذاری نشد'));
+  script.onerror=()=>reject(Error('دریافت موتور بارکدخوان ناموفق بود؛ اتصال اینترنت را بررسی کن.'));
+  document.head.appendChild(script);
+ });
+ try{return await cameraZXingLoading;}finally{cameraZXingLoading=null;}
+}
+function acceptSaleCameraCode(raw){
+ if(!raw||!cameraStream)return;
+ const code=normalizeBarcode(raw);
+ stopCamera();
+ const input=$('sellSearch');
+ if(input)input.value=code;
+ const p=db.products.find(x=>x.active!==false&&normalizeBarcode(x.barcode)===code);
+ searchSell();
+ $('cameraMsg').textContent=p
+  ?'بارکد خوانده شد؛ کالا پیدا شد. تعداد را بررسی و سپس افزودن را بزن.'
+  :'بارکد خوانده شد ('+code+') اما کالای فعالی با این بارکد ثبت نشده است.';
+}
 async function startCamera(){
  try{
   stopCamera();
   const video=$('camera'),msg=$('cameraMsg');
   if(!navigator.mediaDevices?.getUserMedia){
-   msg.textContent='مرورگر اجازه دسترسی به دوربین را نمی‌دهد. سایت را با HTTPS در Chrome به‌روز باز کن و مجوز دوربین را بررسی کن.';
+   msg.textContent='دسترسی دوربین در این مرورگر فعال نیست؛ سایت را با HTTPS و Chrome به‌روز باز کن.';
    return;
   }
-  // ابتدا خود دوربین را باز می‌کنیم؛ پشتیبانی بارکدخوان نباید مانع اتصال دوربین شود.
   try{
-   cameraStream=await navigator.mediaDevices.getUserMedia({
-    audio:false,
-    video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}
-   });
+   cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
   }catch(cameraError){
    console.warn('Rear camera request failed; trying default camera:',cameraError);
    cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
   }
-  video.setAttribute('playsinline','');
-  video.setAttribute('autoplay','');
-  video.muted=true;
-  video.srcObject=cameraStream;
-  video.classList.remove('hidden');
-  await video.play();
+  video.setAttribute('playsinline','');video.setAttribute('autoplay','');video.muted=true;
+  video.srcObject=cameraStream;video.classList.remove('hidden');await video.play();
+  msg.textContent='دوربین وصل شد؛ در حال آماده‌سازی بارکدخوان...';
+
+  // موتور ZXing برای خواندن بارکدهای فروشگاهی، مستقل از BarcodeDetector مرورگر
+  try{
+   const ZX=await loadZXingScanner();
+   if(!cameraStream)return;
+   cameraZXingReader=new ZX.BrowserMultiFormatReader();
+   msg.textContent='بارکدخوان آماده است؛ بارکد را صاف و با نور کافی مقابل دوربین بگیر.';
+   cameraZXingReader.decodeFromVideoElement(video,(result,error)=>{
+    if(result?.getText){acceptSaleCameraCode(result.getText());return;}
+    // خطاهای پی‌درپیِ «بارکدی پیدا نشد» طبیعی‌اند؛ فقط در کنسول ثبت می‌شوند.
+    if(error&&error.name!=='NotFoundException'&&error.name!=='ChecksumException'&&error.name!=='FormatException')console.warn('ZXing scan:',error);
+   });
+   return;
+  }catch(zxingError){
+   console.warn('ZXing unavailable; trying native BarcodeDetector:',zxingError);
+   msg.textContent='موتور جایگزین بارگذاری نشد؛ در حال امتحان اسکنر داخلی مرورگر...';
+  }
 
   if(!('BarcodeDetector' in window)){
-   msg.textContent='دوربین وصل شد، اما موتور بارکدخوان این مرورگر پشتیبانی نمی‌شود. Chrome را به‌روز کن؛ فعلاً می‌توانی از بارکدخوان بلوتوثی یا ورود دستی استفاده کنی.';
+   msg.textContent='دوربین وصل است، اما موتور بارکدخوان در دسترس نیست. اتصال اینترنت را برای بارگذاری اسکنر بررسی کن.';
    return;
   }
   const formats=await BarcodeDetector.getSupportedFormats();
-  const wanted=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar','qr_code','data_matrix'];
-  const supported=wanted.filter(x=>formats.includes(x));
-  if(!supported.length){
-   msg.textContent='دوربین وصل شد، اما مرورگر هیچ‌یک از قالب‌های بارکد فروشگاهی را پشتیبانی نمی‌کند.';
-   return;
-  }
+  const supported=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar'].filter(x=>formats.includes(x));
+  if(!supported.length){msg.textContent='دوربین وصل است، اما قالب بارکد فروشگاهی پشتیبانی نمی‌شود.';return;}
   detector=new BarcodeDetector({formats:supported});
-  msg.textContent='دوربین وصل شد؛ بارکد را مقابل دوربین قرار بده.';
   cameraTimer=setInterval(async()=>{
    if(scanBusy||!cameraStream||video.readyState<2)return;
    scanBusy=true;
-   try{
-    const results=await detector.detect(video);
-    if(results.length&&results[0].rawValue){
-     const code=normalizeBarcode(results[0].rawValue);
-     stopCamera();
-     $('sellSearch').value=code;
-     const p=db.products.find(x=>x.active!==false&&normalizeBarcode(x.barcode)===code);
-     searchSell();
-     $('cameraMsg').textContent=p
-      ?'بارکد خوانده شد؛ کالا پیدا شد. تعداد را بررسی و سپس افزودن را بزن.'
-      :'بارکد خوانده شد ('+code+') اما کالای فعالی با این بارکد ثبت نشده است.';
-    }
-   }catch(e){
-    console.error('Barcode detection error:',e);
-    msg.textContent='دوربین وصل است، اما خواندن بارکد با خطا روبه‌رو شد: '+(e?.message||'خطای نامشخص');
-   }finally{
-    scanBusy=false;
-   }
-  },300);
+   try{const results=await detector.detect(video);if(results.length&&results[0].rawValue)acceptSaleCameraCode(results[0].rawValue);}
+   catch(e){console.warn('Barcode detection:',e);}
+   finally{scanBusy=false;}
+  },250);
  }catch(e){
   stopCamera();
   const msg=$('cameraMsg');
@@ -3346,6 +3362,7 @@ async function startCamera(){
  }
 }
 function stopCamera(){
+ if(cameraZXingReader){try{cameraZXingReader.reset();}catch(e){console.warn(e);}cameraZXingReader=null;}
  if(cameraTimer){
   clearInterval(cameraTimer);
   cameraTimer=null;
