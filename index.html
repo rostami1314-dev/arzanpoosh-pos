@@ -888,7 +888,7 @@ let db={
 let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false,lastSavedDB=null;
 let cameraZXingReader=null,cameraZXingLoading=null,cameraZXingControls=null;
 let voiceContext={lastProductIds:[],lastSection:'home',lastCustomer:''};
-let returnCameraStream=null,returnDetector=null,returnCameraTimer=null,returnScanBusy=false;
+let returnCameraStream=null,returnDetector=null,returnCameraTimer=null,returnScanBusy=false,returnZXingReader=null,returnZXingControls=null;
 let purchaseReturnCameraStream=null,purchaseReturnDetector=null,purchaseReturnCameraTimer=null,purchaseReturnScanBusy=false;
 let purchaseReturnProcessing=false;
 let returnProcessingKeys=new Set();
@@ -1918,27 +1918,50 @@ function commitScannedReturn(sid,pid){
  if(!qty||!condition||!reason||!method)return alert('فرم مرجوعی آماده نشد؛ از روش ثبت دستی استفاده کن.');
  qty.value='1';condition.value=$('scanReturnCondition').value;reason.value='مرجوعی با اسکن بارکد';method.value=$('scanReturnMethod').value;
  processReturn(sid,pid);
- $('scanReturnStatus').textContent='مرجوعی بارکد '+item.name+' ثبت شد؛ موجودی و گزارش فروش به‌روزرسانی شدند.';
- inputFocusReturnScanner();
-}
-async function startReturnCamera(){
+ $('scanReturnStatus').textContent='مرجوعی بارکد '+item.name+' ثبت شد؛ موجودی و گزارش فروش بهasync function startReturnCamera(){
  try{
-  if(!navigator.mediaDevices?.getUserMedia||!('BarcodeDetector' in window)){
-   $('returnCameraMsg').textContent='مرورگر این دستگاه اسکن دوربینی بارکد را پشتیبانی نمی‌کند؛ از بارکدخوان بلوتوث/USB یا ورود دستی استفاده کن.';
+  stopReturnCamera();
+  if(!navigator.mediaDevices?.getUserMedia){
+   $('returnCameraMsg').textContent='دسترسی دوربین در این مرورگر فعال نیست؛ سایت را با HTTPS باز کن.';
    return;
   }
-  stopReturnCamera();
-  const formats=await BarcodeDetector.getSupportedFormats();
-  const wanted=['ean_13','code_39','code_128','ean_8','upc_a','upc_e','itf'];
-  const supported=wanted.filter(x=>formats.includes(x));
-  if(!supported.length){$('returnCameraMsg').textContent='فرمت بارکد پشتیبانی نمی‌شود.';return;}
-  returnDetector=new BarcodeDetector({formats:supported});
-  returnCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+  returnCameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}});
   const video=$('returnCamera');
-  video.srcObject=returnCameraStream;
-  video.classList.remove('hidden');
-  await video.play();
-  $('returnCameraMsg').textContent='دوربین فعال است؛ بارکد را واضح و روبه‌روی دوربین قرار بده.';
+  video.setAttribute('playsinline','');video.setAttribute('autoplay','');video.muted=true;
+  video.srcObject=returnCameraStream;video.classList.remove('hidden');await video.play();
+  $('returnCameraMsg').textContent='دوربین وصل شد؛ در حال آماده‌سازی بارکدخوان...';
+  try{
+   const ZX=await loadZXingScanner();
+   if(!returnCameraStream)return;
+   returnZXingReader=new ZX.BrowserMultiFormatReader(undefined,120);
+   $('returnCameraMsg').textContent='بارکدخوان آماده است؛ بارکد را صاف و با نور کافی مقابل دوربین بگیر.';
+   returnZXingReader.decodeFromVideoElement(video,(result,error)=>{
+    if(result?.getText){
+     const code=result.getText().trim();
+     stopReturnCamera();
+     $('returnBarcodeScan').value=code;
+     $('returnCameraMsg').textContent='بارکد خوانده شد: '+code;
+     scanReturnBarcode();
+     return;
+    }
+    if(error&&error.name!=='NotFoundException'&&error.name!=='ChecksumException'&&error.name!=='FormatException')console.warn('Return ZXing scan:',error);
+   }).then(controls=>{returnZXingControls=controls;}).catch(error=>{
+    console.error('Return ZXing video scan failed:',error);
+    if(returnCameraStream)$('returnCameraMsg').textContent='شروع اسکن ناموفق بود: '+(error?.message||'خطای نامشخص');
+   });
+   return;
+  }catch(zxingError){
+   console.warn('Return ZXing unavailable; trying native BarcodeDetector:',zxingError);
+   $('returnCameraMsg').textContent='در حال آماده‌سازی اسکنر جایگزین...';
+  }
+  if(!('BarcodeDetector' in window)){
+   $('returnCameraMsg').textContent='موتور بارکدخوان در دسترس نیست؛ اتصال اینترنت را بررسی کن.';
+   return;
+  }
+  const formats=await BarcodeDetector.getSupportedFormats();
+  const supported=['ean_13','code_39','code_128','ean_8','upc_a','upc_e','itf'].filter(x=>formats.includes(x));
+  if(!supported.length)throw Error('فرمت بارکد پشتیبانی نمی‌شود');
+  returnDetector=new BarcodeDetector({formats:supported});
   returnCameraTimer=setInterval(async()=>{
    if(returnScanBusy||!returnCameraStream||video.readyState<2)return;
    returnScanBusy=true;
@@ -1951,20 +1974,22 @@ async function startReturnCamera(){
      $('returnCameraMsg').textContent='بارکد خوانده شد: '+code;
      scanReturnBarcode();
     }
-   }catch(e){}
-   returnScanBusy=false;
-  },350);
+   }catch(e){console.warn('Return barcode detection:',e);}
+   finally{returnScanBusy=false;}
+  },250);
  }catch(e){
   stopReturnCamera();
   $('returnCameraMsg').textContent='دسترسی دوربین ممکن نشد. مجوز دوربین را فعال کن و برنامه را با آدرس HTTPS باز کن.';
  }
 }
 function stopReturnCamera(){
+ if(returnZXingControls){try{returnZXingControls.stop();}catch(e){console.warn(e);}returnZXingControls=null;}
+ if(returnZXingReader){try{returnZXingReader.reset();}catch(e){console.warn(e);}returnZXingReader=null;}
  if(returnCameraTimer){clearInterval(returnCameraTimer);returnCameraTimer=null;}
  if(returnCameraStream){returnCameraStream.getTracks().forEach(t=>t.stop());returnCameraStream=null;}
  const video=$('returnCamera');
  if(video){video.pause();video.srcObject=null;video.classList.add('hidden');}
- returnDetector=null;
+ returnDetector=null;returnScanBusy=false;
 }
 function inputFocusReturnScanner(){const x=$('returnBarcodeScan');if(x){x.value='';x.focus();}}
 function findReturn(){
