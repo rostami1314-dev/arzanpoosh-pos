@@ -2826,21 +2826,74 @@ function voiceRegisterProduct(raw,q){
  return true;
 }
 let pendingVoiceSale=null;
+function voicePendingSummary(){
+ const discount=Number($('saleDiscount').value||0);
+ const total=subtotal()-discount;
+ const type=$('payType').value;
+ const paymentName=type==='credit'?'نسیه':type==='mixed'?'ترکیبی':type==='cash'?'نقدی':'کارت‌خوان';
+ const customer=$('saleCustomer').value.trim();
+ const lines=cart.map((x,i)=>(i+1)+') '+x.name+'، '+(x.color||'بدون رنگ')+'، سایز '+(x.size||'ثبت‌نشده')+'، تعداد '+x.qty+'، جمع '+money(x.price*x.qty)+' تومان');
+ return {total,paymentName,summary:'اقلام فاکتور:\n'+lines.join('\n')+'\nجمع کالاها: '+money(subtotal())+' تومان\nتخفیف: '+money(discount)+' تومان\nمبلغ نهایی: '+money(total)+' تومان\nروش پرداخت: '+paymentName+(customer?'\nمشتری: '+customer:'')};
+}
+function voiceAppendPendingItem(command){
+ const q=voiceCanonicalText(command);
+ const qty=voiceNumberAfter(q,['تعداد','عدد','دانه']);
+ if(!Number.isSafeInteger(qty)||qty<1){voiceSay('تعداد کالای جدید را مشخص کنید؛ مثلاً اضافه کن تیشرت سفید سایز چهل تعداد دو.');return true;}
+ const terms=q
+  .replace(/^(?:لطفا |لطفاً )?(?:اضافه کن|اضافه کن به فاکتور|افزودن|بیفزا)\s*/,'')
+  .replace(/(?:تعداد|عدد|دانه)\s+.+$/,' ')
+  .replace(/\s+/g,' ').trim();
+ const words=terms.split(' ').filter(Boolean);
+ const matches=db.products.filter(p=>p.active!==false&&words.length&&words.every(w=>voiceCanonicalText([p.name,p.color,p.size,p.barcode].join(' ')).includes(w)));
+ if(matches.length!==1){
+  voiceSay(matches.length?'چند کالا پیدا شد؛ رنگ و سایز را دقیق‌تر بگویید.':'کالای جدید پیدا نشد؛ نام، رنگ و سایز را واضح‌تر بگویید.');
+  return true;
+ }
+ const p=matches[0],line=cart.find(x=>x.id===p.id),already=line?line.qty:0;
+ if(!Number.isInteger(Number(p.stock))||Number(p.stock)<already+qty){
+  voiceSay('موجودی کافی نیست. موجودی '+p.name+' '+money(p.stock)+' عدد است و در پیش‌فاکتور '+money(already)+' عدد از آن وجود دارد.');
+  return true;
+ }
+ if(line)line.qty+=qty;
+ else cart.push({id:p.id,name:p.name,category:p.category||'',brand:p.brand||'',barcode:p.barcode,color:p.color,size:p.size,price:Number(p.price),buy:Number(p.buy)||0,qty});
+ renderCart();
+ const summary=voicePendingSummary();
+ pendingVoiceSale={...pendingVoiceSale,total:summary.total,paymentName:summary.paymentName,summary:summary.summary};
+ voiceSay('کالا به پیش‌فاکتور اضافه شد. '+summary.summary+' . برای افزودن کالای دیگر بگویید اضافه کن ...؛ برای ثبت بگویید تأیید فروش؛ برای لغو بگویید لغو فروش.');
+ return true;
+}
 function resolvePendingVoiceSale(command){
  const q=normalizeVoiceText(command);
  if(!pendingVoiceSale)return false;
+ if(/^(?:اضافه کن|اضافه کن به فاکتور|افزودن|بیفزا)\b/.test(q))return voiceAppendPendingItem(q);
+ if(q.includes('نقدی')&&q.includes('کارتخوان')){
+  const cash=voiceNumberAfter(q,['نقدی']),card=voiceNumberAfter(q,['کارتخوان','کارت خوان']);
+  if(cash===null||card===null||!Number.isSafeInteger(cash)||!Number.isSafeInteger(card)||cash<0||card<0){
+   voiceSay('مبلغ نقدی و کارت‌خوان را با عدد معتبر بگویید.');return true;
+  }
+  $('payType').value='mixed';$('cashPart').value=cash;$('cardPart').value=card;paymentFields();
+  const summary=voicePendingSummary();
+  pendingVoiceSale={...pendingVoiceSale,total:summary.total,paymentName:summary.paymentName,summary:summary.summary};
+  if(cash+card!==summary.total){
+   voiceSay('مبالغ پرداخت ثبت شد، اما جمع آن '+money(cash+card)+' تومان است و باید با مبلغ فاکتور '+money(summary.total)+' تومان برابر باشد. مبلغ‌ها را اصلاح کنید.');
+   return true;
+  }
+  voiceSay('پرداخت ترکیبی تنظیم شد. '+summary.summary+' . برای ثبت بگویید تأیید فروش.');
+  return true;
+ }
  if(['تأیید فروش','تایید فروش','تأیید','تایید','بله','آره','درسته','ثبت کن'].includes(q)){
-  const pending=pendingVoiceSale;
-  const p=db.products.find(x=>x.id===pending.productId);
-  if(!p||p.active===false||Number(p.stock)<pending.qty){
-   pendingVoiceSale=null;cart=[];renderCart();
-   voiceSay('موجودی کالا تغییر کرده یا کالا غیرفعال است؛ فروش ثبت نشد.');return true;
+  for(const line of cart){
+   const p=db.products.find(x=>x.id===line.id);
+   if(!p||p.active===false||Number(p.stock)<line.qty){
+    voiceSay('موجودی '+line.name+' تغییر کرده یا کافی نیست؛ پیش‌فاکتور حفظ شد و فروش ثبت نشد.');
+    return true;
+   }
   }
   const before=db.sales.length;completeSale(true);
   if(db.sales.length>before){
    pendingVoiceSale=null;
    const invoice=db.sales[db.sales.length-1];
-   voiceSay('فروش با موفقیت ثبت شد. فاکتور '+invoice.invoiceNo+'، مبلغ '+money(invoice.total)+' تومان.');
+   voiceSay('فروش با موفقیت ثبت شد. فاکتور '+invoice.invoiceNo+'، شامل '+invoice.items.length+' قلم کالا، مبلغ '+money(invoice.total)+' تومان.');
   }else{
    voiceSay('فاکتور هنوز ثبت نشده است. پیش‌فاکتور حفظ شد؛ خطا را بررسی کنید و دوباره تأیید یا لغو کنید.');
   }
@@ -2849,7 +2902,7 @@ function resolvePendingVoiceSale(command){
  if(['لغو فروش','لغو','انصراف','نه','خیر','بیخیال','بی خیال'].includes(q)){
   pendingVoiceSale=null;cart=[];$('saleCustomer').value='';$('saleDiscount').value=0;$('cashPart').value=0;$('cardPart').value=0;renderCart();voiceSay('فروش لغو شد؛ هیچ فاکتوری ثبت نشد.');return true;
  }
- voiceSay('یک پیش‌فاکتور در انتظار تأیید است. برای ثبت بگویید تأیید فروش یا برای لغو بگویید لغو فروش.');
+ voiceSay('پیش‌فاکتور در انتظار تأیید است. برای افزودن کالا بگویید اضافه کن نام کالا رنگ و سایز تعداد دو؛ برای ثبت بگویید تأیید فروش یا برای لغو بگویید لغو فروش.');
  return true;
 }
 function voiceSellIntent(q){
@@ -3111,7 +3164,7 @@ function runVoiceCommand(rawOverride){
  if(q.includes('تاریخ')||q.includes('ڕۆژ')){
   voiceSay('امروز '+dateText()+' است.');return;
  }
- voiceSay('این فرمان را هنوز نمی‌شناسم. می‌توانی بگویی برو به فروش، کالاها، مشتریان، گزارش‌ها یا صندوق؛ فروش امروز، سود امروز، موجودی بلوز مشکی سایز چهل، پیدا کن تیشرت سفید، ثبت کالا، فروش کالا یا بکاپ بگیر.');
+ voiceSay('برای فروش صوتی بگویید فروش بلوز مشکی سایز چهل تعداد دو؛ سپس برای کالای بعدی بگویید اضافه کن تیشرت سفید سایز سی و پنج تعداد یک؛ در پایان تأیید فروش.');
 }
 
 
