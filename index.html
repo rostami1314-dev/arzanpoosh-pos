@@ -2311,11 +2311,15 @@ function renderCash(){
  let cashOut=expenses.filter(e=>e.method==='نقدی')
  .reduce((a,e)=>a+e.amount,0)+
  db.returns.filter(r=>r.day===today())
- .reduce((a,r)=>a+(Number(r.cashRefund)||0),0);
+ .reduce((a,r)=>a+(Number(r.cashRefund)||0),0)+
+ (db.voids||[]).filter(v=>v.day===today())
+ .reduce((a,v)=>a+(Number(v.refundCash)||0),0);
 
  let cardOut=expenses.filter(e=>e.method==='کارت‌خوان')
  .reduce((a,e)=>a+e.amount,0)+
- db.returns.filter(r=>r.day===today()).reduce((a,r)=>a+(Number(r.cardRefund)||0),0);
+ db.returns.filter(r=>r.day===today()).reduce((a,r)=>a+(Number(r.cardRefund)||0),0)+
+ (db.voids||[]).filter(v=>v.day===today())
+ .reduce((a,v)=>a+(Number(v.refundCard)||0),0);
 
  $('cashSummary').innerHTML=`
  <div class="grid">
