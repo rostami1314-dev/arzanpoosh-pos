@@ -3369,59 +3369,53 @@ async function startCamera(){
   try{
    cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}});
   }catch(cameraError){
-   console.warn('Rear camera request failed; trying default camera:',cameraError);
+   console.warn('Sale rear camera request failed; trying default camera:',cameraError);
    cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
   }
   video.setAttribute('playsinline','');video.setAttribute('autoplay','');video.muted=true;
   video.srcObject=cameraStream;video.classList.remove('hidden');await video.play();
   msg.textContent='دوربین وصل شد؛ در حال آماده‌سازی بارکدخوان...';
-
-  // موتور ZXing برای خواندن بارکدهای فروشگاهی، مستقل از BarcodeDetector مرورگر
   try{
    const ZX=await loadZXingScanner();
    if(!cameraStream)return;
    cameraZXingReader=new ZX.BrowserMultiFormatReader(undefined,120);
-   msg.textContent='بارکدخوان آماده است؛ بارکد را صاف و با نور کافی مقابل دوربین بگیر.';
-   // در ZXing نسخه library اسکن پیوسته با decodeFromStream انجام می‌شود.
-   const scanStream=cameraStream;
+   msg.textContent='بارکدخوان آماده است؛ بارکد را مقابل دوربین قرار بده.';
    cameraZXingReader.decodeFromVideoElement(video,(result,error)=>{
-    if(result?.getText){acceptSaleCameraCode(result.getText());return;}
-    if(error&&error.name!=='NotFoundException'&&error.name!=='ChecksumException'&&error.name!=='FormatException'){
-     console.warn('ZXing scan:',error);
-     msg.textContent='خطای موتور اسکن: '+(error.message||error.name||'خطای نامشخص');
+    if(result?.getText){
+     acceptSaleCameraCode(result.getText().trim());
+     return;
     }
+    if(error&&error.name!=='NotFoundException'&&error.name!=='ChecksumException'&&error.name!=='FormatException')console.warn('Sale ZXing scan:',error);
    }).then(controls=>{cameraZXingControls=controls;}).catch(error=>{
-    console.error('ZXing video scan failed:',error);
+    console.error('Sale ZXing scan failed:',error);
     if(cameraStream)msg.textContent='شروع اسکن ناموفق بود: '+(error?.message||'خطای نامشخص');
    });
    return;
   }catch(zxingError){
-   console.warn('ZXing unavailable; trying native BarcodeDetector:',zxingError);
-   msg.textContent='موتور جایگزین بارگذاری نشد؛ در حال امتحان اسکنر داخلی مرورگر...';
+   console.warn('Sale ZXing unavailable; trying native scanner:',zxingError);
   }
-
-  if(!('BarcodeDetector' in window)){
-   msg.textContent='دوربین وصل است، اما موتور بارکدخوان در دسترس نیست. اتصال اینترنت را برای بارگذاری اسکنر بررسی کن.';
-   return;
-  }
+  if(!('BarcodeDetector' in window))throw Error('موتور اسکن در دسترس نیست؛ اتصال اینترنت را بررسی کن.');
   const formats=await BarcodeDetector.getSupportedFormats();
-  const supported=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar'].filter(x=>formats.includes(x));
-  if(!supported.length){msg.textContent='دوربین وصل است، اما قالب بارکد فروشگاهی پشتیبانی نمی‌شود.';return;}
+  const supported=['ean_13','code_39','code_128','ean_8','upc_a','upc_e','itf'].filter(x=>formats.includes(x));
+  if(!supported.length)throw Error('فرمت بارکد پشتیبانی نمی‌شود.');
   detector=new BarcodeDetector({formats:supported});
   cameraTimer=setInterval(async()=>{
    if(scanBusy||!cameraStream||video.readyState<2)return;
    scanBusy=true;
-   try{const results=await detector.detect(video);if(results.length&&results[0].rawValue)acceptSaleCameraCode(results[0].rawValue);}
-   catch(e){console.warn('Barcode detection:',e);}
+   try{
+    const found=await detector.detect(video);
+    if(found.length&&found[0].rawValue)acceptSaleCameraCode(found[0].rawValue.trim());
+   }catch(e){console.warn('Sale barcode detection:',e);}
    finally{scanBusy=false;}
   },250);
  }catch(e){
   stopCamera();
   const msg=$('cameraMsg');
-  if(msg)msg.textContent='اتصال دوربین ناموفق بود: '+(e?.name==='NotAllowedError'?'مجوز دوربین رد شده است.':e?.name==='NotFoundError'?'دوربینی در دستگاه پیدا نشد.':e?.name==='NotReadableError'?'دوربین در برنامه دیگری در حال استفاده است.':(e?.message||'مجوز دوربین یا HTTPS را بررسی کن.'));
-  console.error('Camera startup error:',e);
+  if(msg)msg.textContent='اتصال دوربین ناموفق بود: '+(e?.message||'مجوز دوربین یا HTTPS را بررسی کن.');
+  console.error('Sale camera startup error:',e);
  }
 }
+
 function stopCamera(){
  if(cameraZXingControls){try{cameraZXingControls.stop();}catch(e){console.warn(e);}cameraZXingControls=null;}
  if(cameraZXingReader){try{cameraZXingReader.reset();}catch(e){console.warn(e);}cameraZXingReader=null;}
