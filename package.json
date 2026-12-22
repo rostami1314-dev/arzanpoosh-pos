@@ -2,12 +2,13 @@
   "name": "arzanpoosh-android",
   "version": "1.0.0",
   "private": true,
-  "description": "Native Android wrapper for the ArzanPoosh offline retail app",
+  "description": "Android application packaging for ArzanPoosh offline retail app",
   "scripts": {
-    "android:add": "cap add android",
-    "android:sync": "cap sync android",
-    "android:open": "cap open android",
-    "android:run": "cap run android"
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "android:add": "npx cap add android",
+    "android:sync": "npm run prepare:web && npx cap sync android",
+    "android:build": "npm run prepare:web && npx cap sync android && cd android && gradle assembleDebug",
+    "android:open": "npx cap open android"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",
