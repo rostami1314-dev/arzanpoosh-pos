@@ -760,6 +760,12 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
  </div>
  <div class="muted" id="storageDetails">حجم‌ها تخمینی هستند و ظرفیت واقعی به مرورگر و دستگاه بستگی دارد.</div>
  <button class="action gray" type="button" onclick="updateStorageStatus()">بررسی دوباره فضای ذخیره‌سازی</button>
+ <button class="action orange" id="storageWarningBackup" type="button" style="display:none" onclick="exportData()">دانلود فوری پشتیبان JSON</button>
+</div>
+<div class="card" style="margin-top:12px">
+ <h3>سلامت نسخه‌های پشتیبان</h3>
+ <div id="backupIntegrityStatus" class="notice" aria-live="polite">وضعیت نسخه‌های پشتیبان هنوز بررسی نشده است.</div>
+ <button class="action gray" type="button" onclick="verifyStoredBackups()">بررسی سلامت پشتیبان‌های داخلی</button>
 </div>
 <button class="action green" onclick="exportData()">دانلود فایل پشتیبان کامل (JSON)</button>
 <button class="action gray" onclick="createLocalBackup(true)">تهیه نسخه پشتیبان همین الان</button>
@@ -2551,8 +2557,8 @@ function formatStorageBytes(bytes){
  while(value>=1024&&index<units.length-1){value/=1024;index++;}
  return (value>=100?value.toFixed(0):value>=10?value.toFixed(1):value.toFixed(2))+' '+units[index];
 }
-async function updateStorageStatus(){
- const status=$('storageStatus'),dataEl=$('appDataSize'),usedEl=$('originStorageSize'),quotaEl=$('originStorageQuota'),details=$('storageDetails');
+async async function updateStorageStatus(){
+ const status=$('storageStatus'),dataEl=$('appDataSize'),usedEl=$('originStorageSize'),quotaEl=$('originStorageQuota'),details=$('storageDetails'),backupBtn=$('storageWarningBackup');
  if(status)status.textContent='در حال محاسبه حجم اطلاعات...';
  let appBytes=0,localKeys=0;
  try{
@@ -2579,10 +2585,56 @@ async function updateStorageStatus(){
  const percent=usage!=null&&quota>0?Math.min(100,usage/quota*100):null;
  if(details)details.textContent='اطلاعات اصلی در حافظه محلی مرورگر ذخیره می‌شود؛ تعداد کلیدهای محلی این مبدأ: '+localKeys+'. مصرف و ظرفیت مرورگر، در صورت پشتیبانی، شامل داده‌های دیگر همین سایت نیز می‌شود.';
  if(status){
-  if(percent==null)status.textContent='حجم داده‌های محلی ارزان‌پوش محاسبه شد. مرورگر این دستگاه ظرفیت کل را گزارش نمی‌کند؛ برای جلوگیری از ازدست‌رفتن اطلاعات، مرتب فایل JSON بگیرید.';
-  else if(percent>=90)status.textContent='هشدار جدی: حدود '+percent.toFixed(1)+'٪ از فضای ذخیره‌سازی گزارش‌شده مرورگر مصرف شده است. همین حالا فایل پشتیبان JSON را دانلود و خارج از گوشی نگهداری کنید.';
-  else if(percent>=80)status.textContent='هشدار: حدود '+percent.toFixed(1)+'٪ از فضای ذخیره‌سازی گزارش‌شده مرورگر مصرف شده است. بهتر است همین امروز فایل پشتیبان JSON بگیرید.';
-  else status.textContent='وضعیت فعلی: حدود '+percent.toFixed(1)+'٪ از فضای ذخیره‌سازی گزارش‌شده مرورگر مصرف شده است. با این حال ظرفیت تضمین‌شده‌ای برای تعداد کالا وجود ندارد؛ پشتیبان‌گیری منظم ضروری است.';
+  status.style.borderColor=percent!=null&&percent>=80?'#dc8b22':'';
+  status.style.background=percent!=null&&percent>=90?'#fff0ed':percent!=null&&percent>=80?'#fff8e8':'';
+  if(percent==null)status.textContent='حجم داده‌های محلی ارزان‌پوش محاسبه شد. مرورگر ظرفیت کل را گزارش نمی‌کند؛ مرتب فایل JSON بگیرید.';
+  else if(percent>=90)status.textContent='هشدار جدی: حدود '+percent.toFixed(1)+'٪ از فضای ذخیره‌سازی گزارش‌شده مرورگر مصرف شده است. برای جلوگیری از توقف ذخیره اطلاعات، همین حالا فایل پشتیبان JSON را خارج از گوشی نگهداری کنید.';
+  else if(percent>=80)status.textContent='هشدار کمبود فضا: حدود '+percent.toFixed(1)+'٪ از فضای ذخیره‌سازی گزارش‌شده مرورگر مصرف شده است. بهتر است همین امروز فایل پشتیبان JSON بگیرید.';
+  else status.textContent='وضعیت فعلی: حدود '+percent.toFixed(1)+'٪ از فضای ذخیره‌سازی گزارش‌شده مرورگر مصرف شده است. ظرفیت تعداد کالا ثابت نیست و به دستگاه و مرورگر بستگی دارد.';
+ }
+ if(backupBtn)backupBtn.style.display=percent!=null&&percent>=80?'block':'none';
+}
+
+async function backupSha256(value){
+ if(!window.crypto||!crypto.subtle||typeof TextEncoder==='undefined')return null;
+ const bytes=new TextEncoder().encode(value);
+ const digest=await crypto.subtle.digest('SHA-256',bytes);
+ return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function backupDataShapeValid(value){
+ if(!value||typeof value!=='object'||Array.isArray(value)||!Array.isArray(value.products)||!Array.isArray(value.sales))return false;
+ const arrays=['customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryMovements','audit','stocktakes','cashClosings','voids'];
+ return arrays.every(k=>value[k]===undefined||Array.isArray(value[k]));
+}
+async function verifyStoredBackups(){
+ const status=$('backupIntegrityStatus');
+ if(status)status.textContent='در حال بررسی نسخه‌های پشتیبان...';
+ try{
+  const rows=await backupRecords();
+  if(!rows.length){if(status)status.textContent='هنوز نسخه پشتیبان داخلی وجود ندارد.';return {checked:0,valid:0,invalid:0};}
+  let valid=0,legacy=0,invalid=0,unverifiable=0;
+  for(const row of rows){
+   try{
+    if(!row||typeof row.data!=='string')throw Error('محتوای پشتیبان موجود نیست');
+    const parsed=JSON.parse(row.data);
+    if(!backupDataShapeValid(parsed))throw Error('ساختار پشتیبان معتبر نیست');
+    if(!row.checksum){legacy++;continue;}
+    const digest=await backupSha256(row.data);
+    if(!digest){unverifiable++;continue;}
+    if(digest!==row.checksum)throw Error('اثر انگشت فایل با محتوا مطابقت ندارد');
+    valid++;
+   }catch(e){invalid++;}
+  }
+  const summary='تعداد نسخه‌ها: '+rows.length+' | سالم و تأییدشده: '+valid+' | قدیمی بدون اثر انگشت: '+legacy+' | قابل‌بررسی نبود: '+unverifiable+' | دارای خطا: '+invalid;
+  if(status){
+   status.textContent=summary+(invalid?' — حداقل یک نسخه مشکل دارد؛ فوراً فایل JSON فعلی را دانلود کنید.':legacy?' — نسخه‌های قدیمی ساختارشان بررسی شد، اما اثر انگشت رمزنگاری‌شده ندارند.':' — بررسی سلامت با موفقیت انجام شد.');
+   status.style.borderColor=invalid?'#c94b38':'';
+   status.style.background=invalid?'#fff0ed':'';
+  }
+  return {checked:rows.length,valid,legacy,unverifiable,invalid};
+ }catch(e){
+  if(status)status.textContent='بررسی پشتیبان‌ها انجام نشد: '+(e.message||'خطای ناشناخته');
+  return {error:true};
  }
 }
 async function backupRecords(){
@@ -2598,7 +2650,7 @@ async function createLocalBackup(force=false){
  backupRunPromise=(async()=>{
   if(!save())throw Error('ذخیره اطلاعات اصلی ناموفق بود');
   const d=await openBackupDB();
-  const day=today(),record={day,createdAt:new Date().toISOString(),data:JSON.stringify(db)};
+  const day=today(),backupData=JSON.stringify(db),record={day,createdAt:new Date().toISOString(),data:backupData,checksum:await backupSha256(backupData),checksumAlgorithm:'SHA-256'};
   await new Promise((resolve,reject)=>{
    const tx=d.transaction(BACKUP_STORE,'readwrite'),store=tx.objectStore(BACKUP_STORE);
    store.put(record);
@@ -2651,7 +2703,11 @@ async function initializeDailyBackup(){
 function exportData(){
  if(!save())return;
 
- let blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+ const backupCopy=JSON.parse(JSON.stringify(db));
+ const canonical=JSON.stringify(backupCopy);
+ const checksum=await backupSha256(canonical);
+ if(checksum)backupCopy._backupIntegrity={algorithm:'SHA-256',checksum,createdAt:new Date().toISOString()};
+ let blob=new Blob([JSON.stringify(backupCopy,null,2)],{type:'application/json'});
  let url=URL.createObjectURL(blob);
  let a=document.createElement('a');
 
@@ -2685,6 +2741,17 @@ async function importData(){
  if(!x||typeof x!=='object'||Array.isArray(x)||
  !Array.isArray(x.products)||!Array.isArray(x.sales))
   return alert('ساختار فایل پشتیبان معتبر نیست.');
+ if(x._backupIntegrity){
+  const meta=x._backupIntegrity;
+  if(!meta||meta.algorithm!=='SHA-256'||typeof meta.checksum!=='string')
+   return alert('اطلاعات کنترل سلامت فایل پشتیبان معتبر نیست؛ بازیابی لغو شد.');
+  const copy={...x};delete copy._backupIntegrity;
+  let digest;
+  try{digest=await backupSha256(JSON.stringify(copy));}catch(e){}
+  if(!digest)return alert('این مرورگر امکان بررسی رمزنگاری‌شده فایل پشتیبان را ندارد؛ برای امنیت اطلاعات بازیابی انجام نشد.');
+  if(digest!==meta.checksum)return alert('هشدار امنیتی: فایل پشتیبان تغییر کرده یا آسیب دیده است. اطلاعات فعلی دست‌نخورده باقی ماند.');
+  delete x._backupIntegrity;
+ }
 
  const required=['products','sales','customers','settlements','returns','purchases','suppliers','expenses','inventoryMovements','audit','stocktakes','cashClosings'];
  for(const k of required){
@@ -3692,6 +3759,8 @@ refresh();
 paymentFields();
 initializeDailyBackup();
 updateStorageStatus();
+verifyStoredBackups();
+window.addEventListener('focus',updateStorageStatus);
 updateAssistantConnectivity();
 
 
