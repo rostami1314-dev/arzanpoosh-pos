@@ -1383,13 +1383,15 @@ function saveProduct(fromVoice=false){
   let delta=stock-num(old.stock);
   Object.assign(old,p);
   if(delta){
+   if(delta>0)addInventoryLot(old,delta,buy,'افزایش موجودی از فرم کالا');
+   else takeInventoryCost(old,Math.abs(delta));
    addStockMovement(old,delta,'اصلاح از فرم کالا','تغییر موجودی هنگام ویرایش کالا');
    log('اصلاح موجودی',name+'؛ '+delta);
   }
   log('ویرایش کالا',name);
  }else{
   db.products.push(p);
-  if(stock)addStockMovement(p,stock,'موجودی اولیه','ثبت موجودی اولیه کالا');
+  if(stock){addInventoryLot(p,stock,buy,'موجودی اولیه');addStockMovement(p,stock,'موجودی اولیه','ثبت موجودی اولیه کالا');}
   log('ثبت کالا',name+' / '+barcode);
  }
  if(!save())return false;
@@ -2331,19 +2333,20 @@ async function recordPurchase(){
  const purchaseSnapshot=JSON.stringify(db);
  const creditApplied=Math.min(Number(sp.creditBalance)||0,total-paid);
  const remainingDebt=total-paid-creditApplied;
-
+ const purchaseId=uid(),lotId=uid(),unitIds=[];
  p.stock+=qty;
  addStockMovement(p,qty,'خرید','ورود از تأمین‌کننده '+supplier);
- addInventoryLot(p,qty,cost,'خرید از '+supplier);
- p.buy=cost;
- p.price=newSellingPrice;
+ addInventoryLot(p,qty,cost,'خرید از '+supplier,lotId);
+ p.buy=cost;p.price=newSellingPrice;
+ for(let n=0;n<qty;n++){
+  const unit={id:uid(),productId:p.id,barcode:'',status:'available',unitCost:cost,purchaseId,purchaseLotId:lotId,createdAt:Date.now()+n,source:'خرید'};
+  db.stockUnits.push(unit);assignUnitBarcode(unit,makeEAN(),'خرید جدید');unitIds.push(unit.id);
+ }
  sp.creditBalance=Math.max(0,(Number(sp.creditBalance)||0)-creditApplied);
  sp.debt+=remainingDebt;
-
  db.purchases.push({
-  id:uid(),supplier,productId:p.id,
-  productName:p.name,qty,cost,total,paid,sellPrice:newSellingPrice,
-  debt:remainingDebt,creditApplied,...stamp()
+  id:purchaseId,supplier,productId:p.id,productName:p.name,qty,cost,total,paid,sellPrice:newSellingPrice,
+  debt:remainingDebt,creditApplied,inventoryLotId:lotId,unitIds,...stamp()
  });
 
  log('ثبت خرید',supplier+'؛ '+p.name+'؛ '+qty);
@@ -2457,16 +2460,27 @@ async function returnPurchase(purchaseId){
  const raw=prompt('تعداد برگشتی (حداکثر '+max+')','1');if(raw===null)return;
  const qty=Number(raw);if(!Number.isSafeInteger(qty)||qty<1||qty>max)return alert('تعداد واردشده معتبر نیست.');
  const product=db.products.find(x=>x.id===purchase.productId);if(!product||product.stock<qty)return alert('موجودی فعلی برای این برگشت کافی نیست.');
+ const alreadyReturnedUnits=new Set((db.purchaseReturns||[]).filter(r=>r.purchaseId===purchaseId).flatMap(r=>r.unitIds||[]));
+ let eligible=(purchase.unitIds||[]).map(id=>db.stockUnits.find(u=>u.id===id)).filter(u=>u&&u.status==='available'&&!alreadyReturnedUnits.has(u.id));
+ if(!purchase.unitIds?.length){
+  eligible=availableUnits(product.id).filter(u=>Math.abs((Number(u.unitCost)||0)-(Number(purchase.cost)||0))<0.0001);
+ }
+ if(eligible.length<qty)return alert('واحدهای قابل برگشت از همین خرید در موجودی آزاد کافی نیستند؛ برای جلوگیری از برگشت اشتباه، عملیات متوقف شد.');
+ const returnUnits=eligible.slice(0,qty);
  const supplier=getSupplier(purchase.supplier),amount=qty*Number(purchase.cost||0);
  const debtApplied=Math.min(Number(supplier.debt)||0,amount),creditBalanceAdded=amount-debtApplied;
  if(!confirm('برگشت '+qty+' عدد به مبلغ '+money(amount)+' تومان ثبت شود؟ موجودی کم می‌شود؛ '+money(debtApplied)+' از بدهی کم و '+money(creditBalanceAdded)+' به اعتبار شما نزد تأمین‌کننده افزوده می‌شود.'))return;
  if((db.purchaseReturns||[]).some(r=>r.purchaseId===purchaseId&&Number(r.qty)>0&&r.idempotencyKey===purchaseId+'|'+returned+'|'+qty))return alert('این برگشت قبلاً ثبت شده است.');
  purchaseReturnProcessing=true;
  const purchaseReturnSnapshot=JSON.stringify(db);
- product.stock-=qty;addStockMovement(product,-qty,'برگشت به تأمین‌کننده','برگشت خرید '+purchase.id,purchase.id);
+ product.stock-=qty;
+ returnUnits.forEach(unit=>{releaseUnitBarcode(unit,'برگشت به تأمین‌کننده');unit.status='returned_to_supplier';unit.returnedToSupplierAt=Date.now();});
+ const lot= db.inventoryLots.find(x=>x.id===purchase.inventoryLotId) || db.inventoryLots.filter(x=>x.productId===product.id&&Math.abs((Number(x.unitCost)||0)-(Number(purchase.cost)||0))<0.0001).sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0))[0];
+ if(lot)lot.qty=Math.max(0,(Number(lot.qty)||0)-qty);
+ addStockMovement(product,-qty,'برگشت به تأمین‌کننده','برگشت خرید '+purchase.id,purchase.id);
  supplier.debt=Math.max(0,(Number(supplier.debt)||0)-debtApplied);
  supplier.creditBalance=(Number(supplier.creditBalance)||0)+creditBalanceAdded;
- db.purchaseReturns.unshift({id:uid(),idempotencyKey:purchaseId+'|'+returned+'|'+qty,purchaseId,supplier:supplier.name,productId:product.id,productName:product.name,barcode:product.barcode,qty,cost:purchase.cost,amount,debtApplied,creditBalanceAdded,...stamp()});
+ db.purchaseReturns.unshift({id:uid(),idempotencyKey:purchaseId+'|'+returned+'|'+qty,purchaseId,supplier:supplier.name,productId:product.id,productName:product.name,barcode:returnUnits[0]?.barcode||product.barcode,unitIds:returnUnits.map(u=>u.id),qty,cost:purchase.cost,amount,debtApplied,creditBalanceAdded,...stamp()});
  log('برگشت به تأمین‌کننده',supplier.name+'؛ '+product.name+'؛ '+qty);
  if(!save()){db=JSON.parse(purchaseReturnSnapshot);normalizeDB();purchaseReturnProcessing=false;return;}
  if(!await commitCriticalMutation(purchaseReturnSnapshot,'برگشت خرید')){purchaseReturnProcessing=false;return;}
