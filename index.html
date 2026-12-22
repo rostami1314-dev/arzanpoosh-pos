@@ -185,6 +185,7 @@ hr{border-top-color:var(--line)}
 .dash-metric.primary{background:linear-gradient(145deg,#eef2ff,#fff);border-color:#dfe4ff}
 .dash-metric.primary b{color:#4338ca}
 .dash-chart-card{padding:15px 12px}
+.dash-trend-tabs{display:flex;gap:7px;justify-content:flex-end;margin-bottom:12px;flex-wrap:wrap}.dash-trend-tabs .action{min-width:58px}
 .dash-trend{height:190px;display:flex;align-items:flex-end;justify-content:space-around;gap:8px;padding:8px 2px 0}
 .dash-bar-col{height:100%;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
 .dash-bar-col>b{font-size:9px;color:#69758c;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -416,8 +417,8 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
  <div class="dash-metric"><span>تعداد فاکتور</span><b id="dInvoices">۰</b><small>فاکتورهای امروز</small></div>
  <div class="dash-metric"><span>هزینه امروز</span><b id="dExpenses">۰</b><small>هزینه‌های ثبت‌شده</small></div>
 </div>
-<div class="dash-section-title"><span>روند فروش هفت روز اخیر</span><small>مقایسه روزانه</small></div>
-<div class="card dash-chart-card"><div id="dTrend" class="dash-trend"></div></div>
+<div class="dash-section-title"><span>روند فروش</span><small>مقایسه فروش خالص</small></div>
+<div class="card dash-chart-card"><div class="dash-trend-tabs"><button type="button" class="action" data-trend="week" onclick="setDashboardTrendPeriod('week')">۷ روز</button><button type="button" class="action gray" data-trend="month" onclick="setDashboardTrendPeriod('month')">ماهانه</button><button type="button" class="action gray" data-trend="year" onclick="setDashboardTrendPeriod('year')">سالانه</button></div><div id="dTrend" class="dash-trend"></div></div>
 <div class="dash-two">
  <div class="card dash-info-card"><h3>وضعیت انبار</h3>
   <div class="dash-stock-summary"><div><span>تعداد کل موجودی</span><b id="dStock">۰</b></div><div><span>تنوع کم‌موجود</span><b class="warn-text" id="dLow">۰</b></div></div>
@@ -2422,6 +2423,8 @@ function renderCashClosing(){
 
 /* داشبورد */
 
+let dashboardTrendPeriod='week';
+function setDashboardTrendPeriod(period){if(!['week','month','year'].includes(period))return;dashboardTrendPeriod=period;renderHome();}
 function renderHome(){
  const day=today();
  const ss=db.sales.filter(x=>x.day===day&&!x.voided);
@@ -2452,14 +2455,32 @@ function renderHome(){
  db.sales.filter(x=>!x.voided).forEach(x=>salesByDay.set(x.day,(salesByDay.get(x.day)||0)+(Number(x.total)||0)));
  db.returns.forEach(x=>returnsByDay.set(x.day,(returnsByDay.get(x.day)||0)+(Number(x.refund)||0)));
  const trend=[];
- for(let n=6;n>=0;n--){
-  const dt=new Date();dt.setHours(12,0,0,0);dt.setDate(dt.getDate()-n);
-  const key=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
-  const total=(salesByDay.get(key)||0)-(returnsByDay.get(key)||0);
-  trend.push({key,label:n===0?'امروز':new Intl.DateTimeFormat('fa-IR',{weekday:'short'}).format(dt),value:Math.max(0,total)});
+ const now=new Date();now.setHours(12,0,0,0);
+ const keyOf=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+ if(dashboardTrendPeriod==='year'){
+  const year=now.getFullYear();
+  for(let m=0;m<12;m++){
+   const key=year+'-'+String(m+1).padStart(2,'0');
+   let value=0;
+   salesByDay.forEach((v,k)=>{if(k&&k.slice(0,7)===key)value+=v;});
+   returnsByDay.forEach((v,k)=>{if(k&&k.slice(0,7)===key)value-=v;});
+   trend.push({label:new Intl.DateTimeFormat('fa-IR',{month:'short'}).format(new Date(year,m,15,12)),value:Math.max(0,value)});
+  }
+ }else{
+  const count=dashboardTrendPeriod==='month'?new Date(now.getFullYear(),now.getMonth()+1,0).getDate():7;
+  const startDate=dashboardTrendPeriod==='month'?new Date(now.getFullYear(),now.getMonth(),1,12):new Date(now);
+  if(dashboardTrendPeriod==='week')startDate.setDate(startDate.getDate()-6);
+  for(let n=0;n<count;n++){
+   const dt=new Date(startDate);dt.setDate(startDate.getDate()+n);
+   if(dt>now)break;
+   const key=keyOf(dt);
+   const value=(salesByDay.get(key)||0)-(returnsByDay.get(key)||0);
+   trend.push({label:dashboardTrendPeriod==='week'?(n===6?'امروز':new Intl.DateTimeFormat('fa-IR',{weekday:'short'}).format(dt)):new Intl.DateTimeFormat('fa-IR',{day:'numeric'}).format(dt),value:Math.max(0,value)});
+  }
  }
  const max=Math.max(1,...trend.map(x=>x.value));
  $('dTrend').innerHTML=trend.map(x=>'<div class="dash-bar-col"><b>'+money(x.value)+'</b><div class="dash-bar-track"><div class="dash-bar-fill" style="height:'+Math.max(4,Math.round(x.value/max*100))+'%"></div></div><small>'+x.label+'</small></div>').join('');
+ document.querySelectorAll('[data-trend]').forEach(b=>{const active=b.dataset.trend===dashboardTrendPeriod;b.classList.toggle('gray',!active);});
  $('lowStock').innerHTML=low.slice(0,5).map(p=>'<div class="dash-list-item"><span>'+escapeHTML(p.name)+' '+escapeHTML(p.color||'')+' '+escapeHTML(p.size||'')+'</span><b class="warn-text">'+money(p.stock)+' عدد</b></div>').join('')||(low.length?'':'<div class="dash-empty">کالای کم‌موجودی وجود ندارد.</div>');
  const top=new Map();
  ss.forEach(x=>(x.items||[]).forEach(it=>{const key=[it.name,it.color,it.size].join('|');const old=top.get(key)||{name:it.name,color:it.color,size:it.size,qty:0};old.qty+=Number(it.qty)||0;top.set(key,old);}));
