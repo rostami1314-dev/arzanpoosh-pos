@@ -585,13 +585,11 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <div class="card">
 <h3>ثبت فروش</h3>
 <label>نام یا بارکد کالا</label>
-<div class="row"><input id="sellSearch" placeholder="نام، مدل، رنگ، سایز یا بارکد را جستجو کن" autocomplete="off" oninput="searchSell()" onkeydown="if(event.key==='Enter')quickAdd()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('sellSearch')">📷 دوربین</button></div>
+<div class="row"><input id="sellSearch" placeholder="نام، مدل، رنگ، سایز یا بارکد را جستجو کن" autocomplete="off" oninput="searchSell()" onkeydown="if(event.key==='Enter')quickAdd()"><button class="action gray" type="button" onclick="startCamera()">📷 اسکن بارکد</button></div>
 <div class="sale-add-qty-row"><label for="saleAddQty">تعداد برای افزودن</label><input id="saleAddQty" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
 <div id="sellSuggest" class="suggest"></div>
-<div class="row no-print">
-<button class="action gray" onclick="startCamera()">اسکن دوربین</button>
-<button class="action red" onclick="stopCamera()">بستن دوربین</button>
-</div>
+<video id="camera" class="hidden" autoplay playsinline muted></video>
+<div id="cameraMsg" class="muted"></div>
 <video id="camera" class="hidden" autoplay playsinline muted></video>
 <div id="cameraMsg" class="muted"></div>
 </div>
@@ -3318,8 +3316,8 @@ async function startCamera(){
 
      let p=db.products.find(x=>x.barcode===code);
 
-     if(p)addCart(p.id);
-     else alert('بارکد ثبت نشده: '+code);
+     searchSell();
+     $('cameraMsg').textContent=p?'کالا پیدا شد؛ مشخصات و موجودی را بررسی کن و تعداد را وارد کن، سپس «افزودن» را بزن.':'بارکد ثبت نشده: '+code;
     }
    }catch(e){}
 
