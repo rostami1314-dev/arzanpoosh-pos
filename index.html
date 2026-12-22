@@ -369,7 +369,9 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
    <button class="action gray" id="voiceStopBtn" type="button" onclick="stopVoiceListening()" disabled>⏹ پایان و اجرای فرمان</button>
   </div>
   <div id="voiceTranscript" class="voice-transcript" aria-live="polite">برای اجرای فرمان، شروع شنیدن را بزنید؛ پس از صحبت، پایان و اجرای فرمان را بزنید.</div>
-  <div class="row voice-manual-row"><input id="voiceManualCommand" placeholder="نوشتن فرمان..." onkeydown="if(event.key==='Enter'){event.preventDefault();runVoiceManualCommand()}"><button class="action gray" type="button" onclick="runVoiceManualCommand()">اجرا</button></div>
+  <div class="row voice-manual-row"><input id="voiceManualCommand" list="voiceCommandOptions" placeholder="فرمان یا نام کالا، برند، مشتری و مدل را بنویس..." oninput="refreshVoiceSuggestions()" onkeydown="if(event.key===&quot;Enter&quot;){event.preventDefault();runVoiceManualCommand()}"><button class="action gray" type="button" onclick="runVoiceManualCommand()">اجرا</button></div>
+  <datalist id="voiceCommandOptions"></datalist>
+  <div class="muted">برای پیشنهاد سریع نام کالا، مدل، برند، رنگ، سایز، مشتری یا تأمین‌کننده را تایپ کنید؛ متن کامل فرمان هم قابل نوشتن است.</div>
   <div class="muted">برای پایان ضبط بگویید «پایان». تشخیص گفتار ممکن است به اینترنت و مجوز میکروفون نیاز داشته باشد.</div>
  </details>
 </section>
@@ -430,7 +432,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <input type="hidden" id="pId">
 <input type="hidden" id="pModelId">
 <label>نام مدل کالا</label>
-<input id="pName" list="productNameOptions" placeholder="انتخاب یا تایپ نام کالا">
+<input id="pName" list="productNameOptions" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن">
 <div id="pantsFitWrap" style="margin:10px 0">
 <label for="pFit">مدل شلوار (برای شلوار لی و شلوار)</label>
 <select id="pFit">
@@ -460,15 +462,15 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 </datalist>
 <div class="grid">
 <div><label>دسته‌بندی</label><select id="pCategory"><option value="">انتخاب دسته‌بندی</option><option value="بچگانه">بچگانه</option><option value="زنانه">زنانه</option><option value="مردانه">مردانه</option><option value="سایر">سایر</option></select></div>
-<div><label>برند / تولیدی</label><input id="pBrand"></div>
+<div><label>برند / تولیدی</label><input id="pBrand" list="brandOptions" placeholder="انتخاب یا تایپ برند"></div>
 <div><label for="pColor">رنگ</label><input id="pColor" list="colorOptions" placeholder="انتخاب یا تایپ رنگ">
 <datalist id="colorOptions">
 <option value="مشکی"><option value="سفید"><option value="طوسی"><option value="ذغالی"><option value="کرم"><option value="نسکافه‌ای"><option value="قهوه‌ای"><option value="شیری"><option value="استخوانی"><option value="بژ"><option value="شتری"><option value="سرمه‌ای"><option value="آبی"><option value="آبی روشن"><option value="آبی تیره"><option value="جین"><option value="آسمانی"><option value="فیروزه‌ای"><option value="سبز"><option value="سبز زیتونی"><option value="سبز یشمی"><option value="سبز سدری"><option value="قرمز"><option value="زرشکی"><option value="صورتی"><option value="گلبهی"><option value="یاسی"><option value="بنفش"><option value="نارنجی"><option value="زرد"><option value="طلایی"><option value="نقره‌ای"><option value="مسی"><option value="لیمویی"><option value="آجری"><option value="کله‌غازی"><option value="چند رنگ"><option value="طرح‌دار"><option value="سایر">
 </datalist>
 <small class="muted">از فهرست انتخاب کن یا رنگ دلخواه را تایپ کن.</small></div>
-<div><label>طرح / نوع چاپ</label><input id="pPrint" placeholder="مثلاً چاپ خرس، نوشته انگلیسی، گل‌دار"></div>
-<div><label>جنس پارچه</label><input id="pFabric" placeholder="مثلاً پنبه، دورس، جین، نخ"></div>
-<div><label>ویژگی ظاهری / جزئیات</label><input id="pDetail" placeholder="مثلاً چاپ جلو، گلدوزی، نگین‌دار، جیب‌دار"></div>
+<div><label>طرح / نوع چاپ</label><input id="pPrint" list="printOptions" placeholder="انتخاب یا تایپ طرح چاپ"></div>
+<div><label>جنس پارچه</label><input id="pFabric" list="fabricOptions" placeholder="انتخاب یا تایپ جنس پارچه"></div>
+<div><label>ویژگی ظاهری / جزئیات</label><input id="pDetail" list="detailOptions" placeholder="انتخاب یا تایپ ویژگی"></div>
 <div><label>سایز</label><select id="pSize"><option value="">ابتدا دسته‌بندی و نوع کالا را انتخاب کنید</option></select></div>
 <div><label>قیمت خرید (تومان)</label><input id="pBuy" type="number" min="0"></div>
 <div><label>قیمت فروش (تومان)</label><input id="pPrice" type="number" min="0"></div>
@@ -1179,6 +1181,19 @@ function deleteProduct(id){
  if(!save())return;
  refresh();
 }
+function refreshVoiceSuggestions(){
+ if(typeof db==='undefined'||!db)return;
+ const unique=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fa'));
+ const put=(id,values)=>{const el=$(id);if(el)el.innerHTML=unique(values).map(v=>'<option value="'+escapeHTML(v)+'"></option>').join('');};
+ const products=(db.products||[]).filter(p=>p.active!==false);
+ const models=['بلوز','تیشرت','شلوار لی','شلوار','شلوار راحتی','شلوارک','شلوارک لی','شلوارک راحتی','کاپشن','سارافون','پیراهن','مانتو','هودی','سویشرت','بافت','پلیور','ژاکت','جلیقه','کت','پالتو','بارانی','تونیک','دامن','لگ','تاپ','زیرپوش','لباس راحتی','لباس خواب','ست لباس','لباس مجلسی','لباس نوزادی','بادی','سرهمی','جوراب','کلاه','شال','روسری','لباس ورزشی','مایو'];
+ put('productNameOptions',[...models,...products.map(p=>p.name)]);
+ put('brandOptions',products.map(p=>p.brand));
+ put('printOptions',products.map(p=>p.print));
+ put('fabricOptions',products.map(p=>p.fabric));
+ put('detailOptions',products.map(p=>p.detail));
+ put('voiceCommandOptions',[...models,...products.flatMap(p=>[p.name,p.brand,p.fit,p.print,p.fabric,p.detail,p.color,p.size,p.barcode]),...(db.customers||[]).map(c=>c.name),...(db.suppliers||[]).map(x=>x.name),'فروش امروز','فروش این ماه','گزارش فروش','گزارش سود','موجودی کالا','کالاهای کم‌موجود','ثبت کالا','فروش','خرید','ثبت هزینه','بدهی مشتریان','بدهی تأمین‌کنندگان','مرجوعی','تسویه']);
+}
 function renderProducts(){
  let q=($('pSearch').value||'').trim().toLowerCase();
  let arr=db.products.filter(p=>p.active!==false&&
@@ -1202,6 +1217,7 @@ function renderProducts(){
    </div>`).join('')}
   </div>`;
  }).join('')||'کالایی پیدا نشد';
+ refreshVoiceSuggestions();
  $('productOptions').innerHTML=db.products.filter(p=>p.active!==false).map(p=>
  `<option value="${escapeHTML(p.barcode)}">${escapeHTML(p.name)} ${escapeHTML(p.color)} ${escapeHTML(p.size)}</option>`).join('');
 }
