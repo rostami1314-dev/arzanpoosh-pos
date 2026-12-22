@@ -45,6 +45,35 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
+      - name: Apply Android privacy and media permissions
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(path)
+          root = tree.getroot()
+          ns = "{http://schemas.android.com/apk/res/android}"
+          permissions = {
+              "android.permission.CAMERA",
+              "android.permission.RECORD_AUDIO",
+              "android.permission.MODIFY_AUDIO_SETTINGS",
+          }
+          existing = {node.get(ns + "name") for node in root.findall("uses-permission")}
+          for permission in sorted(permissions - existing):
+              ET.SubElement(root, "uses-permission", {ns + "name": permission})
+          camera_feature = root.find("uses-feature[@android:name='android.hardware.camera']", {"android": "http://schemas.android.com/apk/res/android"})
+          if camera_feature is None:
+              ET.SubElement(root, "uses-feature", {ns + "name": "android.hardware.camera", ns + "required": "false"})
+          app = root.find("application")
+          if app is None:
+              raise SystemExit("Android application node missing")
+          app.set(ns + "allowBackup", "false")
+          app.set(ns + "usesCleartextTraffic", "false")
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          print("Camera/microphone permissions declared; Android cloud backup and cleartext traffic disabled.")
+          PY
+
       - name: Sync Android project
         run: npx cap sync android
 
