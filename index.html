@@ -1753,24 +1753,14 @@ async function completeSale(fromVoice=false){
 
  let items=cart.map((x,index)=>{
   let p=db.products.find(p=>p.id===x.id);
+  const cost=takeInventoryCost(p,x.qty);
   p.stock-=x.qty;
   addStockMovement(p,-x.qty,'فروش','خروج بابت فروش فاکتور '+invoiceNo,invoiceNo);
-
-  let lineDiscount=index===cart.length-1
-   ?discount-allocatedDiscount
-   :Math.floor(sub?discount*(x.price*x.qty/sub):0);
+  let lineDiscount=index===cart.length-1?discount-allocatedDiscount:Math.floor(sub?discount*(x.price*x.qty/sub):0);
   allocatedDiscount+=lineDiscount;
-  let lineProfit=(x.price*x.qty-lineDiscount)-(x.buy*x.qty);
+  const lineProfit=(x.price*x.qty-lineDiscount)-cost.costTotal;
   profit+=lineProfit;
-
-  return {
-   ...x,
-   category:x.category||p.category||"",brand:x.brand||p.brand||"",
-   buy:x.buy,
-   price:x.price,
-   discount:lineDiscount,
-   originalCost:x.buy
-  };
+  return {...x,category:x.category||p.category||'',brand:x.brand||p.brand||'',buy:cost.unitCost,unitCost:cost.unitCost,costTotal:cost.costTotal,costAllocations:cost.allocations,price:x.price,discount:lineDiscount,originalCost:cost.unitCost};
  });
 
  let s={
@@ -1816,7 +1806,7 @@ function invoiceMarkup(s){
   const gross=Number(i.price||0)*Number(i.qty||0);
   const discount=Number(i.discount||0);
   const net=gross-discount;
-  const cost=Number(i.buy??i.originalCost??0)*Number(i.qty||0);
+  const cost=Number(i.costTotal??((i.buy??i.originalCost??0)*Number(i.qty||0)));
   const profit=net-cost;
   return `<tr><td>${index+1}</td><td>${escapeHTML(i.name||'-')}</td><td>${escapeHTML(category)}</td><td>${escapeHTML(brand)}</td><td>${escapeHTML(i.color||'-')}</td><td>${escapeHTML(i.size||'-')}</td><td>${escapeHTML(i.barcode||'-')}</td><td>${money(i.qty)}</td><td>${money(i.buy??i.originalCost??0)}</td><td>${money(i.price)}</td><td>${money(discount)}</td><td>${money(net)}</td><td class="invoice-profit">${money(profit)}</td></tr>`;
  }).join('');
