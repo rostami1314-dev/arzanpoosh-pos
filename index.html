@@ -766,6 +766,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
  <h3>سلامت نسخه‌های پشتیبان</h3>
  <div id="backupIntegrityStatus" class="notice" aria-live="polite">وضعیت نسخه‌های پشتیبان هنوز بررسی نشده است.</div>
  <button class="action gray" type="button" onclick="verifyStoredBackups()">بررسی سلامت پشتیبان‌های داخلی</button>
+ <button class="action" type="button" onclick="testBackupSystem()">آزمایش کامل پشتیبان داخلی</button>
 </div>
 <button class="action green" onclick="exportData()">دانلود فایل پشتیبان کامل (JSON)</button>
 <button class="action gray" onclick="createLocalBackup(true)">تهیه نسخه پشتیبان همین الان</button>
@@ -2689,6 +2690,39 @@ async function verifyStoredBackups(){
  }catch(e){
   if(status)status.textContent='بررسی پشتیبان‌ها انجام نشد: '+(e.message||'خطای ناشناخته');
   return {error:true};
+ }
+}
+async function testBackupSystem(){
+ const status=$('backupIntegrityStatus');
+ if(status)status.textContent='در حال آزمایش ذخیره، خواندن مجدد و تطبیق پشتیبان...';
+ try{
+  if(!save())throw Error('ذخیره اطلاعات اصلی آماده نیست');
+  await flushPrimarySaves();
+  const expected=JSON.stringify(db);
+  await createLocalBackup(true);
+  const rows=await backupRecords();
+  const row=rows.find(x=>x.day===today());
+  if(!row||typeof row.data!=='string')throw Error('نسخه پشتیبان امروز پس از ذخیره پیدا نشد');
+  if(row.data!==expected)throw Error('محتوای پشتیبان با اطلاعات اصلی یکسان نیست');
+  const parsed=JSON.parse(row.data);
+  if(!backupDataShapeValid(parsed))throw Error('ساختار نسخه پشتیبان معتبر نیست');
+  if(row.checksum){
+   const digest=await backupSha256(row.data);
+   if(!digest||digest!==row.checksum)throw Error('تأیید SHA-256 نسخه پشتیبان ناموفق بود');
+  }
+  const result=await verifyStoredBackups();
+  if(result.error||result.invalid)throw Error('حداقل یک نسخه پشتیبان داخلی دارای خطاست');
+  if(status){
+   status.style.borderColor='#16834a';status.style.background='#edf9f1';
+   status.textContent='آزمایش موفق: نسخه پشتیبان ذخیره شد، دوباره خوانده شد، با اطلاعات اصلی تطبیق داشت و ساختار/اثر انگشت آن بررسی شد. کالاها: '+parsed.products.length+' | فاکتورها: '+parsed.sales.length+'.';
+  }
+  return {ok:true,products:parsed.products.length,sales:parsed.sales.length};
+ }catch(e){
+  if(status){
+   status.style.borderColor='#c94b38';status.style.background='#fff0ed';
+   status.textContent='آزمایش پشتیبان ناموفق بود: '+(e.message||'خطای نامشخص')+'؛ فایل JSON جداگانه تهیه کنید.';
+  }
+  return {ok:false,error:e.message||'خطای نامشخص'};
  }
 }
 async function backupRecords(){
