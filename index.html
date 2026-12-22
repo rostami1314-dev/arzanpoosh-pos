@@ -3284,7 +3284,7 @@ function stopFieldBarcodeScan(){
 }
 function fieldBarcodeSuccessFeedback(){
  try{
-  if(navigator.vibrate)navigator.vibrate([70,35,70]);
+
   const AudioCtx=window.AudioContext||window.webkitAudioContext;
   if(AudioCtx){
    const ctx=new AudioCtx(),osc=ctx.createOscillator(),gain=ctx.createGain();
