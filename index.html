@@ -3082,15 +3082,28 @@ function runVoiceCommand(rawOverride){
   const low=db.products.filter(p=>p.active!==false&&(Number(p.stock)||0)<=(Number(p.min)||0));
   voiceSay(low.length?('تعداد '+money(low.length)+' کالا به حد هشدار رسیده است: '+low.slice(0,5).map(p=>p.name+' '+(p.color||'')+' '+(p.size||'')).join('، ')):'کالای کم‌موجودی وجود ندارد.');return;
  }
- if(q.includes('موجودی')||q.includes('هەیە')||q.includes('چەند دانە')){
-  const terms=q.replace(/موجودی|انبار|چند تا|چند عدد|چند دانە|چەند دانە|کالای|کالا|داریم|دارە|هەیە|رو بگو|را بگو|بگو|چقدره|چقدر است|سایز|اندازه/g,' ').trim();
+ if(/موجودی|انبار|هەیە|چەند دانە|پیدا کن|پیداش کن|جستجو|جست‌وجو|بگرد/.test(q)){
+  const stopWords=['موجودی','انبار','کالا','کالای','جنس','محصول','چند','تا','عدد','دانە','دان','داریم','دارە','هەیە','رو','را','بگو','اعلام','کن','نشون','نشان','بده','بدهید','پیدا','پیداش','جستجو','جست‌وجو','بگرد','چقدره','چقدر','است','سایز','اندازه','رنگ','لطفا','لطفاً'];
+  const terms=q
+   .replace(/^(?:لطفا |لطفاً )?(?:موجودی|انبار|جستجو|جست‌وجو|پیدا کن|پیداش کن|بگرد)(?: کالا| کالای| جنس| محصول)?/,' ')
+   .split(/\s+/).filter(w=>w&&!stopWords.includes(w)).join(' ').trim();
   if(!terms){
-   const count=db.products.filter(p=>p.active!==false).reduce((a,p)=>a+(Number(p.stock)||0),0);
-   voiceSay('مجموع موجودی همه تنوع‌های فعال '+money(count)+' عدد است.');return;
+   const active=db.products.filter(p=>p.active!==false);
+   const count=active.reduce((a,p)=>a+(Number(p.stock)||0),0);
+   voiceSay('مجموع موجودی '+money(count)+' عدد در '+money(active.length)+' تنوع فعال است. برای موجودی یک کالا، نام و در صورت نیاز رنگ و سایز را هم بگویید.');
+   return;
   }
-  const matches=db.products.filter(p=>p.active!==false&&normalizeVoiceText([p.name,p.color,p.size,p.barcode,p.category].join(' ')).includes(terms));
-  if(!matches.length){voiceSay('کالایی با این مشخصات پیدا نکردم. نام یا بارکد را دقیق‌تر بگویید.');return;}
-  voiceSay(matches.slice(0,5).map(p=>(p.name+' '+(p.color||'')+' '+(p.size||'')+' موجودی '+money(p.stock)+' عدد')).join('؛ '));return;
+  const matches=voiceFindProduct(terms);
+  if(!matches.length){
+   voiceSay('کالایی با مشخصات '+terms+' پیدا نکردم. نام کالا، رنگ یا سایز را دقیق‌تر بگویید.');
+   return;
+  }
+  const total=matches.reduce((sum,p)=>sum+(Number(p.stock)||0),0);
+  const details=matches.slice(0,8).map(p=>p.name+'، '+(p.color||'بدون رنگ')+'، سایز '+(p.size||'ثبت‌نشده')+'، موجودی '+money(p.stock)+' عدد');
+  voiceOpenTab('products');
+  if($('pSearch')){$('pSearch').value=terms;renderProducts();}
+  voiceSay((matches.length===1?'کالا پیدا شد. ':'تعداد '+money(matches.length)+' تنوع پیدا شد. ')+details.join('؛ ')+(matches.length>8?'؛ و '+money(matches.length-8)+' تنوع دیگر.':'')+(matches.length>1?' مجموع موجودی نتایج '+money(total)+' عدد است.':''));
+  return;
  }
  if(q.includes('ساعت')||q.includes('کاتژمێر')){
   voiceSay('ساعت دستگاه '+timeText()+' است.');return;
@@ -3098,7 +3111,7 @@ function runVoiceCommand(rawOverride){
  if(q.includes('تاریخ')||q.includes('ڕۆژ')){
   voiceSay('امروز '+dateText()+' است.');return;
  }
- voiceSay('این فرمان را هنوز نمی‌شناسم. می‌توانی بگویی برو به فروش، کالاها، مشتریان، گزارش‌ها یا صندوق؛ فروش امروز، سود امروز، موجودی یک کالا، ثبت کالا، فروش کالا یا بکاپ بگیر.');
+ voiceSay('این فرمان را هنوز نمی‌شناسم. می‌توانی بگویی برو به فروش، کالاها، مشتریان، گزارش‌ها یا صندوق؛ فروش امروز، سود امروز، موجودی بلوز مشکی سایز چهل، پیدا کن تیشرت سفید، ثبت کالا، فروش کالا یا بکاپ بگیر.');
 }
 
 
