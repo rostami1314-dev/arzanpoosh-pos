@@ -746,7 +746,7 @@ function save(){
  }
 }
 function normalizeDB(){
- const arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryMovements','audit','stocktakes','cashClosings'];
+ const arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryMovements','audit','stocktakes','cashClosings','voids'];
  arrays.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
  db.cash=db.cash&&typeof db.cash==='object'?db.cash:{opening:0,day:''};
  db.settings=db.settings&&typeof db.settings==='object'?db.settings:{pin:''};
@@ -1293,21 +1293,40 @@ function voidSale(id){
  const sale=db.sales.find(x=>x.id===id);
  if(!sale||sale.voided)return;
  if(db.returns.some(r=>r.saleId===id))return alert('این فاکتور سابقه مرجوعی دارد؛ برای جلوگیری از مغایرت، ابتدا وضعیت مرجوعی آن باید بررسی شود.');
- if(!confirm('فاکتور '+sale.invoiceNo+' باطل شود؟ موجودی کالاها برمی‌گردد و بدهی ثبت‌شده مشتری اصلاح می‌شود. این عملیات در سوابق باقی می‌ماند.'))return;
+ const remaining=Number.isFinite(sale.debtRemaining)?Math.max(0,Number(sale.debtRemaining)):Math.max(0,(Number(sale.debt)||0));
+ const paidTotal=Math.max(0,(Number(sale.total)||0)-remaining);
+ let refundCash=Math.max(0,Number(sale.cash)||0),refundCard=Math.max(0,Number(sale.card)||0);
+ (db.settlements||[]).forEach(settlement=>{
+  (settlement.allocations||[]).filter(a=>a.saleId===id).forEach(a=>{
+   if(settlement.method==='نقدی')refundCash+=Number(a.amount)||0;
+   else if(settlement.method==='کارت‌خوان')refundCard+=Number(a.amount)||0;
+  });
+ });
+ let known=refundCash+refundCard;
+ if(known>paidTotal){refundCash=Math.min(refundCash,paidTotal);refundCard=Math.max(0,paidTotal-refundCash);known=paidTotal;}
+ const unclassified=Math.max(0,paidTotal-known);
+ if(unclassified>0){
+  const method=prompt('روش بازپرداخت مبلغ پرداخت‌شده‌ای که روش آن در سوابق مشخص نیست:\n1 = نقدی\n2 = کارت‌خوان','1');
+  if(method!=='1'&&method!=='2')return alert('ابطال لغو شد؛ روش بازپرداخت مشخص نشد.');
+  if(method==='1')refundCash+=unclassified;else refundCard+=unclassified;
+ }
+ const refundText='مبلغ بازپرداخت: '+money(paidTotal)+' تومان (نقدی '+money(refundCash)+'، کارت‌خوان '+money(refundCard)+')';
+ if(!confirm('فاکتور '+sale.invoiceNo+' باطل شود؟\nموجودی کالاها به انبار برمی‌گردد.\nمانده بدهی '+money(remaining)+' تومان اصلاح می‌شود.\n'+refundText+' در گردش صندوق به‌عنوان خروج وجه ثبت می‌شود.\nسابقه فاکتور حفظ خواهد شد.'))return;
  for(const item of (sale.items||[])){
   const p=db.products.find(x=>x.id===item.id);
   if(p){p.stock=(Number(p.stock)||0)+(Number(item.qty)||0);addStockMovement(p,Number(item.qty)||0,'ابطال فروش','بازگشت موجودی بابت ابطال فاکتور '+sale.invoiceNo,sale.invoiceNo);}
  }
- const remaining=Number.isFinite(sale.debtRemaining)?Math.max(0,sale.debtRemaining):Math.max(0,(Number(sale.debt)||0));
  if(remaining>0&&sale.customer){
   const c=db.customers.find(x=>x.name===sale.customer);
   if(c)c.debt=Math.max(0,(Number(c.debt)||0)-remaining);
  }
- sale.voided=true;sale.voidedAt=stamp();sale.voidReason='ابطال توسط کاربر';
- log('ابطال فاکتور','فاکتور '+sale.invoiceNo+'؛ مبلغ '+sale.total);
+ const voidRecord={id:uid(),saleId:id,invoiceNo:sale.invoiceNo,refundCash,refundCard,refundTotal:paidTotal,remainingDebtReversed:remaining,...stamp()};
+ db.voids=db.voids||[];db.voids.push(voidRecord);
+ sale.voided=true;sale.voidedAt=voidRecord.dateText+' '+voidRecord.timeText;sale.voidReason='ابطال توسط کاربر';
+ log('ابطال فاکتور','فاکتور '+sale.invoiceNo+'؛ '+refundText);
  if(!save())return;
  refresh();
- alert('فاکتور باطل شد؛ موجودی و مانده بدهی اصلاح شدند.');
+ alert('فاکتور باطل شد؛ موجودی، بدهی و گردش بازپرداخت صندوق اصلاح شدند.');
 }
 /* مرجوعی کالا */
 
@@ -1883,8 +1902,9 @@ function cashDayTotals(day=today()){
  const expenses=db.expenses.filter(e=>e.day===day);
  const cashIn=sales.reduce((a,s)=>a+(Number(s.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+(Number(x.amount)||0),0);
  const cardIn=sales.reduce((a,s)=>a+(Number(s.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+(Number(x.amount)||0),0);
- const cashOut=expenses.filter(e=>e.method==='نقدی').reduce((a,e)=>a+(Number(e.amount)||0),0)+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cashRefund)||0),0);
- const cardOut=expenses.filter(e=>e.method==='کارت‌خوان').reduce((a,e)=>a+(Number(e.amount)||0),0)+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cardRefund)||0),0);
+ const voids=(db.voids||[]).filter(v=>v.day===day);
+ const cashOut=expenses.filter(e=>e.method==='نقدی').reduce((a,e)=>a+(Number(e.amount)||0),0)+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cashRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundCash)||0),0);
+ const cardOut=expenses.filter(e=>e.method==='کارت‌خوان').reduce((a,e)=>a+(Number(e.amount)||0),0)+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cardRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundCard)||0),0);
  const opening=db.cash.day===day?(Number(db.cash.opening)||0):0;
  return {opening,cashIn,cardIn,cashOut,cardOut,expectedCash:opening+cashIn-cashOut,expectedCard:cardIn-cardOut};
 }
@@ -1916,9 +1936,10 @@ function renderHome(){
  const refund=todayReturns.reduce((a,r)=>a+(Number(r.refund)||0),0);
  const profit=ss.reduce((a,x)=>a+(Number(x.profit)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.profitImpact)||0),0);
  const sales=ss.reduce((a,x)=>a+(Number(x.total)||0),0)-refund;
- const paid=ss.reduce((a,x)=>a+(Number(x.paid)||0),0)+db.settlements.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0);
- const cash=ss.reduce((a,x)=>a+(Number(x.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0),0);
- const card=ss.reduce((a,x)=>a+(Number(x.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cardRefund)||0),0);
+ const todayVoids=(db.voids||[]).filter(v=>v.day===day);
+ const paid=ss.reduce((a,x)=>a+(Number(x.paid)||0),0)+db.settlements.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundTotal)||0),0);
+ const cash=ss.reduce((a,x)=>a+(Number(x.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCash)||0),0);
+ const card=ss.reduce((a,x)=>a+(Number(x.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCard)||0),0);
  const stockItems=db.products.filter(p=>p.active!==false);
  const low=stockItems.filter(p=>(Number(p.stock)||0)<=(Number(p.min)||0));
  $('dSales').textContent=money(Math.max(0,sales));
