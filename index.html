@@ -1638,7 +1638,7 @@ function subtotal(){
 function finalTotal(){
  return Math.max(0,subtotal()-num($('saleDiscount').value));
 }
-function updateCartPrice(input){const line=input.closest('.sale-cart-line');const x=cart.find(v=>v.id===line?.dataset.productId);const price=Number(input.value);if(!x)return;if(!Number.isSafeInteger(price)||price<0){alert('قیمت فروش باید عدد صحیح و غیرمنفی باشد.');renderCart();return;}x.price=price;renderCart();}
+function updateCartPrice(input){const line=input.closest('.sale-cart-line');const x=cart.find(v=>v.id===line?.dataset.productId);const price=Number(input.value);if(!x)return;if(!Number.isSafeInteger(price)||price<0){alert('قیمت فروش باید عدد صحیح و غیرمنفی باشد.');input.value=String(x.price);return;}x.price=price;const sub=subtotal(),total=finalTotal();$('cartSub').textContent=money(sub);$('cartTotal').textContent=money(total);const amount=line?.querySelector('.sale-line-total b');if(amount)amount.textContent=money(x.price*x.qty)+' تومان';}
 function saveCartPriceAsDefault(button){const line=button.closest('.sale-cart-line');const x=cart.find(v=>v.id===line?.dataset.productId);const p=db.products.find(v=>v.id===x?.id);if(!x||!p)return;if(!Number.isSafeInteger(Number(x.price))||Number(x.price)<0)return alert('قیمت معتبر نیست.');p.price=Number(x.price);p.updatedAt=Date.now();log('تغییر قیمت فروش',p.name+'؛ '+p.price);if(!save())return;alert('قیمت اصلی کالا برای فروش‌های بعدی ذخیره شد.');renderCart();}
 function renderCart(){
  $('cartList').innerHTML=cart.map(x=>`
