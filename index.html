@@ -2700,7 +2700,7 @@ async function initializeDailyBackup(){
 
 /* پشتیبان‌گیری و بازیابی */
 
-function exportData(){
+async function exportData(){
  if(!save())return;
 
  const backupCopy=JSON.parse(JSON.stringify(db));
