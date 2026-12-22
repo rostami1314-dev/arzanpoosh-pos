@@ -227,7 +227,8 @@ hr{border-top-color:var(--line)}
 <button onclick="tab('suppliers',this)">تأمین‌کنندگان</button>
 <button onclick="tab('cash',this)">صندوق و هزینه</button>
 <button onclick="tab('reports',this)">گزارش‌ها</button>
-<button onclick="tab('backup',this)">پشتیبان و تنظیمات</button>
+<button onclick="tab('labels',this)">طراحی لیبل</button>
+<button onclick="tab('backup',this)">تنظیمات و پشتیبانی</button>
 </nav>
 
 <section id="voiceAssistant" class="voice-panel no-print" aria-label="دستیار صوتی ارزان‌پوش">
@@ -594,6 +595,10 @@ hr{border-top-color:var(--line)}
 <h3>گزارش فعالیت‌ها</h3>
 <div id="auditList"></div>
 </div>
+
+</section
+
+<section id="labels">
 <div class="card">
 <h3>طراح حرفه‌ای لیبل</h3>
 <div class="grid">
@@ -627,7 +632,7 @@ hr{border-top-color:var(--line)}
 <div class="notice">برای هر کالا تعداد دلخواه چاپ را وارد کن؛ مثلاً ۱۲ یعنی از همان بارکد ۱۲ لیبل چاپ می‌شود.</div>
 <button class="action green" onclick="printLabels()">چاپ لیبل‌های انتخاب‌شده</button>
 </div>
-</section>
+</section>>
 
 </main>
 <script>
@@ -1277,11 +1282,32 @@ function printInvoice(id){
  w.document.close();
 }
 function renderSalesMini(){
- $('salesMini').innerHTML=db.sales.slice(-10).reverse().map(s=>`
- <div class="item">فاکتور ${s.invoiceNo} | ${s.dateText} ${s.timeText||''} | ${money(s.total)}
+ $('salesMini').innerHTML=db.sales.slice().reverse().slice(0,30).map(s=>`
+ <div class="item">فاکتور ${s.invoiceNo} | ${s.dateText} ${s.timeText||''} | ${money(s.total)} ${s.voided?'| باطل‌شده':''}
  <button class="action" onclick="showInvoice('${s.id}')">جزئیات</button>
  <button class="action gray" onclick="printInvoice('${s.id}')">چاپ</button>
+ ${s.voided?'':'<button class="action red" onclick="voidSale(\''+s.id+'\')">ابطال فاکتور</button>'}
  </div>`).join('')||'فروشی ثبت نشده';
+}
+function voidSale(id){
+ const sale=db.sales.find(x=>x.id===id);
+ if(!sale||sale.voided)return;
+ if(db.returns.some(r=>r.saleId===id))return alert('این فاکتور سابقه مرجوعی دارد؛ برای جلوگیری از مغایرت، ابتدا وضعیت مرجوعی آن باید بررسی شود.');
+ if(!confirm('فاکتور '+sale.invoiceNo+' باطل شود؟ موجودی کالاها برمی‌گردد و بدهی ثبت‌شده مشتری اصلاح می‌شود. این عملیات در سوابق باقی می‌ماند.'))return;
+ for(const item of (sale.items||[])){
+  const p=db.products.find(x=>x.id===item.id);
+  if(p){p.stock=(Number(p.stock)||0)+(Number(item.qty)||0);addStockMovement(p,Number(item.qty)||0,'ابطال فروش','بازگشت موجودی بابت ابطال فاکتور '+sale.invoiceNo,sale.invoiceNo);}
+ }
+ const remaining=Number.isFinite(sale.debtRemaining)?Math.max(0,sale.debtRemaining):Math.max(0,(Number(sale.debt)||0));
+ if(remaining>0&&sale.customer){
+  const c=db.customers.find(x=>x.name===sale.customer);
+  if(c)c.debt=Math.max(0,(Number(c.debt)||0)-remaining);
+ }
+ sale.voided=true;sale.voidedAt=stamp();sale.voidReason='ابطال توسط کاربر';
+ log('ابطال فاکتور','فاکتور '+sale.invoiceNo+'؛ مبلغ '+sale.total);
+ if(!save())return;
+ refresh();
+ alert('فاکتور باطل شد؛ موجودی و مانده بدهی اصلاح شدند.');
 }
 /* مرجوعی کالا */
 
@@ -1290,7 +1316,7 @@ function scanReturnBarcode(){
  input.value='';
  const p=db.products.find(x=>String(x.barcode)===code);
  if(!p){$('scanReturnStatus').textContent='بارکد در کالاهای ثبت‌شده پیدا نشد.';return;}
- const eligible=db.sales.slice().reverse().filter(s=>(s.items||[]).some(i=>i.id===p.id&&i.qty-db.returns.filter(r=>r.saleId===s.id&&r.productId===p.id).reduce((a,r)=>a+(Number(r.qty)||0),0)>0));
+ const eligible=db.sales.slice().reverse().filter(s=>!s.voided&&(s.items||[]).some(i=>i.id===p.id&&i.qty-db.returns.filter(r=>r.saleId===s.id&&r.productId===p.id).reduce((a,r)=>a+(Number(r.qty)||0),0)>0));
  if(!eligible.length){$('scanReturnStatus').textContent='برای این بارکد فروشِ دارای تعداد مرجوع‌نشده پیدا نشد.';return;}
  if(eligible.length===1){commitScannedReturn(eligible[0].id,p.id);return;}
  $('scanReturnStatus').textContent='این کالا در چند فاکتور فروش رفته؛ فاکتور مربوط به همین مرجوعی را انتخاب کن:';
@@ -1884,7 +1910,7 @@ function renderCashClosing(){
 
 function renderHome(){
  const day=today();
- const ss=db.sales.filter(x=>x.day===day);
+ const ss=db.sales.filter(x=>x.day===day&&!x.voided);
  const todayReturns=db.returns.filter(x=>x.day===day);
  const ex=db.expenses.filter(e=>e.day===day&&e.type!=='supplier').reduce((a,e)=>a+(Number(e.amount)||0),0);
  const refund=todayReturns.reduce((a,r)=>a+(Number(r.refund)||0),0);
@@ -1908,7 +1934,7 @@ function renderHome(){
  $('dCard').textContent=money(card);
  $('dReturns').textContent=money(refund);
  const salesByDay=new Map(),returnsByDay=new Map();
- db.sales.forEach(x=>salesByDay.set(x.day,(salesByDay.get(x.day)||0)+(Number(x.total)||0)));
+ db.sales.filter(x=>!x.voided).forEach(x=>salesByDay.set(x.day,(salesByDay.get(x.day)||0)+(Number(x.total)||0)));
  db.returns.forEach(x=>returnsByDay.set(x.day,(returnsByDay.get(x.day)||0)+(Number(x.refund)||0)));
  const trend=[];
  for(let n=6;n>=0;n--){
@@ -1924,7 +1950,7 @@ function renderHome(){
  ss.forEach(x=>(x.items||[]).forEach(it=>{const key=[it.name,it.color,it.size].join('|');const old=top.get(key)||{name:it.name,color:it.color,size:it.size,qty:0};old.qty+=Number(it.qty)||0;top.set(key,old);}));
  const best=[...top.values()].sort((a,b)=>b.qty-a.qty).slice(0,5);
  $('dTopProducts').innerHTML=best.map((x,i)=>'<div class="dash-list-item"><span><i class="dash-rank">'+(i+1)+'</i>'+escapeHTML(x.name)+' '+escapeHTML(x.color||'')+' '+escapeHTML(x.size||'')+'</span><b>'+money(x.qty)+' عدد</b></div>').join('')||'<div class="dash-empty">هنوز فروشی برای امروز ثبت نشده است.</div>';
- $('recent').innerHTML=db.sales.slice(-5).reverse().map(x=>'<div class="dash-list-item"><span><b>فاکتور '+escapeHTML(x.invoiceNo)+'</b><small>'+escapeHTML(x.customer||'مشتری آزاد')+' · '+escapeHTML(x.timeText||x.dateText||'')+'</small></span><b>'+money(x.total)+' تومان</b></div>').join('')||'<div class="dash-empty">فروشی ثبت نشده است.</div>';
+ $('recent').innerHTML=db.sales.slice().reverse().slice(0,10).map(x=>'<div class="dash-list-item"><span><b>فاکتور '+escapeHTML(x.invoiceNo)+(x.voided?' · باطل‌شده':'')+'</b><small>'+escapeHTML(x.customer||'مشتری آزاد')+' · '+escapeHTML(x.timeText||x.dateText||'')+'</small></span><span><b>'+money(x.total)+' تومان</b><br><button class="action" onclick="showInvoice(\''+x.id+'\')">جزئیات</button></span></div>').join('')||'<div class="dash-empty">فروشی ثبت نشده است.</div>';
 }
 /* گزارش‌ها */
 
@@ -1934,7 +1960,7 @@ function renderReports(){
  let from=$('fromDate').value,to=$('toDate').value;
  let valid=d=>(!from||d>=from)&&(!to||d<=to);
 
- let arr=db.sales.filter(s=>valid(s.day));
+ let arr=db.sales.filter(s=>valid(s.day)&&!s.voided);
  let returns=db.returns.filter(r=>valid(r.day));
 
  let expenses=db.expenses.filter(e=>e.type!=='supplier'&&valid(e.day))
