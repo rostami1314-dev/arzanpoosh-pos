@@ -50,6 +50,7 @@ jobs:
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           from pathlib import Path
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
           path = Path("android/app/src/main/AndroidManifest.xml")
           tree = ET.parse(path)
           root = tree.getroot()
