@@ -187,6 +187,7 @@ hr{border-top-color:var(--line)}
 .dash-chart-card{padding:15px 12px}
 .dash-trend-tabs{display:flex;gap:7px;justify-content:flex-end;margin-bottom:12px;flex-wrap:wrap}.dash-trend-tabs .action{min-width:58px}
 .dash-stock-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.dash-stock-category{border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}.dash-stock-category span{font-size:12px;color:var(--muted,#64748b)}.dash-stock-category b{font-size:19px}.dash-stock-category small{font-size:10px;color:var(--muted,#64748b)}.dash-stock-subtitle{font-size:12px;font-weight:700;margin:10px 0 6px}
+.stock-type-breakdown{display:flex;flex-direction:column;gap:7px;margin:8px 0 12px}.stock-type-group{border:1px solid var(--border,#e5e7eb);border-radius:10px;overflow:hidden}.stock-type-group summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;font-size:12px;font-weight:700}.stock-type-group summary::-webkit-details-marker{display:none}.stock-type-group summary:after{content:'＋';font-size:15px;color:var(--muted,#64748b)}.stock-type-group[open] summary:after{content:'−'}.stock-type-meta{font-size:10px;font-weight:400;color:var(--muted,#64748b);white-space:nowrap}.stock-type-rows{padding:0 10px 8px}.stock-type-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--border,#e5e7eb);font-size:11px}.stock-type-row small{color:var(--muted,#64748b);font-size:10px}
 .dash-trend{height:190px;display:flex;align-items:flex-end;justify-content:space-around;gap:8px;padding:8px 2px 0}
 .dash-bar-col{height:100%;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
 .dash-bar-col>b{font-size:9px;color:#69758c;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -429,6 +430,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
    <div class="dash-stock-category"><span>مردانه</span><b id="dStockMen">۰</b><small id="dStockMenLow">کم‌موجود: ۰</small></div>
    <div class="dash-stock-category"><span>سایر</span><b id="dStockOther">۰</b><small id="dStockOtherLow">کم‌موجود: ۰</small></div>
   </div>
+  <div class="dash-stock-subtitle">موجودی بر اساس نوع لباس</div><div id="stockTypeBreakdown" class="stock-type-breakdown"></div>
   <div class="dash-stock-subtitle">کالاهای کم‌موجود</div><div id="lowStock" class="dash-list"></div>
  </div>
  <div class="card dash-info-card"><h3>وضعیت مالی</h3>
@@ -2461,6 +2463,41 @@ function renderHome(){
   $('dStock'+key).textContent=money(groupQty);
   $('dStock'+key+'Low').textContent='کم‌موجود: '+money(groupLow);
  });
+ const classifyStockType=name=>{
+  const n=String(name||'').replace(/[ي]/g,'ی').replace(/[ك]/g,'ک').toLowerCase();
+  if(/شلوار\s*لی|جین/.test(n))return 'شلوار لی';
+  if(/شلوارک/.test(n))return 'شلوارک';
+  if(/تیشرت|تی\s*شرت/.test(n))return 'تیشرت';
+  if(/بلوز/.test(n))return 'بلوز';
+  if(/کاپشن/.test(n))return 'کاپشن';
+  if(/سارافون/.test(n))return 'سارافون';
+  if(/شلوار/.test(n))return 'شلوار';
+  if(/پیراهن/.test(n))return 'پیراهن';
+  if(/هودی/.test(n))return 'هودی';
+  if(/سویشرت/.test(n))return 'سویشرت';
+  if(/مانتو/.test(n))return 'مانتو';
+  if(/دامن/.test(n))return 'دامن';
+  if(/جلیقه|ژیله/.test(n))return 'جلیقه';
+  if(/لباس\s*راحتی|ست\s*راحتی/.test(n))return 'لباس راحتی';
+  return 'سایر';
+ };
+ const typeOrder=['بلوز','تیشرت','شلوار لی','شلوار','شلوارک','کاپشن','سارافون','پیراهن','هودی','سویشرت','مانتو','دامن','جلیقه','لباس راحتی','سایر'];
+ $('stockTypeBreakdown').innerHTML=stockGroups.map(([category])=>{
+  const items=stockItems.filter(p=>(p.category||'سایر')===category);
+  const groups=new Map();
+  items.forEach(p=>{
+   const type=classifyStockType(p.name);
+   const current=groups.get(type)||{qty:0,variants:0,low:0};
+   current.qty+=Number(p.stock)||0;current.variants++;
+   if((Number(p.stock)||0)<=(Number(p.min)||0))current.low++;
+   groups.set(type,current);
+  });
+  const rows=typeOrder.filter(type=>groups.has(type)).map(type=>{
+   const g=groups.get(type);
+   return '<div class="stock-type-row"><span>'+type+' <small>'+money(g.variants)+' تنوع · کم‌موجود '+money(g.low)+'</small></span><b>'+money(g.qty)+' عدد</b></div>';
+  }).join('');
+  return '<details class="stock-type-group"><summary><span>'+category+'</span><span class="stock-type-meta">'+money(items.length)+' تنوع · '+money(items.reduce((a,p)=>a+(Number(p.stock)||0),0))+' عدد</span></summary><div class="stock-type-rows">'+(rows||'<div class="dash-empty">کالایی ثبت نشده است.</div>')+'</div></details>';
+ }).join('');
  $('dExpenses').textContent=money(ex);
  $('dNet').textContent=money(profit-ex);
  $('dCash').textContent=money(cash);
