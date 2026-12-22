@@ -2811,6 +2811,27 @@ function voiceRegisterProduct(raw,q){
  saveProduct(true);
  return true;
 }
+let pendingVoiceSale=null;
+function resolvePendingVoiceSale(command){
+ const q=normalizeVoiceText(command);
+ if(!pendingVoiceSale)return false;
+ if(['تأیید فروش','تایید فروش','تأیید','تایید','بله','آره','درسته','ثبت کن'].includes(q)){
+  const pending=pendingVoiceSale;pendingVoiceSale=null;
+  const p=db.products.find(x=>x.id===pending.productId);
+  if(!p||p.active===false||Number(p.stock)<pending.qty){
+   cart=[];renderCart();voiceSay('موجودی کالا تغییر کرده یا کالا غیرفعال است؛ فروش ثبت نشد.');return true;
+  }
+  const before=db.sales.length;completeSale(true);
+  if(db.sales.length>before){const invoice=db.sales[db.sales.length-1];voiceSay('فروش با موفقیت ثبت شد. فاکتور '+invoice.invoiceNo+'، مبلغ '+money(invoice.total)+' تومان.');}
+  else voiceSay('فاکتور ثبت نشد. پیام خطا را بررسی کنید.');
+  return true;
+ }
+ if(['لغو فروش','لغو','انصراف','نه','خیر','بیخیال','بی خیال'].includes(q)){
+  pendingVoiceSale=null;cart=[];$('saleCustomer').value='';$('saleDiscount').value=0;$('cashPart').value=0;$('cardPart').value=0;renderCart();voiceSay('فروش لغو شد؛ هیچ فاکتوری ثبت نشد.');return true;
+ }
+ voiceSay('یک پیش‌فاکتور در انتظار تأیید است. برای ثبت بگویید تأیید فروش یا برای لغو بگویید لغو فروش.');
+ return true;
+}
 function voiceSellIntent(q){
  if(/^(فروش امروز|فروش خالص امروز|فروش روزانه|فروش این ماه|فروش ماهانه)/.test(q))return false;
  return /^(فروش|بفروش|ثبت فروش|فاکتور فروش)/.test(q);
@@ -2873,17 +2894,8 @@ function voiceSellProduct(raw,q){
  $('payType').value=type;
  if(mixed){$('cashPart').value=cashPart;$('cardPart').value=cardPart;}
  renderCart();paymentFields();
- if(!confirm('آیا این فروش را ثبت کنم؟\n\n'+summary)){
-  cart=[];$('saleCustomer').value='';$('saleDiscount').value=0;$('cashPart').value=0;$('cardPart').value=0;renderCart();voiceSay('فروش لغو شد؛ هیچ فاکتوری ثبت نشد.');return true;
- }
- const before=db.sales.length;
- completeSale(true);
- if(db.sales.length>before){
-  const invoice=db.sales[db.sales.length-1];
-  voiceSay('فروش با موفقیت ثبت شد. شماره فاکتور '+invoice.invoiceNo+'، مبلغ '+money(invoice.total)+' تومان، روش پرداخت '+paymentName+'.');
- }else{
-  voiceSay('فاکتور ثبت نشد. پیام خطا را بررسی کنید و دوباره تلاش کنید.');
- }
+ pendingVoiceSale={productId:p.id,qty,total,paymentName,summary};
+ voiceSay('پیش‌فاکتور آماده است. '+summary+' . برای ثبت بگویید تأیید فروش؛ برای لغو بگویید لغو فروش.');
  return true;
 }
 function voiceFindProduct(terms){
@@ -2974,6 +2986,7 @@ function runVoiceCommand(rawOverride){
  const raw=String(rawOverride??'').trim();
  if(!raw){voiceSay('لطفاً فرمان را بگویید یا بنویسید.');return;}
  const q=normalizeVoiceText(raw);
+ if(pendingVoiceSale){resolvePendingVoiceSale(q);return;}
  if(q.includes('بکاپ')||q.includes('بک آپ')||q.includes('پشتیبان بگیر')||q.includes('نسخه پشتیبان')||q.includes('پشتیبان‌گیری کن')||q.includes('از اطلاعاتم نسخه بگیر')){
   const downloaded=exportData();
   createLocalBackup(true).then(()=>voiceSay(downloaded?'انجام شد. فایل پشتیبان JSON برای ذخیره در دستگاه آماده شد و نسخه داخلی هم ذخیره شد.':'نسخه داخلی پشتیبان ذخیره شد؛ دانلود فایل JSON آغاز نشد.')).catch(()=>voiceSay(downloaded?'دانلود فایل JSON آغاز شد، اما ذخیره نسخه داخلی ناموفق بود.':'پشتیبان‌گیری انجام نشد.'));
