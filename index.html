@@ -344,6 +344,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 .quick-suggestion{border:1px solid #c7d2fe;border-radius:20px;padding:8px 12px;background:#fff;color:#3730a3;font:12px Tahoma;max-width:100%;overflow-wrap:anywhere}
 .quick-suggestion:active{background:#e0e7ff}.quick-example-heading{flex-basis:100%;font-size:12px;font-weight:bold;color:#3730a3;margin-top:8px}.quick-example{background:#eef2ff}
 .sale-cart-card{border:1px solid var(--border,#e5e7eb);border-radius:16px}.sale-cart-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.sale-cart-heading h3{margin:0}.sale-cart-heading small,.sale-cart-info small,.sale-suggestion small{display:block;color:var(--muted,#64748b);font-size:11px;margin-top:4px}.sale-count{border-radius:999px;background:var(--surface-2,#eef2ff);padding:7px 11px;font-size:12px;font-weight:700}.sale-cart-line{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(100px,.8fr);align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--border,#e5e7eb)}.sale-cart-info{min-width:0}.sale-cart-info b{display:block}.sale-cart-info strong{display:block;margin-top:7px;font-size:12px}.sale-cart-controls{display:flex;align-items:center;gap:5px}.sale-qty-btn{width:32px;height:34px;border:0;border-radius:9px;background:var(--surface-2,#eef2ff);font-size:19px;font-weight:700}.sale-qty-input{width:48px;text-align:center;padding:7px 3px;border:1px solid var(--border,#d1d5db);border-radius:8px}.sale-line-total{text-align:left}.sale-line-total>b{display:block;font-size:12px}.sale-text-btn,.sale-remove-btn{border:0;background:transparent;padding:6px 3px;font-size:11px;color:var(--accent,#4f46e5);cursor:pointer}.sale-remove-btn{color:#dc2626}.sale-cart-actions{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px}.sale-empty{padding:22px;text-align:center;color:var(--muted,#64748b)}.sale-empty span,.sale-empty small{display:block}.sale-empty small{font-size:11px;margin-top:5px}.sale-suggestion{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-bottom:1px solid var(--border,#e5e7eb);cursor:pointer}.sale-suggestion-meta{text-align:left;white-space:nowrap}.sale-suggestion-meta small{display:block}@media(max-width:520px){.sale-cart-line{grid-template-columns:1fr auto;gap:8px}.sale-cart-info{grid-column:1/-1}.sale-line-total{text-align:right}.sale-cart-controls{justify-self:start}}
+.sale-suggestion-main{min-width:0;flex:1}.sale-suggestion-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.sale-add-btn{padding:7px 12px!important;font-size:12px!important;margin-top:5px}.sale-add-qty-row{display:flex;align-items:center;gap:10px;margin:9px 0}.sale-add-qty-row label{font-size:12px}.sale-add-qty-row input{width:76px;padding:8px;border:1px solid var(--border,#d1d5db);border-radius:8px}.sale-suggestion{cursor:default}
 </style>
 </head>
 <body>
@@ -584,7 +585,8 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <div class="card">
 <h3>ثبت فروش</h3>
 <label>نام یا بارکد کالا</label>
-<div class="row"><input id="sellSearch" placeholder="بارکد را وارد یا اسکن کنید" oninput="searchSell()" onkeydown="if(event.key==='Enter')quickAdd()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('sellSearch')">📷 دوربین</button></div>
+<div class="row"><input id="sellSearch" placeholder="نام، مدل، رنگ، سایز یا بارکد را جستجو کن" autocomplete="off" oninput="searchSell()" onkeydown="if(event.key==='Enter')quickAdd()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('sellSearch')">📷 دوربین</button></div>
+<div class="sale-add-qty-row"><label for="saleAddQty">تعداد برای افزودن</label><input id="saleAddQty" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
 <div id="sellSuggest" class="suggest"></div>
 <div class="row no-print">
 <button class="action gray" onclick="startCamera()">اسکن دوربین</button>
@@ -1563,35 +1565,45 @@ function adjustStock(){
 
 let saleReplaceTargetId=null;
 function searchSell(){
- let q=$('sellSearch').value.trim().toLowerCase();
- let a=db.products.filter(p=>p.active!==false&&q&&
- [p.name,p.barcode,p.color,p.size,p.category,p.brand].join(' ').toLowerCase().includes(q)).slice(0,15);
- $('sellSuggest').innerHTML=a.map(p=>`
- <div class="sale-suggestion" onclick='saleSelectProduct(${JSON.stringify(p.id)})'>
- <div><b>${escapeHTML(p.name)}</b><small>${escapeHTML([p.color,p.size,p.brand].filter(Boolean).join(' · '))}</small></div>
- <div class="sale-suggestion-meta"><b>${money(p.price)} تومان</b><small>موجودی: ${money(p.stock)}</small></div>
- </div>`).join('')|| (q?'<div class="muted">کالایی پیدا نشد.</div>':'');
+ const q=$('sellSearch').value.trim().toLowerCase();
+ if(!q){$('sellSuggest').innerHTML='';return;}
+ const norm=v=>String(v??'').toLocaleLowerCase();
+ const a=db.products.filter(p=>p.active!==false&&[p.name,p.barcode,p.color,p.size,p.category,p.brand].some(v=>norm(v).includes(q))).sort((x,y)=>{
+  const rank=p=>norm(p.barcode)===q?0:norm(p.name).startsWith(q)?1:2;return rank(x)-rank(y);
+ }).slice(0,20);
+ $('sellSuggest').innerHTML=a.map(p=>{
+  const id=encodeURIComponent(String(p.id));
+  const detail=[p.category,p.brand,p.color,p.size].filter(Boolean).join(' - ');
+  return '<div class="sale-suggestion"><div class="sale-suggestion-main"><b>'+escapeHTML(p.name)+'</b><small>'+escapeHTML(detail||'بدون مشخصات تکمیلی')+'</small><small>بارکد: '+escapeHTML(p.barcode||'-')+'</small></div><div class="sale-suggestion-meta"><b>'+money(p.price)+' تومان</b><small>موجودی: '+money(p.stock)+' عدد</small><button type="button" class="action green sale-add-btn" onclick="saleAddFromSearch('+String.fromCharCode(39)+id+String.fromCharCode(39)+')">افزودن</button></div></div>';
+ }).join('')||'<div class="muted">کالایی با این مشخصات پیدا نشد.</div>';
+}
+function saleAddFromSearch(encodedId){
+ const id=decodeURIComponent(encodedId);
+ if(saleReplaceTargetId){replaceCartItem(id);return;}
+ const qty=Math.max(1,Math.floor(Number($('saleAddQty')?.value)||1));
+ addCart(id,qty);
 }
 function quickAdd(){
- let q=$('sellSearch').value.trim().toLowerCase();
- let p=db.products.find(x=>x.active!==false&&String(x.barcode).toLowerCase()===q)||
- db.products.find(x=>x.active!==false&&x.name.toLowerCase()===q);
- if(p)addCart(p.id);
- else alert('کالا پیدا نشد');
+ const q=$('sellSearch').value.trim().toLowerCase();
+ const p=db.products.find(x=>x.active!==false&&String(x.barcode||'').toLowerCase()===q)||db.products.find(x=>x.active!==false&&String(x.name||'').toLowerCase()===q);
+ if(p){saleSelectProduct(p.id);return;}
+ const matches=db.products.filter(x=>x.active!==false&&[x.name,x.color,x.size,x.brand,x.category].some(v=>String(v||'').toLowerCase().includes(q)));
+ if(matches.length===1){saleSelectProduct(matches[0].id);return;}
+ if(matches.length>1){searchSell();return;}
+ alert('کالا پیدا نشد');
 }
-function saleSelectProduct(id){if(saleReplaceTargetId){replaceCartItem(id);return;}addCart(id);}
-function addCart(id){
- let p=db.products.find(x=>x.id===id);
+function saleSelectProduct(id){if(saleReplaceTargetId){replaceCartItem(id);return;}const qty=Math.max(1,Math.floor(Number($('saleAddQty')?.value)||1));addCart(id,qty);}
+function addCart(id,qty=1){
+ const p=db.products.find(x=>String(x.id)===String(id));
+ qty=Number(qty);
  if(!p||p.active===false)return;
- let line=cart.find(x=>x.id===id);
- if((line?.qty||0)>=p.stock)return alert('موجودی کافی نیست');
- if(line)line.qty++;
- else cart.push({
-  id:p.id,name:p.name,category:p.category||"",brand:p.brand||"",barcode:p.barcode,
-  color:p.color,size:p.size,price:p.price,buy:p.buy,qty:1
- });
- $('sellSearch').value='';
- $('sellSuggest').innerHTML='';
+ if(!Number.isInteger(qty)||qty<1)return alert('تعداد معتبر نیست.');
+ const line=cart.find(x=>String(x.id)===String(id)),current=line?.qty||0;
+ if(current+qty>Number(p.stock))return alert('موجودی کافی نیست؛ موجودی فعلی '+p.stock+' عدد است.');
+ if(line)line.qty+=qty;
+ else cart.push({id:p.id,name:p.name,category:p.category||'',brand:p.brand||'',barcode:p.barcode,color:p.color,size:p.size,price:Number(p.price)||0,buy:p.buy,qty});
+ $('sellSearch').value='';$('sellSuggest').innerHTML='';
+ if($('saleAddQty'))$('saleAddQty').value='1';
  renderCart();
 }
 function changeQty(id,d){
