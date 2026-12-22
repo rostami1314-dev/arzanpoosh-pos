@@ -2773,8 +2773,15 @@ function voiceSellIntent(q){
 }
 function voiceSellProduct(raw,q){
  const qty=voiceNumberAfter(q,['تعداد','عدد','دانه']);
- if(!qty||!Number.isInteger(qty)||qty<1){voiceSay('تعداد فروش مشخص نیست. مثلاً بگویید فروش ۲ عدد تی‌شرت مشکی سایز XL یا فروش تی‌شرت مشکی تعداد ۲.');return true;}
- let terms=q.replace(/^(فروش|بفروش|ثبت فروش|فاکتور فروش)\s*/,'').replace(/(?:تعداد|عدد|دانه)\s+[0-9]+|[0-9]+\s+(?:عدد|دانه)/g,' ').replace(/\s+(نقدی|با کارت|کارتخوان|کارت خوان|نسیه).*$/,'').trim();
+ if(!qty||!Number.isInteger(qty)||qty<1){voiceSay('تعداد فروش مشخص نیست. مثلاً بگویید فروش ۲ عدد تی‌شرت مشکی سایز XL.');return true;}
+ const customerMatch=q.match(/(?:مشتری|به نام)\\s+(.+?)(?=\\s+(?:تعداد|عدد|دانه|تخفیف|نقدی|کارتخوان|کارت خوان|نسیه)|$)/);
+ const customer=customerMatch?customerMatch[1].trim():'';
+ const discount=voiceNumberAfter(q,['تخفیف']);
+ let terms=q.replace(/^(فروش|بفروش|ثبت فروش|فاکتور فروش)\\s*/,'')
+  .replace(/(?:تعداد|عدد|دانه)\\s+[0-9]+|[0-9]+\\s+(?:عدد|دانه)/g,' ')
+  .replace(/\\s+(?:مشتری|به نام)\\s+.+?(?=\\s+(?:تخفیف|نقدی|کارتخوان|کارت خوان|نسیه)|$)/g,' ')
+  .replace(/\\s+تخفیف\\s+[0-9]+/g,' ')
+  .replace(/\\s*(نقدی|با کارت|کارتخوان|کارت خوان|نسیه|ترکیبی).*$/,'').trim();
  const words=terms.split(' ').filter(Boolean);
  const candidates=db.products.filter(p=>{
   if(p.active===false)return false;
@@ -2782,23 +2789,102 @@ function voiceSellProduct(raw,q){
   return words.length>0&&words.every(w=>hay.includes(w));
  });
  if(candidates.length!==1){
-  voiceSay(candidates.length?'مشخصات کالا با چند مورد جور است. نام، رنگ و سایز را دقیق‌تر بگویید.':'کالای موردنظر پیدا نشد. ابتدا کالا را ثبت کنید یا نام و رنگ و سایز را دقیق بگویید.');
+  voiceSay(candidates.length?'مشخصات کالا با چند مورد جور است. نام، رنگ و سایز را دقیق‌تر بگویید.':'کالای موردنظر پیدا نشد. نام، رنگ و سایز را دقیق بگویید.');
   return true;
  }
  const p=candidates[0];
  if(p.stock<qty){voiceSay('موجودی کافی نیست. موجودی فعلی '+money(p.stock)+' عدد است. فروش ثبت نشد.');return true;}
- cart=[];cart.push({id:p.id,name:p.name,category:p.category||'',brand:p.brand||'',barcode:p.barcode,color:p.color,size:p.size,price:p.price,buy:p.buy,qty});
- $('saleDiscount').value=0;$('saleCustomer').value='';
- const credit=/نسیه/.test(q),card=/کارتخوان|کارت خوان|با کارت/.test(q);
- $('payType').value=credit?'credit':card?'card':'cash';
- if(credit){voiceSay('برای فروش نسیه باید نام مشتری ثبت شود. فروش را به‌صورت خودکار انجام ندادم؛ لطفاً نام مشتری را در فرم وارد کن.');voiceOpenTab('sell');renderCart();return true;}
+ cart=[{id:p.id,name:p.name,category:p.category||'',brand:p.brand||'',barcode:p.barcode,color:p.color,size:p.size,price:p.price,buy:p.buy,qty}];
+ $('saleDiscount').value=discount||0;
+ $('saleCustomer').value=customer;
+ const credit=/نسیه/.test(q),mixed=/ترکیبی/.test(q),cash=/نقدی/.test(q),card=/کارتخوان|کارت خوان|با کارت/.test(q);
+ if(credit&&!customer){voiceSay('برای فروش نسیه نام مشتری را هم بگویید؛ مثلاً فروش تی‌شرت تعداد ۲ نسیه مشتری علی.');voiceOpenTab('sell');renderCart();return true;}
+ if(mixed){
+  const cashPart=voiceNumberAfter(q,['نقدی']);
+  const cardPart=voiceNumberAfter(q,['کارتخوان','کارت خوان']);
+  if(cashPart===null||cardPart===null){voiceSay('برای پرداخت ترکیبی مبلغ نقدی و کارت‌خوان را جداگانه بگویید.');return true;}
+  $('payType').value='mixed';$('cashPart').value=cashPart;$('cardPart').value=cardPart;
+ }else $('payType').value=credit?'credit':cash?'cash':'card';
  const beforeCount=db.sales.length;
- voiceOpenTab('sell');renderCart();completeSale(true);
+ voiceOpenTab('sell');renderCart();paymentFields();
+ completeSale(true);
  if(db.sales.length>beforeCount){
   const invoice=db.sales[db.sales.length-1];
-  voiceSay('انجام شد. فروش ثبت شد. شماره فاکتور '+invoice.invoiceNo+'، مبلغ '+money(invoice.total)+' تومان.');
+  voiceSay('فروش ثبت شد. فاکتور '+invoice.invoiceNo+'، مبلغ '+money(invoice.total)+' تومان، روش پرداخت '+(credit?'نسیه':mixed?'ترکیبی':cash?'نقدی':'کارت‌خوان')+'.');
  }
  return true;
+}
+function voiceFindProduct(terms){
+ const words=normalizeVoiceText(terms).split(' ').filter(Boolean);
+ if(!words.length)return [];
+ return db.products.filter(p=>p.active!==false&&words.every(w=>normalizeVoiceText([p.name,p.color,p.size,p.barcode].join(' ')).includes(w)));
+}
+function voiceHandleBusinessCommand(q){
+ let m,amount;
+ if((m=q.match(/^(?:تسویه|دریافت از مشتری)\\s+(.+?)\\s+(?:مبلغ\\s+)?([0-9]+)(?:\\s+(?:تومان))?(?:\\s+(نقدی|کارتخوان|کارت خوان))?$/))){
+  const name=m[1].trim(),value=Number(m[2]),method=/کارت/.test(m[3]||'')?'کارت‌خوان':'نقدی';
+  const c=db.customers.find(x=>normalizeVoiceText(x.name)===normalizeVoiceText(name));
+  if(!c){voiceSay('مشتری با این نام پیدا نشد. ابتدا یک فروش نسیه برای او ثبت کنید.');return true;}
+  if(!Number.isSafeInteger(value)||value<1||value>Number(c.debt||0)){voiceSay('مبلغ تسویه معتبر نیست یا از بدهی مشتری بیشتر است. بدهی فعلی '+money(c.debt)+' تومان است.');return true;}
+  $('settleCustomer').value=c.id;$('settleAmount').value=value;$('settleMethod').value=method;settleDebt();
+  voiceSay('تسویه '+money(value)+' تومان برای '+c.name+' ثبت شد. مانده بدهی '+money(c.debt)+' تومان است.');return true;
+ }
+ if((m=q.match(/^(?:بدهی|مانده بدهی)\\s+(.+)$/))){
+  const c=db.customers.find(x=>normalizeVoiceText(x.name)===normalizeVoiceText(m[1]));
+  voiceSay(c?'مانده بدهی '+c.name+' برابر '+money(c.debt)+' تومان است.':'مشتری پیدا نشد.');return true;
+ }
+ if((m=q.match(/^(?:ثبت هزینه|هزینه)\\s+(.+?)\\s+(?:مبلغ\\s+)?([0-9]+)(?:\\s+(نقدی|کارتخوان|کارت خوان))?$/))){
+  const title=m[1].trim(),value=Number(m[2]);
+  if(!title||!Number.isSafeInteger(value)||value<1){voiceSay('عنوان و مبلغ هزینه معتبر نیست.');return true;}
+  $('expenseTitle').value=title;$('expenseAmount').value=value;$('expenseMethod').value=/کارت/.test(m[3]||'')?'کارت‌خوان':'نقدی';
+  addExpense();voiceSay('هزینه '+title+' به مبلغ '+money(value)+' تومان ثبت شد.');return true;
+ }
+ if((m=q.match(/^خرید\\s+(.+?)\\s+تعداد\\s+([0-9]+)\\s+(?:قیمت خرید|خرید)\\s+([0-9]+)\\s+از\\s+(.+?)(?:\\s+پرداخت\\s+([0-9]+))?$/))){
+  const productTerms=m[1].trim(),qty=Number(m[2]),cost=Number(m[3]),supplier=m[4].trim(),paid=Number(m[5]||0);
+  const matches=voiceFindProduct(productTerms);
+  if(matches.length!==1){voiceSay(matches.length?'چند کالا با این مشخصات پیدا شد؛ رنگ و سایز را دقیق‌تر بگویید.':'کالا پیدا نشد. ابتدا کالا را ثبت کنید.');return true;}
+  if(!Number.isSafeInteger(qty)||qty<1||!Number.isSafeInteger(cost)||cost<1||!Number.isSafeInteger(paid)||paid<0||paid>qty*cost){voiceSay('تعداد، قیمت خرید یا مبلغ پرداخت معتبر نیست.');return true;}
+  $('buySupplier').value=supplier;$('buyProduct').value=matches[0].id;$('buyQty').value=qty;$('buyCost').value=cost;$('buyPaid').value=paid;
+  recordPurchase();voiceSay('خرید '+matches[0].name+' به تعداد '+qty+' از '+supplier+' ثبت شد.');return true;
+ }
+ if((m=q.match(/^(?:مرجوعی|برگشت کالا)\\s+فاکتور\\s+([0-9]+)\\s+کالا\\s+(.+?)\\s+تعداد\\s+([0-9]+)\\s+(سالم|معیوب)\\s+(نقدی|کارتخوان|کارت خوان)\\s+علت\\s+(.+)$/))){
+  const invoice=db.sales.find(x=>String(x.invoiceNo)===m[1]&&!x.voided);
+  if(!invoice){voiceSay('فاکتور موردنظر پیدا نشد یا باطل شده است.');return true;}
+  const candidates=invoice.items.filter(i=>normalizeVoiceText([i.name,i.color,i.size,i.barcode].join(' ')).includes(normalizeVoiceText(m[2])));
+  if(candidates.length!==1){voiceSay('کالای موردنظر در این فاکتور یکتا نیست؛ نام، رنگ و سایز را دقیق‌تر بگویید.');return true;}
+  const item=candidates[0],qty=Number(m[3]),returned=db.returns.filter(x=>x.saleId===invoice.id&&x.productId===item.id).reduce((a,x)=>a+x.qty,0);
+  if(!Number.isInteger(qty)||qty<1||qty>item.qty-returned){voiceSay('تعداد مرجوعی از تعداد باقی‌مانده بیشتر است.');return true;}
+  voiceOpenTab('returns');openReturnInvoice(invoice.id);
+  $('rq_'+item.id).value=qty;$('rs_'+item.id).value=m[4]==='سالم'?'good':'defective';
+  $('rr_'+item.id).value=m[7];$('rm_'+item.id).value=/کارت/.test(m[5])?'card':'cash';
+  if(!confirm('مرجوعی فاکتور '+invoice.invoiceNo+'، '+item.name+' به تعداد '+qty+' ثبت شود؟'))return true;
+  processReturn(invoice.id,item.id);voiceSay('مرجوعی فاکتور '+invoice.invoiceNo+' ثبت شد.');return true;
+ }
+ if((m=q.match(/^(?:ابطال|باطل کن)\\s+فاکتور\\s+([0-9]+)$/))){
+  const invoice=db.sales.find(x=>String(x.invoiceNo)===m[1]);
+  if(!invoice){voiceSay('فاکتور پیدا نشد.');return true;}
+  voiceOpenTab('home');
+  if(!invoice.voided&&confirm('فاکتور '+invoice.invoiceNo+' باطل شود؟')){voidSale(invoice.id);voiceSay('درخواست ابطال فاکتور انجام شد.');}
+  else voiceSay(invoice.voided?'این فاکتور قبلاً باطل شده است.':'ابطال لغو شد.');
+  return true;
+ }
+ if((m=q.match(/^(?:جزئیات|نمایش|فاکتور)\\s+(?:فاکتور\\s+)?([0-9]+)$/))){
+  const invoice=db.sales.find(x=>String(x.invoiceNo)===m[1]);
+  if(!invoice){voiceSay('فاکتور پیدا نشد.');return true;}
+  voiceOpenTab('home');showInvoice(invoice.id);voiceSay('فاکتور '+invoice.invoiceNo+' باز شد. مبلغ '+money(invoice.total)+' تومان.');return true;
+ }
+ if(q.includes('بستن صندوق')){
+  voiceSay('برای بستن صندوق باید مبلغ نقد واقعی و کارت‌خوان شمارش‌شده وارد شود. این کار را از بخش صندوق انجام دهید تا اختلاف‌ها اشتباه ثبت نشوند.');voiceOpenTab('cash');return true;
+ }
+ if(q.includes('مشتریان بدهکار')||q.includes('لیست بدهکاران')){
+  const debtors=db.customers.filter(c=>Number(c.debt)>0).sort((a,b)=>b.debt-a.debt);
+  voiceSay(debtors.length?'مشتریان بدهکار: '+debtors.slice(0,8).map(c=>c.name+'، '+money(c.debt)+' تومان').join('؛ '):'مشتری بدهکاری ثبت نشده است.');return true;
+ }
+ return false;
+}
+function speakVoiceHelp(){
+ const message='می‌توانید بگویید: فروش تی‌شرت مشکی سایز ایکس ال تعداد دو، فروش نسیه مشتری علی، تسویه علی مبلغ پانصد هزار، بدهی علی، ثبت هزینه اجاره مبلغ ده میلیون نقدی، خرید تی‌شرت مشکی تعداد ده قیمت خرید دویست هزار از عمده‌فروش، مرجوعی فاکتور شماره صد کالا تی‌شرت تعداد یک سالم نقدی علت تعویض، جزئیات فاکتور صد، ابطال فاکتور صد، فروش امروز، سود امروز، موجودی تی‌شرت مشکی، مشتریان بدهکار، ثبت کالا، یا پشتیبان بگیر. برای پایان ضبط بگویید پایان.';
+ voiceSay(message);
 }
 function runVoiceCommand(rawOverride){
  const raw=String(rawOverride??'').trim();
@@ -2811,6 +2897,7 @@ function runVoiceCommand(rawOverride){
  }
  if(voiceProductIntent(q,raw)){voiceRegisterProduct(raw,q);return;}
  if(voiceSellIntent(q)){voiceSellProduct(raw,q);return;}
+ if(voiceHandleBusinessCommand(q))return;
  const navCommands=[
   {id:'home',words:['داشبورد','صفحه اصلی','خانه','سەرەکی']},
   {id:'products',words:['کالا','کالاها','انبار','موجودی','موجودی کالا','کاڵا','کۆگا']},
@@ -2846,7 +2933,7 @@ function runVoiceCommand(rawOverride){
   }
  }
  if(q.includes('راهنما')||q.includes('چی بگم')||q.includes('چۆن')){speakVoiceHelp();return;}
- const salesToday=db.sales.filter(s=>s.day===today());
+ const salesToday=db.sales.filter(s=>s.day===today()&&!s.voided);
  const todayReturns=db.returns.filter(r=>r.day===today());
  if(q.includes('فروش امروز')||q.includes('فرۆشتنی ئەمڕۆ')||q.includes('امروز چقدر فروخت')){
   const total=salesToday.reduce((a,s)=>a+(Number(s.total)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.refund)||0),0);
