@@ -2357,6 +2357,8 @@ async function importData(){
  }
  if(x.purchaseReturns!==undefined&&!Array.isArray(x.purchaseReturns))
   return alert('ساختار مرجوعی خرید در فایل پشتیبان معتبر نیست.');
+ if(x.voids!==undefined&&!Array.isArray(x.voids))
+  return alert('ساختار سوابق ابطال فاکتور در فایل پشتیبان معتبر نیست؛ اطلاعات فعلی دست‌نخورده باقی ماند.');
 
  for(let i=0;i<x.products.length;i++){
   const p=x.products[i];
