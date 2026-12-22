@@ -773,6 +773,7 @@ let db={
 };
 
 let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false,lastSavedDB=null;
+let voiceContext={lastProductIds:[],lastSection:'home',lastCustomer:''};
 let returnCameraStream=null,returnDetector=null,returnCameraTimer=null,returnScanBusy=false;
 let purchaseReturnCameraStream=null,purchaseReturnDetector=null,purchaseReturnCameraTimer=null,purchaseReturnScanBusy=false;
 let purchaseReturnProcessing=false;
@@ -2746,6 +2747,20 @@ function normalizeVoiceText(value){
  const digits={'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
  return String(value||'').replace(/[۰-۹٠-٩]/g,ch=>digits[ch]||ch).replace(/[\u200c\u200f]/g,' ').replace(/[؟?!،,.؛:]/g,' ').replace(/\s+/g,' ').trim().toLowerCase();
 }
+function voiceNaturalCommand(value){
+ return normalizeVoiceText(value)
+  .replace(/^(?:سلام|درود)\s*/,'')
+  .replace(/^(?:لطفا|لطفاً|خواهشا|خواهش می کنم)\s*/,'')
+  .replace(/^(?:میشه|می شه|میتونی|می تونی|امکانش هست)\s*/,'')
+  .replace(/^(?:به من بگو|بهم بگو|میخوام بدونم|می خواهم بدانم|میخواستم بدونم)\s*/,'')
+  .replace(/\s+(?:لطفا|لطفاً|ممنون|مرسی)$/,'')
+  .replace(/امروز چقدر فروختیم|چقدر فروش داشتیم امروز|امروز چقدر فروش کردیم/g,'فروش امروز')
+  .replace(/امروز چقدر سود کردیم|سودمون امروز چقدر شد/g,'سود امروز')
+  .replace(/موجودی انبار چقدره|جمع موجودی چقدره|چقدر جنس تو انبار داریم/g,'موجودی')
+  .replace(/چه سایزهایی داره|چه سایزهایی داریم/g,'سایزهای همین مدل')
+  .replace(/چه رنگهایی داره|چه رنگ هایی داره|چه رنگهایی داریم/g,'رنگهای همین مدل')
+  .replace(/\s+/g,' ').trim();
+}
 function voiceSay(message){
  const box=$('voiceTranscript');if(box)box.textContent=message;
  if(!('speechSynthesis' in window))return;
@@ -3216,8 +3231,29 @@ function speakVoiceHelp(){
 function runVoiceCommand(rawOverride){
  const raw=String(rawOverride??'').trim();
  if(!raw){voiceSay('لطفاً فرمان را بگویید یا بنویسید.');return;}
- const q=normalizeVoiceText(raw);
+ const q=voiceNaturalCommand(raw);
  if(pendingVoiceSale){resolvePendingVoiceSale(q);return;}
+ if(/^(?:رنگهای همین مدل|رنگ های همین مدل|چه رنگ هایی دارد)$/.test(q)&&voiceContext.lastProductIds.length){
+  const found=db.products.filter(p=>voiceContext.lastProductIds.includes(p.id));
+  const models=[...new Set(found.map(p=>p.modelId||p.id))];
+  if(models.length!==1){voiceSay('چند مدل در نتیجه قبلی بود. لطفاً نام یک مدل را مشخص کنید.');return;}
+  const variants=db.products.filter(p=>(p.modelId||p.id)===models[0]&&p.active!==false);
+  const colors=[...new Set(variants.map(p=>p.color).filter(Boolean))];
+  voiceSay(colors.length?'رنگ‌های ثبت‌شده این مدل: '+colors.join('، '):'برای این مدل رنگی ثبت نشده است.');return;
+ }
+ if(/^(?:سایزهای همین مدل|چه سایزهایی دارد)$/.test(q)&&voiceContext.lastProductIds.length){
+  const found=db.products.filter(p=>voiceContext.lastProductIds.includes(p.id));
+  const models=[...new Set(found.map(p=>p.modelId||p.id))];
+  if(models.length!==1){voiceSay('چند مدل در نتیجه قبلی بود. لطفاً نام یک مدل را مشخص کنید.');return;}
+  const variants=db.products.filter(p=>(p.modelId||p.id)===models[0]&&p.active!==false);
+  const sizes=[...new Set(variants.map(p=>p.size).filter(Boolean))];
+  voiceSay(sizes.length?'سایزهای ثبت‌شده این مدل: '+sizes.join('، '):'برای این مدل سایزی ثبت نشده است.');return;
+ }
+ if(/^(?:قیمت همین مدل|قیمتش چنده|قیمت این کالا)$/.test(q)&&voiceContext.lastProductIds.length){
+  const found=db.products.filter(p=>voiceContext.lastProductIds.includes(p.id));
+  if(found.length===1){voiceSay('قیمت فروش '+found[0].name+' '+money(found[0].price)+' تومان است.');return;}
+  voiceSay('برای اعلام قیمت دقیق، رنگ و سایز را مشخص کنید.');return;
+ }
  if(/^(?:راهنمای )?(?:همه مدل ها|مدل های لباس|مدل لباس|انواع لباس|لیست مدل ها)$/.test(q)){voiceCatalogHelp('مدل');return;}
  if(/^(?:راهنمای )?(?:سایزها|همه سایزها|سایز|اندازه ها)$/.test(q)){voiceCatalogHelp('سایز');return;}
  if(/^(?:راهنمای )?(?:دسته ها|دسته بندی|دسته بندی ها)$/.test(q)){voiceCatalogHelp('دسته');return;}
@@ -3278,6 +3314,17 @@ function runVoiceCommand(rawOverride){
    return;
   }
  }
+ if(/^(?:تو چه کارهایی بلدی|چه کارهایی میتونی انجام بدی|چه کارهایی می توانی انجام بدهی|قابلیت هات چیه|راهنمای دستیار)$/.test(q)){
+  voiceSay('من در حالت آفلاین می‌توانم اطلاعات کالا و موجودی را جست‌وجو کنم، رنگ و سایز مدل‌ها را پیدا کنم، فروش و سود را گزارش بدهم، مشتریان بدهکار و کالاهای کم‌موجود را معرفی کنم، و برای ثبت فروش، خرید، هزینه، تسویه، مرجوعی و پشتیبان‌گیری راهنمایی یا فرمان‌های پشتیبانی‌شده را اجرا کنم. عملیات حساس با تأیید شما انجام می‌شود. گفت‌وگوی هوشمند ابری پس از راه‌اندازی اتصال امن فعال خواهد شد.');return;
+ }
+ if(/^(?:چه کالاهایی داریم|لیست کالاها|همه کالاها|کالاهای ثبت شده)$/.test(q)){
+  const active=db.products.filter(p=>p.active!==false);
+  voiceSay(active.length?'تعداد '+money(active.length)+' تنوع فعال ثبت شده است. نمونه‌ها: '+active.slice(0,12).map(p=>p.name+' '+(p.color||'')+' سایز '+(p.size||'')).join('؛ '):'هنوز کالایی ثبت نشده است.');return;
+ }
+ if(/^(?:دسته بندی ها|دسته های کالا|چه دسته هایی داریم)$/.test(q)){
+  const categories=[...new Set(db.products.filter(p=>p.active!==false).map(p=>p.category).filter(Boolean))];
+  voiceSay(categories.length?'دسته‌بندی‌های موجود در کالاهای ثبت‌شده: '+categories.join('، '):'هنوز دسته‌بندی کالایی ثبت نشده است.');return;
+ }
  if(q.includes('راهنما')||q.includes('چی بگم')||q.includes('چۆن')){speakVoiceHelp();return;}
  const monthKey=today().slice(0,7);
  if(q.includes('فروش این ماه')||q.includes('فروش ماهانه')){
@@ -3315,6 +3362,7 @@ function runVoiceCommand(rawOverride){
    return;
   }
   const matches=voiceFindProduct(terms);
+  voiceContext.lastProductIds=matches.map(p=>p.id);
   if(!matches.length){
    voiceSay('کالایی با مشخصات '+terms+' پیدا نکردم. نام کالا، رنگ یا سایز را دقیق‌تر بگویید.');
    return;
