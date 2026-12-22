@@ -2203,7 +2203,7 @@ async function cancelReturn(returnId){
   if(customer)customer.debt=(Number(customer.debt)||0)+reduction;
  }
  db.returns=db.returns.filter(x=>x.id!==returnId);
- if(p&&Number(p.stock)===0)queueBarcodeRecycle(p,s,'شروع مجدد مهلت پس از ابطال مرجوعی');
+ if(p&&Number(p.stock)===0)queueBarcodeRecycle(p,s,'شروع مجدد مهلت پس از ابطال مرجوعی',true);
  log('ابطال مرجوعی','فاکتور '+r.invoiceNo+'؛ '+(r.productName||'کالا')+'؛ تعداد '+qty+'؛ مبلغ '+amount);
  if(!save()){db=JSON.parse(snapshot);normalizeDB();return;}
  if(!await commitCriticalMutation(snapshot,'ابطال مرجوعی'))return;
@@ -2977,23 +2977,16 @@ function barcodeRecycleDays(){return Math.max(1,Math.min(365,Number(db.settings?
 function updateBarcodeRecycleQueue(){
  db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
  db.barcodeRecycleQueue.forEach(q=>{if(q.status==='waiting'&&Number(q.dueAt)<=Date.now())q.status='ready';});
- db.products.filter(p=>p.active!==false&&p.barcode&&Number(p.stock)===0).forEach(p=>{
-  const code=normalizeBarcode(p.barcode);
-  if(db.barcodeRecycleQueue.some(q=>q.productId===p.id&&q.barcode===code&&['waiting','ready'].includes(q.status)))return;
-  const sold=db.sales.filter(s=>!s.voided&&(s.items||[]).some(it=>it.id===p.id&&normalizeBarcode(it.barcode||code)===code))
-   .filter(s=>!db.returns.some(ret=>ret.saleId===s.id&&ret.productId===p.id))
-   .sort((x,y)=>(Date.parse(y.date)||0)-(Date.parse(x.date)||0))[0];
-  if(sold)queueBarcodeRecycle(p,sold,'ورود اولیه از سوابق فروش قبلی');
- });
+ // فقط فروش‌های جدید از لحظه صفرشدن موجودی وارد صف می‌شوند؛ از حدس‌زدن زمان صفرشدن موجودی قدیمی خودداری می‌کنیم.
 }
-function queueBarcodeRecycle(p,sale,reason=''){
+function queueBarcodeRecycle(p,sale,reason='',resetClock=false){
  if(!p||!p.barcode||Number(p.stock)!==0||!sale||sale.voided)return null;
  const code=normalizeBarcode(p.barcode);
  if(!code||db.returns.some(r=>r.saleId===sale.id&&r.productId===p.id))return null;
  db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
  const old=db.barcodeRecycleQueue.find(q=>q.productId===p.id&&q.barcode===code&&['waiting','ready'].includes(q.status));
  if(old)return old;
- const soldAt=Date.parse(sale.date)||Date.now(),dueAt=soldAt+barcodeRecycleDays()*86400000;
+ const soldAt=resetClock?Date.now():(Date.parse(sale.date)||Date.now()),dueAt=soldAt+barcodeRecycleDays()*86400000;
  const q={id:uid(),productId:p.id,barcode:code,productName:p.name,color:p.color||'',size:p.size||'',saleId:sale.id,invoiceNo:sale.invoiceNo||'',soldAt:new Date(soldAt).toISOString(),dueAt,status:dueAt<=Date.now()?'ready':'waiting',reason,...stamp()};
  db.barcodeRecycleQueue.push(q);return q;
 }
