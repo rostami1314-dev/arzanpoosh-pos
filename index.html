@@ -1797,7 +1797,9 @@ async function voidSale(id){
  db.voids=db.voids||[];db.voids.push(voidRecord);
  sale.voided=true;sale.voidedAt=voidRecord.dateText+' '+voidRecord.timeText;sale.voidReason='ابطال توسط کاربر';
  log('ابطال فاکتور','فاکتور '+sale.invoiceNo+'؛ '+refundText);
- if(!save())return;
+ if(!save()){
+  db=JSON.parse(voidSnapshot);normalizeDB();refresh();return;
+ }
  if(!await commitCriticalMutation(voidSnapshot,'ابطال فاکتور'))return;
  refresh();
  alert('فاکتور باطل شد؛ موجودی، بدهی و گردش بازپرداخت صندوق اصلاح شدند.');
