@@ -234,9 +234,10 @@ hr{border-top-color:var(--line)}
 <section id="voiceAssistant" class="voice-panel no-print" aria-label="دستیار صوتی ارزان‌پوش">
  <div class="voice-head"><strong>🎙 دستیار صوتی ارزان‌پوش</strong><span id="voiceState" class="voice-state">آماده شنیدن فرمان</span></div>
  <div class="voice-controls">
-  <button class="action purple" id="voiceStartBtn" type="button" onclick="startVoiceListening()">🎤 فرمان شنیدن</button>
+  <button class="action purple" id="voiceStartBtn" type="button" onclick="startVoiceListening()">🎤 شروع شنیدن</button>
+  <button class="action gray" id="voiceStopBtn" type="button" onclick="stopVoiceListening()" disabled>⏹ پایان و اجرای فرمان</button>
  </div>
- <div id="voiceTranscript" class="voice-transcript" aria-live="polite">فرمان‌ها را پشت سر هم بگویید و در پایان بگویید «پایان» تا دستیار پردازش را شروع کند.</div>
+ <div id="voiceTranscript" class="voice-transcript" aria-live="polite">برای اجرای فرمان، شروع شنیدن را بزنید؛ صحبت که تمام شد دکمه «پایان و اجرای فرمان» را بزنید. گفتن «پایان» هم امکان‌پذیر است.</div>
  <div class="row" style="gap:8px;margin-top:8px"><input id="voiceManualCommand" placeholder="اگر میکروفون کار نکرد، فرمان را اینجا بنویسید" onkeydown="if(event.key==='Enter'){event.preventDefault();runVoiceManualCommand()}"><button class="action gray" type="button" onclick="runVoiceManualCommand()">اجرای فرمان</button></div>
  <div class="muted">برای تمام‌کردن ضبط، بگویید «پایان»؛ برای لغو بگویید «لغو فرمان». تشخیص گفتار مرورگر ممکن است به اینترنت و مجوز میکروفون نیاز داشته باشد.</div>
 </section>
@@ -2642,6 +2643,17 @@ function runVoiceManualCommand(){
  if(input)input.value='';
  runVoiceCommand(command);
 }
+function stopVoiceListening(){
+ if(!voiceRecognition){
+  $('voiceState').textContent='در حال شنیدن نیست.';
+  return;
+ }
+ voiceFinishRequested=true;
+ $('voiceState').textContent='در حال پردازش گفتار...';
+ try{voiceRecognition.stop();}catch(e){
+  $('voiceState').textContent='توقف شنیدن انجام نشد؛ دوباره تلاش کنید.';
+ }
+}
 function startVoiceListening(){
  if(voiceListening)return;
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -2665,6 +2677,7 @@ function startVoiceListening(){
    $('voiceTranscript').textContent='گوش می‌دهم...';
    $('voiceStartBtn').textContent='🎙 در حال شنیدن...';
    $('voiceStartBtn').disabled=true;
+   const stopButton=$('voiceStopBtn');if(stopButton)stopButton.disabled=false;
   };
   voiceRecognition.onresult=e=>{
    let finalChunk='';
@@ -2723,7 +2736,8 @@ function startVoiceListening(){
  }
 }
 function resetVoiceButton(){
- const b=$('voiceStartBtn');if(b){b.disabled=false;b.textContent='🎤 فرمان شنیدن';}
+ const b=$('voiceStartBtn');if(b){b.disabled=false;b.textContent='🎤 شروع شنیدن';}
+ const stop=$('voiceStopBtn');if(stop)stop.disabled=true;
 }
 function parseVoiceNumberPhrase(value){
  const source=normalizeVoiceText(value);
