@@ -333,6 +333,12 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 }
 @media(prefers-reduced-motion:reduce){section.active{animation:none}.dash-metric{transition:none}}
 
+
+.quick-keyboard{margin:8px 0 12px;padding:10px;border:1px solid #e0e7ff;border-radius:13px;background:#f8faff}
+.quick-toggle{width:100%;min-height:42px}
+.quick-suggestions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;max-height:190px;overflow:auto}
+.quick-suggestion{border:1px solid #c7d2fe;border-radius:20px;padding:8px 12px;background:#fff;color:#3730a3;font:12px Tahoma;max-width:100%;overflow-wrap:anywhere}
+.quick-suggestion:active{background:#e0e7ff}
 </style>
 </head>
 <body>
@@ -370,6 +376,10 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
   </div>
   <div id="voiceTranscript" class="voice-transcript" aria-live="polite">برای اجرای فرمان، شروع شنیدن را بزنید؛ پس از صحبت، پایان و اجرای فرمان را بزنید.</div>
   <div class="row voice-manual-row"><input id="voiceManualCommand" list="voiceCommandOptions" placeholder="فرمان یا نام کالا، برند، مشتری و مدل را بنویس..." oninput="refreshVoiceSuggestions()" onkeydown="if(event.key===&quot;Enter&quot;){event.preventDefault();runVoiceManualCommand()}"><button class="action gray" type="button" onclick="runVoiceManualCommand()">اجرا</button></div>
+  <div class="quick-keyboard no-print" id="voiceQuickKeyboard">
+   <button class="action gray quick-toggle" type="button" onclick="toggleQuickKeyboard('voiceQuickSuggestions')">⌨ فرمان‌ها و عبارت‌های آماده</button>
+   <div id="voiceQuickSuggestions" class="quick-suggestions hidden" aria-live="polite"><span class="muted">برای درج فرمان پیشنهادی لمس کنید؛ فرمان خودکار اجرا نمی‌شود.</span></div>
+  </div>
   <datalist id="voiceCommandOptions"></datalist>
   <div class="muted">برای پیشنهاد سریع نام کالا، مدل، برند، رنگ، سایز، مشتری یا تأمین‌کننده را تایپ کنید؛ متن کامل فرمان هم قابل نوشتن است.</div>
   <div class="muted">برای پایان ضبط بگویید «پایان». تشخیص گفتار ممکن است به اینترنت و مجوز میکروفون نیاز داشته باشد.</div>
@@ -429,6 +439,10 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <section id="products">
 <div class="card">
 <h3 id="pTitle">ثبت کالا / تنوع جدید</h3>
+<div class="quick-keyboard no-print" id="productQuickKeyboard">
+ <button class="action gray quick-toggle" type="button" onclick="toggleQuickKeyboard('productQuickSuggestions')">⌨ پیشنهادهای سریع ثبت کالا</button>
+ <div id="productQuickSuggestions" class="quick-suggestions hidden" aria-live="polite"><span class="muted">برای دیدن پیشنهادها، یکی از فیلدهای ثبت کالا را لمس کنید.</span></div>
+</div>
 <input type="hidden" id="pId">
 <input type="hidden" id="pModelId">
 <label>نام مدل کالا</label>
@@ -1181,6 +1195,72 @@ function deleteProduct(id){
  if(!save())return;
  refresh();
 }
+
+let quickKeyboardActiveField='';
+function toggleQuickKeyboard(id){
+ const box=$(id);if(!box)return;
+ box.classList.toggle('hidden');
+ if(!box.classList.contains('hidden'))refreshQuickKeyboard(id);
+}
+function refreshQuickKeyboard(target){
+ const voice=target==='voiceQuickSuggestions',host=$(target);if(!host)return;
+ const field=voice?$('voiceManualCommand'):$(quickKeyboardActiveField);
+ const unique=a=>[...new Set(a.map(x=>String(x??'').trim()).filter(Boolean))];
+ let values=[];
+ if(voice){
+  const models=['فروش امروز','فروش این ماه','گزارش فروش','گزارش سود','موجودی کالا','کالاهای کم‌موجود','فروش','ثبت کالا','ثبت هزینه','بدهی مشتریان','بدهی تأمین‌کنندگان','مرجوعی','تسویه'];
+  const products=(db.products||[]).filter(p=>p.active!==false);
+  values=unique([...models,...products.flatMap(p=>[p.name,p.color,p.size,p.brand,p.barcode]),...(db.customers||[]).map(c=>c.name)]);
+ }else{
+  const products=(db.products||[]).filter(p=>p.active!==false);
+  const map={
+   pName:['بلوز','تیشرت','شلوار لی','شلوار','شلوارک','شلوارک لی','شلوارک راحتی','شلوار راحتی','هودی','سویشرت','مانتو','پیراهن','کاپشن'],
+   pBrand:products.map(p=>p.brand),
+   pColor:['مشکی','سفید','طوسی','ذغالی','کرم','نسکافه‌ای','قهوه‌ای','سرمه‌ای','آبی','جین','سبز','زرشکی','صورتی','سایر',...products.map(p=>p.color)],
+   pFit:['بگ','نیم‌بگ','فول‌بگ','مام‌فیت','مام‌استایل','شافل','چاکدار','اسکینی','راسته','بوت‌کات','وایدلگ','کارگو','جاگر','اسلش','آزاد','سایر'],
+   pPrint:products.map(p=>p.print),pFabric:products.map(p=>p.fabric),pDetail:products.map(p=>p.detail),
+   pSize:['فری‌سایز','XS','S','M','L','XL','XXL','XXXL','۳۰','۳۵','۴۰','۴۵','۵۰','۵۵','۶۰','۶۵','۷۰','۷۵','۸۰','۸۵','۹۰','۹۵','۱۰۰','۱۰۵',...products.map(p=>p.size)]
+  };
+  values=unique(map[quickKeyboardActiveField]||[]);
+ }
+ const query=(field?.value||'').trim().toLocaleLowerCase('fa');
+ if(query)values=values.filter(v=>v.toLocaleLowerCase('fa').includes(query));
+ host.innerHTML=values.slice(0,36).map(v=>'<button type="button" class="quick-suggestion" data-quick-value="'+escapeHTML(v)+'">'+escapeHTML(v)+'</button>').join('')||'<span class="muted">پیشنهادی پیدا نشد؛ می‌توانید متن دلخواه را وارد کنید.</span>';
+}
+function applyQuickSuggestion(value,target){
+ if(target==='voiceQuickSuggestions'){
+  const input=$('voiceManualCommand');if(!input)return;
+  input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();return;
+ }
+ const field=$(quickKeyboardActiveField);if(!field)return;
+ field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}));field.dispatchEvent(new Event('change',{bubbles:true}));field.focus();
+}
+document.addEventListener('focusin',event=>{
+ const el=event.target;
+ if(el&&['pName','pBrand','pColor','pFit','pPrint','pFabric','pDetail','pSize'].includes(el.id)){
+  quickKeyboardActiveField=el.id;
+  const panel=$('productQuickSuggestions');
+  if(panel&&!panel.classList.contains('hidden'))refreshQuickKeyboard('productQuickSuggestions');
+ }
+});
+document.addEventListener('input',event=>{
+ if(event.target&&['pName','pBrand','pColor','pFit','pPrint','pFabric','pDetail','pSize'].includes(event.target.id)){
+  quickKeyboardActiveField=event.target.id;
+  const panel=$('productQuickSuggestions');
+  if(panel&&!panel.classList.contains('hidden'))refreshQuickKeyboard('productQuickSuggestions');
+ }
+ if(event.target&&event.target.id==='voiceManualCommand'){
+  const panel=$('voiceQuickSuggestions');
+  if(panel&&!panel.classList.contains('hidden'))refreshQuickKeyboard('voiceQuickSuggestions');
+ }
+});
+document.addEventListener('click',event=>{
+ const button=event.target.closest&&event.target.closest('[data-quick-value]');
+ if(!button)return;
+ const target=button.closest('#voiceQuickSuggestions')?'voiceQuickSuggestions':'productQuickSuggestions';
+ applyQuickSuggestion(button.getAttribute('data-quick-value'),target);
+});
+
 function refreshVoiceSuggestions(){
  if(typeof db==='undefined'||!db)return;
  const unique=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fa'));
