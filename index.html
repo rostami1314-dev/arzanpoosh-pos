@@ -988,7 +988,7 @@ function takeInventoryCost(product,qty){
 }
 function addStockMovement(product,delta,type,reason,reference=''){
  if(!product||!Number.isInteger(delta)||delta===0)return;
- if(delta>0&&typeof cancelBarcodeRecycleForProduct==='function')cancelBarcodeRecycleForProduct(product.id,'افزایش موجودی کالا');
+ // لغو صف بازیافت فقط با شناسه واحد انجام می‌شود؛ افزایش موجودی نباید صف سایر واحدهای فروخته‌شده را لغو کند.
  const after=Number(product.stock)||0;
  db.inventoryMovements.unshift({
   id:uid(),productId:product.id,productName:product.name,
@@ -3224,7 +3224,7 @@ function printByIds(ids){
  let w=window.open('','_blank');if(!w)return alert('پنجره چاپ مسدود است');
  w.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>چاپ لیبل ارزان‌پوش</title><style>@page{size:auto;margin:'+d.margin+'mm}*{box-sizing:border-box}body{margin:0;padding:58px 0 0;font-family:Tahoma,Arial}.print-toolbar{position:fixed;z-index:9999;top:0;right:0;left:0;display:flex;gap:8px;justify-content:center;align-items:center;padding:9px;background:#172554;color:#fff;box-shadow:0 2px 8px #0003}.print-toolbar button{border:0;border-radius:8px;padding:10px 14px;font:bold 13px Tahoma;cursor:pointer}.print-now{background:#16a34a;color:#fff}.back-app{background:#fff;color:#172554}.label{display:inline-block;vertical-align:top;margin:0;page-break-inside:avoid;break-inside:avoid}.label-el{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;overflow:hidden;white-space:normal;word-break:break-word}.label-el svg{width:100%;height:100%;display:block}.label-el svg text{font-family:Arial,sans-serif}@media print{body{padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-toolbar{display:none!important}}</style><body><div class="print-toolbar"><button class="print-now" onclick="window.print()">چاپ لیبل‌ها</button><button class="back-app" onclick="if(window.opener){window.close()}else if(history.length>1){history.back()}else{location.href=\'https://rostami1314-dev.github.io/arzanpoosh-pos/\'}">بازگشت به ارزان‌پوش</button></div>'+html+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>');w.document.close();
 }
-function printSingleLabel(id){printByIds([{id,qty:1}]);}
+function printSingleLabel(id){const unit=availableUnits(id)[0];if(!unit)return alert('برای این کالا واحد موجودی آماده چاپ وجود ندارد.');printByIds([{id:unit.id,qty:1}]);}
 function printLabels(){
  let ids=[...document.querySelectorAll('.labelCheck:checked')].map(x=>({id:x.value,qty:1}));
  if(!ids.length)return alert('ابتدا واحدهای موردنظر را انتخاب کنید');
