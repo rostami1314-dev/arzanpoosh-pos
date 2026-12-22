@@ -864,7 +864,9 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <section id="barcodeRecycle">
 <div class="card">
 <h3>بازیافت و استفاده مجدد از بارکد</h3>
-<div class="notice">بارکد کالای فروخته‌شده را وارد یا با بارکدخوان اسکن کن. فقط وقتی موجودی کالای قبلی صفر باشد می‌توانی بارکد را به یک کالای دیگر منتقل کنی. سوابق فاکتورهای قبلی حفظ می‌شوند.</div>
+<div class="notice">بارکد پس از صفر شدن موجودی وارد انتظار می‌شود. پس از پایان مهلت ۲۰ روزه (قابل تغییر از همین بخش)، در صورت نبود ابطال یا مرجوعی، آماده انتقال به کالای دیگری خواهد شد. سوابق فاکتورهای قبلی محفوظ می‌مانند.</div>
+<div class="card" style="margin:10px 0;background:#f8faff"><b>مهلت انتظار بازیافت</b><div class="row"><select id="barcodeRecycleDays"><option value="3">۳ روز</option><option value="7">۷ روز</option><option value="14">۱۴ روز</option><option value="20">۲۰ روز (پیش‌فرض)</option><option value="30">۳۰ روز</option><option value="45">۴۵ روز</option><option value="60">۶۰ روز</option></select><button class="action green" type="button" onclick="saveBarcodeRecycleSettings()">ذخیره مهلت</button></div><div class="muted" id="barcodeRecycleSummary"></div></div>
+<div class="grid"><div class="stat">در انتظار<b id="barcodeRecycleWaiting">۰</b></div><div class="stat">آماده بازیافت<b id="barcodeRecycleReady">۰</b></div></div>
 <label for="recycleBarcode">بارکد لیبل</label>
 <div class="row"><input id="recycleBarcode" inputmode="numeric" placeholder="بارکد را اسکن یا وارد کن" onkeydown="if(event.key==='Enter')findRecycleBarcode()"><button class="action" type="button" onclick="findRecycleBarcode()">بررسی بارکد</button></div>
 <div id="recycleSourceResult"></div>
@@ -887,7 +889,7 @@ const OLDKEYS=['arzanpoosh_pos_v3','arzanpoosh_pos_v2','arzanpoosh_pos_v1'];
 let db={
  products:[],sales:[],customers:[],settlements:[],
  returns:[],purchases:[],purchaseReturns:[],suppliers:[],expenses:[],
- inventoryLots:[],inventoryMovements:[],barcodeRecycling:[],inventoryLedgerInitialized:false,
+ inventoryLots:[],inventoryMovements:[],barcodeRecycling:[],barcodeRecycleQueue:[],inventoryLedgerInitialized:false,
  stocktakes:[],cashClosings:[],
  audit:[],cash:{opening:0,day:''},
  settings:{pin:''},version:4
@@ -984,6 +986,7 @@ function takeInventoryCost(product,qty){
 }
 function addStockMovement(product,delta,type,reason,reference=''){
  if(!product||!Number.isInteger(delta)||delta===0)return;
+ if(delta>0&&typeof cancelBarcodeRecycleForProduct==='function')cancelBarcodeRecycleForProduct(product.id,'افزایش موجودی کالا');
  const after=Number(product.stock)||0;
  db.inventoryMovements.unshift({
   id:uid(),productId:product.id,productName:product.name,
@@ -1077,10 +1080,11 @@ function save(){
  return true;
 }
 function normalizeDB(){
- const arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryLots','inventoryMovements','barcodeRecycling','audit','stocktakes','cashClosings','voids'];
+ const arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryLots','inventoryMovements','barcodeRecycling','barcodeRecycleQueue','audit','stocktakes','cashClosings','voids'];
  arrays.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
  db.cash=db.cash&&typeof db.cash==='object'?db.cash:{opening:0,day:''};
  db.settings=db.settings&&typeof db.settings==='object'?db.settings:{pin:''};
+ if(!Number.isInteger(Number(db.settings.barcodeRecycleDays))||Number(db.settings.barcodeRecycleDays)<1||Number(db.settings.barcodeRecycleDays)>365)db.settings.barcodeRecycleDays=20;
 
  db.products.forEach(p=>{
   if(!p.id)p.id=uid();
@@ -1778,7 +1782,7 @@ async function completeSale(fromVoice=false){
   allocatedDiscount+=lineDiscount;
   const lineProfit=(x.price*x.qty-lineDiscount)-cost.costTotal;
   profit+=lineProfit;
-  return {...x,category:x.category||p.category||'',brand:x.brand||p.brand||'',buy:cost.unitCost,unitCost:cost.unitCost,costTotal:cost.costTotal,costAllocations:cost.allocations,price:x.price,discount:lineDiscount,originalCost:cost.unitCost};
+  return {...x,barcode:normalizeBarcode(p.barcode||x.barcode||''),category:x.category||p.category||'',brand:x.brand||p.brand||'',buy:cost.unitCost,unitCost:cost.unitCost,costTotal:cost.costTotal,costAllocations:cost.allocations,price:x.price,discount:lineDiscount,originalCost:cost.unitCost};
  });
 
  let s={
@@ -1790,6 +1794,7 @@ async function completeSale(fromVoice=false){
  };
 
  db.sales.push(s);
+ items.forEach(item=>{const p=db.products.find(x=>x.id===item.id);if(p&&Number(p.stock)===0)queueBarcodeRecycle(p,s);});
  if(s.debt>0)getCustomer(customer).debt+=s.debt;
 
  log('ثبت فروش','فاکتور '+invoiceNo+'؛ '+total);
@@ -1898,7 +1903,7 @@ async function voidSale(id){
  const voidSnapshot=JSON.stringify(db);
  for(const item of (sale.items||[])){
   const p=db.products.find(x=>x.id===item.id);
-  if(p){p.stock=(Number(p.stock)||0)+(Number(item.qty)||0);const allocations=Array.isArray(item.costAllocations)?item.costAllocations:[];if(allocations.length){for(const a of allocations){let lot=db.inventoryLots.find(x=>x.id===a.lotId);if(lot)lot.qty=(Number(lot.qty)||0)+Number(a.qty||0);else addInventoryLot(p,Number(a.qty)||0,Number(a.unitCost)||0,'بازیابی ابطال فروش');}}else addInventoryLot(p,Number(item.qty)||0,Number(item.unitCost??item.buy??p.buy)||0,'بازیابی ابطال فروش');addStockMovement(p,Number(item.qty)||0,'ابطال فروش','بازگشت موجودی بابت ابطال فاکتور '+sale.invoiceNo,sale.invoiceNo);}
+  if(p){cancelBarcodeRecycleForProduct(p.id,'ابطال فاکتور '+sale.invoiceNo);p.stock=(Number(p.stock)||0)+(Number(item.qty)||0);const allocations=Array.isArray(item.costAllocations)?item.costAllocations:[];if(allocations.length){for(const a of allocations){let lot=db.inventoryLots.find(x=>x.id===a.lotId);if(lot)lot.qty=(Number(lot.qty)||0)+Number(a.qty||0);else addInventoryLot(p,Number(a.qty)||0,Number(a.unitCost)||0,'بازیابی ابطال فروش');}}else addInventoryLot(p,Number(item.qty)||0,Number(item.unitCost??item.buy??p.buy)||0,'بازیابی ابطال فروش');addStockMovement(p,Number(item.qty)||0,'ابطال فروش','بازگشت موجودی بابت ابطال فاکتور '+sale.invoiceNo,sale.invoiceNo);}
  }
  if(remaining>0&&sale.customer){
   const c=db.customers.find(x=>x.name===sale.customer);
@@ -2099,6 +2104,7 @@ async function processReturn(sid,pid){
  };
 
  db.returns.push(r);
+ cancelBarcodeRecycleForProduct(pid,'ثبت مرجوعی فاکتور '+s.invoiceNo);
 
  let p=db.products.find(x=>x.id===pid);
  if(p&&condition==='good'){
@@ -2197,6 +2203,7 @@ async function cancelReturn(returnId){
   if(customer)customer.debt=(Number(customer.debt)||0)+reduction;
  }
  db.returns=db.returns.filter(x=>x.id!==returnId);
+ if(p&&Number(p.stock)===0)queueBarcodeRecycle(p,s,'شروع مجدد مهلت پس از ابطال مرجوعی');
  log('ابطال مرجوعی','فاکتور '+r.invoiceNo+'؛ '+(r.productName||'کالا')+'؛ تعداد '+qty+'؛ مبلغ '+amount);
  if(!save()){db=JSON.parse(snapshot);normalizeDB();return;}
  if(!await commitCriticalMutation(snapshot,'ابطال مرجوعی'))return;
@@ -2966,50 +2973,96 @@ function saveLabelDesign(){
 function resetLabelDesign(){db.settings.labelDesign=JSON.parse(JSON.stringify(LABEL_DEFAULT));if(!save())return;renderLabelDesigner();}
 let recycleSourceProductId=null;
 let recycleBarcodeValue='';
-function renderBarcodeRecycle(){
- const history=$('barcodeRecycleHistory');if(!history)return;
- const rows=(db.barcodeRecycling||[]).slice().reverse().slice(0,100);
- history.innerHTML=rows.map(x=>'<div class="item"><b>'+escapeHTML(x.barcode)+'</b><div class="muted">از: '+escapeHTML(x.fromName||'کالای قبلی')+' ← به: '+escapeHTML(x.toName||'کالای مقصد')+' | '+escapeHTML(x.dateText||'')+' '+escapeHTML(x.timeText||'')+'</div></div>').join('')||'<div class="muted">هنوز بارکدی بازیافت نشده است.</div>';
+function barcodeRecycleDays(){return Math.max(1,Math.min(365,Number(db.settings?.barcodeRecycleDays)||20));}
+function updateBarcodeRecycleQueue(){
+ db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
+ db.barcodeRecycleQueue.forEach(q=>{if(q.status==='waiting'&&Number(q.dueAt)<=Date.now())q.status='ready';});
+ db.products.filter(p=>p.active!==false&&p.barcode&&Number(p.stock)===0).forEach(p=>{
+  const code=normalizeBarcode(p.barcode);
+  if(db.barcodeRecycleQueue.some(q=>q.productId===p.id&&q.barcode===code&&['waiting','ready'].includes(q.status)))return;
+  const sold=db.sales.filter(s=>!s.voided&&(s.items||[]).some(it=>it.id===p.id&&normalizeBarcode(it.barcode||code)===code))
+   .filter(s=>!db.returns.some(ret=>ret.saleId===s.id&&ret.productId===p.id))
+   .sort((x,y)=>(Date.parse(y.date)||0)-(Date.parse(x.date)||0))[0];
+  if(sold)queueBarcodeRecycle(p,sold,'ورود اولیه از سوابق فروش قبلی');
+ });
 }
+function queueBarcodeRecycle(p,sale,reason=''){
+ if(!p||!p.barcode||Number(p.stock)!==0||!sale||sale.voided)return null;
+ const code=normalizeBarcode(p.barcode);
+ if(!code||db.returns.some(r=>r.saleId===sale.id&&r.productId===p.id))return null;
+ db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
+ const old=db.barcodeRecycleQueue.find(q=>q.productId===p.id&&q.barcode===code&&['waiting','ready'].includes(q.status));
+ if(old)return old;
+ const soldAt=Date.parse(sale.date)||Date.now(),dueAt=soldAt+barcodeRecycleDays()*86400000;
+ const q={id:uid(),productId:p.id,barcode:code,productName:p.name,color:p.color||'',size:p.size||'',saleId:sale.id,invoiceNo:sale.invoiceNo||'',soldAt:new Date(soldAt).toISOString(),dueAt,status:dueAt<=Date.now()?'ready':'waiting',reason,...stamp()};
+ db.barcodeRecycleQueue.push(q);return q;
+}
+function cancelBarcodeRecycleForProduct(productId,reason){
+ (db.barcodeRecycleQueue||[]).forEach(q=>{if(q.productId===productId&&['waiting','ready'].includes(q.status)){q.status='cancelled';q.cancelReason=reason||'ابطال یا مرجوعی';q.cancelledAt=new Date().toISOString();}});
+}
+function saveBarcodeRecycleSettings(){
+ const days=Number($('barcodeRecycleDays')?.value);
+ if(!Number.isInteger(days)||days<1||days>365)return alert('مهلت بازیافت معتبر نیست.');
+ const snapshot=JSON.stringify(db);db.settings.barcodeRecycleDays=days;
+ (db.barcodeRecycleQueue||[]).filter(q=>q.status==='waiting').forEach(q=>{q.dueAt=(Date.parse(q.soldAt)||Date.now())+days*86400000;q.status=q.dueAt<=Date.now()?'ready':'waiting';});
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();return alert('ذخیره مهلت ناموفق بود.');}
+ commitCriticalMutation(snapshot,'تنظیم مهلت بازیافت بارکد').then(ok=>{if(ok){renderBarcodeRecycle();alert('مهلت بازیافت روی '+days+' روز تنظیم شد.');}});
+}
+function renderBarcodeRecycle(){
+ updateBarcodeRecycleQueue();
+ const days=barcodeRecycleDays(),waiting=(db.barcodeRecycleQueue||[]).filter(q=>q.status==='waiting'),ready=(db.barcodeRecycleQueue||[]).filter(q=>q.status==='ready');
+ if($('barcodeRecycleDays'))$('barcodeRecycleDays').value=String(days);
+ if($('barcodeRecycleWaiting'))$('barcodeRecycleWaiting').textContent=money(waiting.length);
+ if($('barcodeRecycleReady'))$('barcodeRecycleReady').textContent=money(ready.length);
+ if($('barcodeRecycleSummary'))$('barcodeRecycleSummary').textContent='مهلت فعلی '+money(days)+' روز است؛ از تاریخ فروشی که موجودی را صفر کرده محاسبه می‌شود.';
+ const history=$('barcodeRecycleHistory');if(!history)return;
+ const queueRows=(db.barcodeRecycleQueue||[]).slice().reverse().slice(0,100).map(q=>{
+  const due=new Date(Number(q.dueAt)||Date.now()).toLocaleDateString('fa-IR');
+  const status=q.status==='ready'?'آماده بازیافت':q.status==='waiting'?'در انتظار تا '+due:q.status==='recycled'?'بازیافت‌شده':'لغوشده';
+  const action=q.status==='ready'?'<button class="action green small-btn" onclick="prepareRecycleBarcode(\''+q.id+'\')">انتخاب برای انتقال</button>':'';
+  return '<div class="item"><b>'+escapeHTML(q.barcode)+'</b> | '+escapeHTML(q.productName||'کالای قبلی')+'<div class="muted">'+escapeHTML(status)+' | فاکتور '+escapeHTML(q.invoiceNo||'-')+' | '+escapeHTML(q.dateText||'')+'</div>'+action+'</div>';
+ }).join('');
+ const recycled=(db.barcodeRecycling||[]).slice().reverse().slice(0,50).map(x=>'<div class="item"><b>'+escapeHTML(x.barcode)+'</b><div class="muted">از: '+escapeHTML(x.fromName||'کالای قبلی')+' ← به: '+escapeHTML(x.toName||'کالای مقصد')+' | '+escapeHTML(x.dateText||'')+' '+escapeHTML(x.timeText||'')+'</div></div>').join('');
+ history.innerHTML='<h4>صف انتظار و وضعیت بارکدها</h4>'+(queueRows||'<div class="muted">بارکدی در صف بازیافت نیست.</div>')+'<hr><h4>تاریخچه انتقال‌ها</h4>'+(recycled||'<div class="muted">هنوز بارکدی بازیافت نشده است.</div>');
+}
+function prepareRecycleBarcode(id){const q=(db.barcodeRecycleQueue||[]).find(x=>x.id===id);if(!q||q.status!=='ready')return alert('این بارکد هنوز آماده بازیافت نیست.');$('recycleBarcode').value=q.barcode;findRecycleBarcode();}
 function findRecycleBarcode(){
+ updateBarcodeRecycleQueue();
  const code=normalizeBarcode($('recycleBarcode')?.value||'');
- $('recycleSourceResult').innerHTML='';$('recycleAssignBox').classList.add('hidden');
- recycleSourceProductId=null;recycleBarcodeValue='';
+ $('recycleSourceResult').innerHTML='';$('recycleAssignBox').classList.add('hidden');recycleSourceProductId=null;recycleBarcodeValue='';
  if(!code)return alert('ابتدا بارکد را وارد یا اسکن کن.');
  const active=db.products.filter(p=>p.active!==false&&normalizeBarcode(p.barcode)===code);
- if(active.length>1)return alert('این بارکد به بیش از یک کالا اختصاص دارد؛ برای جلوگیری از اشتباه، انتقال متوقف شد.');
- if(!active.length)return alert('این بارکد به کالای فعالی متصل نیست. فعلاً فقط بارکدهای متصل به کالای فروخته‌شده قابل انتقال هستند.');
- const source=active[0];
- if((Number(source.stock)||0)>0)return alert('این کالا هنوز '+money(source.stock)+' عدد موجودی دارد؛ تا صفر شدن موجودی، بارکد قابل بازیافت نیست.');
- const sold=db.sales.some(s=>!s.voided&&(s.items||[]).some(i=>i.id===source.id&&normalizeBarcode(i.barcode||'')===code));
- if(!sold)return alert('برای این بارکد سابقه فروش معتبری پیدا نشد؛ انتقال انجام نشد.');
+ if(active.length>1)return alert('این بارکد به بیش از یک کالا اختصاص دارد؛ انتقال متوقف شد.');
+ if(!active.length)return alert('این بارکد به کالای فعالی متصل نیست.');
+ const source=active[0];if(Number(source.stock)!==0)return alert('موجودی کالا باید دقیقاً صفر باشد.');
+ const q=(db.barcodeRecycleQueue||[]).find(x=>x.productId===source.id&&x.barcode===code&&x.status==='ready');
+ if(!q)return alert('این بارکد هنوز آماده نیست؛ مهلت '+barcodeRecycleDays()+' روزه باید کامل شود و ابطال یا مرجوعی نباید وجود داشته باشد.');
+ if(db.returns.some(r=>r.productId===source.id&&r.saleId===q.saleId))return alert('برای این فروش مرجوعی ثبت شده است.');
  recycleSourceProductId=source.id;recycleBarcodeValue=code;
- $('recycleSourceResult').innerHTML='<div class="notice"><b>بارکد قابل بازیافت است.</b><br>کالای قبلی: '+escapeHTML(source.name)+' | '+escapeHTML(source.color||'')+' | سایز '+escapeHTML(source.size||'-')+'<br>موجودی فعلی: صفر<br>بارکد: '+escapeHTML(code)+'</div>';
+ const readyDate=new Date(Number(q.dueAt)).toLocaleDateString('fa-IR');
+ $('recycleSourceResult').innerHTML='<div class="notice"><b>بارکد آماده بازیافت است.</b><br>کالای قبلی: '+escapeHTML(source.name)+' | '+escapeHTML(source.color||'')+' | سایز '+escapeHTML(source.size||'-')+'<br>موجودی صفر | آماده از: '+readyDate+'<br>بارکد: '+escapeHTML(code)+'</div>';
  const targets=db.products.filter(p=>p.id!==source.id&&p.active!==false&&(!p.barcode||normalizeBarcode(p.barcode)===code));
  $('recycleTarget').innerHTML='<option value="">انتخاب کالای مقصد</option>'+targets.map(p=>'<option value="'+escapeHTML(p.id)+'">'+escapeHTML(p.name)+' | '+escapeHTML(p.color||'')+' | '+escapeHTML(p.size||'بدون سایز')+' | '+(p.barcode?'همین بارکد':'بدون بارکد')+'</option>').join('');
- if(!targets.length){$('recycleSourceResult').innerHTML+='<div class="muted">کالای مقصد مناسبی پیدا نشد. ابتدا کالای مقصد را در بخش کالا و انبار ثبت کن.</div>';return;}
+ if(!targets.length){$('recycleSourceResult').innerHTML+='<div class="muted">ابتدا کالای مقصد را ثبت کن.</div>';return;}
  $('recycleAssignBox').classList.remove('hidden');
 }
-function transferRecycledBarcode(){
- const source=db.products.find(p=>p.id===recycleSourceProductId);
- const target=db.products.find(p=>p.id===$('recycleTarget').value);
- const code=recycleBarcodeValue;
- if(!source||!target||!code)return alert('ابتدا بارکد را بررسی و کالای مقصد را انتخاب کن.');
- if((Number(source.stock)||0)!==0)return alert('موجودی کالای قبلی تغییر کرده است؛ انتقال لغو شد.');
- if(normalizeBarcode(source.barcode)!==code)return alert('بارکد کالای قبلی تغییر کرده است؛ دوباره بررسی کن.');
+async function transferRecycledBarcode(){
+ const source=db.products.find(p=>p.id===recycleSourceProductId),target=db.products.find(p=>p.id===$('recycleTarget').value),code=recycleBarcodeValue;
+ const q=(db.barcodeRecycleQueue||[]).find(x=>x.productId===recycleSourceProductId&&x.barcode===code&&x.status==='ready');
+ if(!source||!target||!code||!q)return alert('بارکد آماده یا کالای مقصد معتبر نیست.');
+ if(Number(source.stock)!==0||normalizeBarcode(source.barcode)!==code)return alert('وضعیت کالای قبلی تغییر کرده است؛ دوباره بررسی کن.');
+ if(Number(q.dueAt)>Date.now())return alert('مهلت انتظار هنوز کامل نشده است.');
+ if(db.returns.some(r=>r.productId===source.id&&r.saleId===q.saleId))return alert('برای این فروش مرجوعی ثبت شده است.');
  if(target.id===source.id||target.active===false)return alert('کالای مقصد معتبر نیست.');
- if(target.barcode&&normalizeBarcode(target.barcode)!==code)return alert('کالای مقصد از قبل بارکد دیگری دارد؛ ابتدا آن را بررسی کن.');
- if(db.products.some(p=>p.id!==source.id&&p.id!==target.id&&p.active!==false&&normalizeBarcode(p.barcode)===code))return alert('این بارکد به کالای دیگری اختصاص دارد؛ انتقال انجام نشد.');
- const snapshot=JSON.stringify(db);
- const fromName=source.name+' '+(source.color||'')+' '+(source.size||'');
- const toName=target.name+' '+(target.color||'')+' '+(target.size||'');
- source.barcode='';target.barcode=code;
- db.barcodeRecycling=db.barcodeRecycling||[];
- db.barcodeRecycling.push({id:uid(),barcode:code,fromProductId:source.id,toProductId:target.id,fromName,toName,...stamp()});
+ if(target.barcode&&normalizeBarcode(target.barcode)!==code)return alert('کالای مقصد از قبل بارکد دیگری دارد.');
+ if(db.products.some(p=>p.id!==source.id&&p.id!==target.id&&p.active!==false&&normalizeBarcode(p.barcode)===code))return alert('این بارکد به کالای دیگری اختصاص دارد.');
+ const snapshot=JSON.stringify(db),fromName=source.name+' '+(source.color||'')+' '+(source.size||''),toName=target.name+' '+(target.color||'')+' '+(target.size||'');
+ source.barcode='';target.barcode=code;q.status='recycled';q.recycledAt=new Date().toISOString();q.toProductId=target.id;
+ db.barcodeRecycling=db.barcodeRecycling||[];db.barcodeRecycling.push({id:uid(),barcode:code,fromProductId:source.id,toProductId:target.id,fromName,toName,queueId:q.id,saleId:q.saleId,invoiceNo:q.invoiceNo,...stamp()});
  log('بازیافت بارکد',code+'؛ از '+fromName+' به '+toName);
  if(!save()){db=JSON.parse(snapshot);normalizeDB();return alert('ذخیره‌سازی ناموفق بود؛ اطلاعات قبلی بازگردانده شد.');}
- if(!commitCriticalMutation(snapshot,'بازیافت بارکد'))return;
- $('recycleBarcode').value='';$('recycleSourceResult').innerHTML='<div class="notice">بارکد با موفقیت به کالای مقصد منتقل شد. سابقه فاکتورهای قبلی حفظ شده است.</div>';
+ if(!await commitCriticalMutation(snapshot,'بازیافت بارکد'))return;
+ $('recycleBarcode').value='';$('recycleSourceResult').innerHTML='<div class="notice">بارکد پس از تکمیل مهلت انتظار به کالای مقصد منتقل شد؛ سوابق قبلی محفوظ است.</div>';
  $('recycleAssignBox').classList.add('hidden');recycleSourceProductId=null;recycleBarcodeValue='';refresh();
 }
 function renderLabels(){
