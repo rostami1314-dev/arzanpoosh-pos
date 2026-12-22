@@ -3282,9 +3282,34 @@ function stopFieldBarcodeScan(){
  const v=$('fieldBarcodeVideo');if(v){v.pause();v.srcObject=null;}
  fieldBarcodeDetector=null;fieldBarcodeBusy=false;
 }
+function fieldBarcodeSuccessFeedback(){
+ try{
+  if(navigator.vibrate)navigator.vibrate([70,35,70]);
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(AudioCtx){
+   const ctx=new AudioCtx(),osc=ctx.createOscillator(),gain=ctx.createGain();
+   osc.type='sine';osc.frequency.value=1850;gain.gain.value=0.055;
+   osc.connect(gain);gain.connect(ctx.destination);osc.start();
+   osc.stop(ctx.currentTime+0.085);osc.onended=()=>ctx.close();
+  }
+ }catch(e){console.warn('Scanner feedback unavailable:',e);}
+}
+async function toggleFieldBarcodeTorch(){
+ const track=fieldBarcodeStream?.getVideoTracks?.()[0];
+ if(!track)return;
+ try{
+  const caps=track.getCapabilities?.();
+  if(!caps?.torch){const status=$('fieldBarcodeStatus');if(status)status.textContent='چراغ‌قوه در این گوشی پشتیبانی نمی‌شود.';return;}
+  const enabled=!!track.getSettings?.().torch;
+  await track.applyConstraints({advanced:[{torch:!enabled}]});
+  const btn=$('fieldBarcodeTorch');
+  if(btn)btn.textContent=enabled?'روشن‌کردن چراغ‌قوه':'خاموش‌کردن چراغ‌قوه';
+ }catch(e){console.warn('Torch toggle failed:',e);const status=$('fieldBarcodeStatus');if(status)status.textContent='امکان تغییر چراغ‌قوه وجود ندارد.';}
+}
 function handleFieldBarcodeValue(raw){
  if(!raw||!fieldBarcodeStream)return;
  const value=String(raw).trim(),id=fieldBarcodeTarget;
+ fieldBarcodeSuccessFeedback();
  stopFieldBarcodeScan();$('fieldBarcodePanel')?.remove();
  const input=$(id);
  if(input){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));}
@@ -3302,17 +3327,51 @@ async function startFieldBarcodeScan(targetId){
  if(!navigator.mediaDevices?.getUserMedia){alert('دسترسی دوربین در این مرورگر فعال نیست؛ برنامه را با HTTPS باز کن.');return;}
  stopFieldBarcodeScan();fieldBarcodeTarget=targetId;
  let panel=$('fieldBarcodePanel');
- if(!panel){panel=document.createElement('div');panel.id='fieldBarcodePanel';panel.style.cssText='position:fixed;z-index:10000;inset:8% 5%;background:#fff;border:2px solid #64748b;border-radius:16px;padding:14px;box-shadow:0 10px 40px #0006;display:flex;flex-direction:column;gap:10px;direction:rtl';
- panel.innerHTML='<b>اسکن بارکد با دوربین</b><video id="fieldBarcodeVideo" autoplay playsinline muted style="width:100%;max-height:65vh;background:#111;border-radius:10px"></video><div id="fieldBarcodeStatus">در حال آماده‌سازی دوربین...</div><button class="action red" type="button" onclick="closeFieldBarcodePanel()">بستن دوربین</button>';document.body.appendChild(panel);}
- const video=$('fieldBarcodeVideo'),status=$('fieldBarcodeStatus');
+ if(!panel){
+  panel=document.createElement('div');panel.id='fieldBarcodePanel';
+  panel.style.cssText='position:fixed;z-index:10000;inset:0;background:#080d16;color:#fff;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px;direction:rtl;overflow:auto;box-sizing:border-box;font-family:inherit';
+  panel.innerHTML=`
+   <style>
+    #fieldBarcodePanel .scanner-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+    #fieldBarcodePanel .scanner-live{display:flex;align-items:center;gap:7px;color:#a7f3d0;font-size:13px}
+    #fieldBarcodePanel .scanner-dot{width:9px;height:9px;border-radius:50%;background:#22c55e;box-shadow:0 0 12px #22c55e}
+    #fieldBarcodePanel .scanner-view{position:relative;width:100%;height:min(58vh,470px);min-height:260px;overflow:hidden;border-radius:18px;background:#000}
+    #fieldBarcodePanel video{width:100%;height:100%;object-fit:cover}
+    #fieldBarcodePanel .scanner-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to bottom,#0005 0%,transparent 24%,transparent 76%,#0005 100%)}
+    #fieldBarcodePanel .scanner-frame{position:absolute;left:8%;right:8%;top:38%;height:24%;border:2px solid #34d399;border-radius:13px;box-shadow:0 0 0 999px #0005,0 0 20px #10b98155}
+    #fieldBarcodePanel .scanner-frame:before,#fieldBarcodePanel .scanner-frame:after{content:'';position:absolute;width:24px;height:24px;border-color:#a7f3d0;border-style:solid}
+    #fieldBarcodePanel .scanner-frame:before{top:-3px;right:-3px;border-width:4px 4px 0 0;border-radius:0 9px 0 0}
+    #fieldBarcodePanel .scanner-frame:after{bottom:-3px;left:-3px;border-width:0 0 4px 4px;border-radius:0 0 0 9px}
+    #fieldBarcodePanel .scanner-line{position:absolute;left:3%;right:3%;height:2px;top:50%;background:#fb334f;box-shadow:0 0 9px 2px #fb334f;animation:fieldScanMove 1.8s ease-in-out infinite alternate}
+    @keyframes fieldScanMove{from{transform:translateY(-42px)}to{transform:translateY(42px)}}
+    #fieldBarcodePanel .scanner-status{background:#172333;border:1px solid #334155;border-radius:12px;padding:13px;text-align:center;font-size:14px;min-height:22px}
+    #fieldBarcodePanel .scanner-tip{color:#cbd5e1;text-align:center;font-size:13px;line-height:1.8}
+    #fieldBarcodePanel .scanner-actions{display:flex;gap:10px}
+    #fieldBarcodePanel .scanner-actions button{flex:1;min-height:48px;border-radius:12px}
+   </style>
+   <div class="scanner-top"><div><div style="font-size:19px;font-weight:800">بارکدخوان ارزان‌پوش</div><div style="font-size:12px;color:#94a3b8;margin-top:4px">اسکن خودکار با دوربین گوشی</div></div><div class="scanner-live"><span class="scanner-dot"></span>آماده اسکن</div></div>
+   <div class="scanner-view"><video id="fieldBarcodeVideo" autoplay playsinline muted></video><div class="scanner-shade"></div><div class="scanner-frame"><div class="scanner-line"></div></div></div>
+   <div id="fieldBarcodeStatus" class="scanner-status">در حال آماده‌سازی دوربین...</div>
+   <div class="scanner-tip">بارکد را داخل کادر سبز قرار بده؛ گوشی را ثابت نگه دار و از بازتاب نور جلوگیری کن.</div>
+   <div class="scanner-actions"><button id="fieldBarcodeTorch" class="action gray" type="button" onclick="toggleFieldBarcodeTorch()">چراغ‌قوه</button><button class="action red" type="button" onclick="closeFieldBarcodePanel()">بستن بارکدخوان</button></div>`;
+  document.body.appendChild(panel);
+ }
+ const video=$('fieldBarcodeVideo'),status=$('fieldBarcodeStatus'),torchButton=$('fieldBarcodeTorch');
  try{
-  fieldBarcodeStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}});
+  try{
+   fieldBarcodeStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}});
+  }catch(cameraError){
+   console.warn('Rear camera request failed; trying default camera:',cameraError);
+   fieldBarcodeStream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
+  }
   video.setAttribute('playsinline','');video.setAttribute('autoplay','');video.muted=true;video.srcObject=fieldBarcodeStream;await video.play();
-  status.textContent='دوربین وصل شد؛ در حال بارگذاری موتور اسکن...';
+  const track=fieldBarcodeStream.getVideoTracks()[0],caps=track?.getCapabilities?.();
+  if(torchButton)torchButton.style.display=caps?.torch?'':'none';
+  status.textContent='دوربین وصل شد؛ در حال آماده‌سازی بارکدخوان...';
   try{
    const ZX=await loadZXingScanner();if(!fieldBarcodeStream)return;
    fieldBarcodeZXingReader=new ZX.BrowserMultiFormatReader(undefined,120);
-   status.textContent='بارکدخوان آماده است؛ بارکد را مقابل دوربین قرار بده.';
+   status.textContent='آماده اسکن؛ بارکد را داخل کادر سبز قرار بده.';
    fieldBarcodeZXingReader.decodeFromVideoElement(video,(result,error)=>{
     if(result?.getText){handleFieldBarcodeValue(result.getText());return;}
     if(error&&error.name!=='NotFoundException'&&error.name!=='ChecksumException'&&error.name!=='FormatException')console.warn('Field barcode scan:',error);
