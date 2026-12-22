@@ -3701,7 +3701,7 @@ function voiceFindProduct(terms){
  if(!words.length)return [];
  return db.products.filter(p=>p.active!==false&&words.every(w=>normalizeVoiceText([p.name,p.color,p.size,p.barcode].join(' ')).includes(w)));
 }
-function voiceHandleBusinessCommand(q){
+async function voiceHandleBusinessCommand(q){
  let m,amount;
  if((m=q.match(/^(?:تسویه|دریافت از مشتری)\s+(.+?)\s+(?:مبلغ\s+)?([0-9]+)(?:\s+(?:تومان))?(?:\s+(نقدی|کارتخوان|کارت خوان))?$/))){
   const name=m[1].trim(),value=Number(m[2]),method=/کارت/.test(m[3]||'')?'کارت‌خوان':'نقدی';
@@ -3709,7 +3709,7 @@ function voiceHandleBusinessCommand(q){
   if(!c){voiceSay('مشتری با این نام پیدا نشد. ابتدا یک فروش نسیه برای او ثبت کنید.');return true;}
   if(!Number.isSafeInteger(value)||value<1||value>Number(c.debt||0)){voiceSay('مبلغ تسویه معتبر نیست یا از بدهی مشتری بیشتر است. بدهی فعلی '+money(c.debt)+' تومان است.');return true;}
   $('settleCustomer').value=c.id;$('settleAmount').value=value;$('settleMethod').value=method;
-  const before=db.settlements.length;settleDebt();
+  const before=db.settlements.length;await settleDebt();
   voiceSay(db.settlements.length>before?'تسویه '+money(value)+' تومان برای '+c.name+' ثبت شد. مانده بدهی '+money(c.debt)+' تومان است.':'ثبت تسویه انجام نشد؛ اطلاعات را بررسی کنید.');return true;
  }
  if((m=q.match(/^(?:بدهی|مانده بدهی)\s+(.+)$/))){
@@ -3720,7 +3720,7 @@ function voiceHandleBusinessCommand(q){
   const title=m[1].trim(),value=Number(m[2]);
   if(!title||!Number.isSafeInteger(value)||value<1){voiceSay('عنوان و مبلغ هزینه معتبر نیست.');return true;}
   $('expenseTitle').value=title;$('expenseAmount').value=value;$('expenseMethod').value=/کارت/.test(m[3]||'')?'کارت‌خوان':'نقدی';
-  const before=db.expenses.length;addExpense();
+  const before=db.expenses.length;await addExpense();
   voiceSay(db.expenses.length>before?'هزینه '+title+' به مبلغ '+money(value)+' تومان ثبت شد.':'ثبت هزینه انجام نشد؛ اطلاعات را بررسی کنید.');return true;
  }
  if((m=q.match(/^خرید\s+(.+?)\s+تعداد\s+([0-9]+)\s+(?:قیمت خرید|خرید)\s+([0-9]+)\s+از\s+(.+?)(?:\s+پرداخت\s+([0-9]+))?$/))){
@@ -3729,7 +3729,7 @@ function voiceHandleBusinessCommand(q){
   if(matches.length!==1){voiceSay(matches.length?'چند کالا با این مشخصات پیدا شد؛ رنگ و سایز را دقیق‌تر بگویید.':'کالا پیدا نشد. ابتدا کالا را ثبت کنید.');return true;}
   if(!Number.isSafeInteger(qty)||qty<1||!Number.isSafeInteger(cost)||cost<1||!Number.isSafeInteger(paid)||paid<0||paid>qty*cost){voiceSay('تعداد، قیمت خرید یا مبلغ پرداخت معتبر نیست.');return true;}
   $('buySupplier').value=supplier;$('buyProduct').value=matches[0].id;$('buyQty').value=qty;$('buyCost').value=cost;$('buyPaid').value=paid;
-  const before=db.purchases.length;recordPurchase();
+  const before=db.purchases.length;await recordPurchase();
   voiceSay(db.purchases.length>before?'خرید '+matches[0].name+' به تعداد '+qty+' از '+supplier+' ثبت شد.':'ثبت خرید انجام نشد؛ اطلاعات را بررسی کنید.');return true;
  }
  if((m=q.match(/^(?:مرجوعی|برگشت کالا)\s+فاکتور\s+([0-9]+)\s+کالا\s+(.+?)\s+تعداد\s+([0-9]+)\s+(سالم|معیوب)\s+(نقدی|کارتخوان|کارت خوان)\s+علت\s+(.+)$/))){
