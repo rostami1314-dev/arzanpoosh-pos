@@ -1,16 +1,23 @@
-name: Build Arzanpoosh Android APK
+name: Build Arzanpoosh Android
 
 on:
   push:
+    branches: [main, native-android-migration]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
@@ -21,7 +28,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: '24'
+          cache: npm
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -29,13 +37,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Accept Android SDK licenses and install required packages
+      - name: Install Android SDK
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-37" "build-tools;37.0.0"
 
-      - name: Install Capacitor
-        run: npm install
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
 
       - name: Prepare offline web assets
         run: |
@@ -45,8 +53,33 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Sync Android project
+      - name: Configure Android permissions and SDK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          marker = '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
+          if marker not in s:
+              raise SystemExit("Unexpected Android manifest template; refusing unsafe edit")
+          perms = '''\n    <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />'''
+          if 'android.permission.CAMERA' not in s:
+              s = s.replace(marker, marker + perms, 1)
+          p.write_text(s)
+          PY
+          test -f android/variables.gradle
+          grep -q 'targetSdkVersion = 37' android/variables.gradle || sed -i 's/targetSdkVersion = .*/targetSdkVersion = 37/' android/variables.gradle
+          grep -q 'compileSdkVersion = 37' android/variables.gradle || sed -i 's/compileSdkVersion = .*/compileSdkVersion = 37/' android/variables.gradle
+
+      - name: Sync Capacitor
         run: npx cap sync android
+
+      - name: Verify manifest declarations
+        run: |
+          grep -q 'android.permission.CAMERA' android/app/src/main/AndroidManifest.xml
+          grep -q 'android.permission.RECORD_AUDIO' android/app/src/main/AndroidManifest.xml
+          grep -q 'ir.arzanpoosh.store' capacitor.config.json
 
       - name: Build debug APK
         working-directory: android
@@ -54,13 +87,16 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Verify APK exists
-        run: test -s android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Verify APK output
+        run: |
+          test -s android/app/build/outputs/apk/debug/app-debug.apk
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -q "package: name='ir.arzanpoosh.store'"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -q "targetSdkVersion:'37'"
 
-      - name: Upload APK artifact
+      - name: Upload installable test APK
         uses: actions/upload-artifact@v4
         with:
-          name: arzanpoosh-android-debug
+          name: arzanpoosh-android-debug-api37
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
