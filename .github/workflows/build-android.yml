@@ -28,7 +28,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version: '22'
 
       - name: Set up Java
         uses: actions/setup-java@v5
@@ -36,13 +36,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Update Android SDK command-line tools and metadata
+      - name: Install Android SDK
         run: |
           set -e
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          "$SDKMANAGER" --update
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" "cmdline-tools;latest" "platform-tools" "platforms;android-37" "build-tools;37.0.0"
+          "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install JavaScript dependencies
         run: npm install --no-audit --no-fund
@@ -55,44 +54,43 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Configure Android SDK versions for Capacitor 9
+      - name: Configure SDK and required permissions
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path("android/variables.gradle")
           s = p.read_text()
-          versions = {
-              "minSdkVersion": "26",
-              "compileSdkVersion": "37",
-              "targetSdkVersion": "37",
-              "androidxActivityVersion": "'1.13.0'",
-              "androidxAppCompatVersion": "'1.8.0'",
-              "androidxCoordinatorLayoutVersion": "'1.3.0'",
-              "androidxCoreVersion": "'1.19.1'",
-              "androidxFragmentVersion": "'1.9.1'",
-              "coreSplashScreenVersion": "'1.2.0'",
-              "androidxWebkitVersion": "'1.17.1'",
-              "junitVersion": "'4.13.2'",
-              "androidxJunitVersion": "'1.3.0'",
-          }
-          import re
-          for key, value in versions.items():
+          for key, value in (("compileSdkVersion", "36"), ("targetSdkVersion", "36")):
               pattern = rf"(?m)^(\s*{key}\s*=\s*).*$"
               s, count = re.subn(pattern, rf"\g<1>{value}", s)
               if count != 1:
-                  raise SystemExit(f"Expected exactly one {key} in variables.gradle; found {count}")
+                  raise SystemExit(f"Could not safely set {key}; matches={count}")
           p.write_text(s)
+
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          text = manifest.read_text()
+          for permission in ("android.permission.CAMERA", "android.permission.RECORD_AUDIO"):
+              if permission not in text:
+                  text = text.replace(
+                      "<manifest ",
+                      f'<manifest ',
+                      1
+                  )
+                  close = text.find(">")
+                  if close < 0:
+                      raise SystemExit("Invalid AndroidManifest.xml")
+                  text = text[:close+1] + f'\n    <uses-permission android:name="{permission}" />' + text[close+1:]
+          manifest.write_text(text)
           PY
 
       - name: Sync Capacitor
         run: npx cap sync android
 
-      - name: Verify Android configuration
+      - name: Verify project configuration
         run: |
-          grep -q 'minSdkVersion = 26' android/variables.gradle
-          grep -q 'compileSdkVersion = 37' android/variables.gradle
-          grep -q 'targetSdkVersion = 37' android/variables.gradle
-          grep -q "androidxCoreVersion = '1.19.1'" android/variables.gradle
+          grep -q 'compileSdkVersion = 36' android/variables.gradle
+          grep -q 'targetSdkVersion = 36' android/variables.gradle
           grep -q 'ir.arzanpoosh.store' capacitor.config.json
           grep -q 'android.permission.CAMERA' android/app/src/main/AndroidManifest.xml
           grep -q 'android.permission.RECORD_AUDIO' android/app/src/main/AndroidManifest.xml
@@ -106,13 +104,13 @@ jobs:
       - name: Verify APK output
         run: |
           test -s android/app/build/outputs/apk/debug/app-debug.apk
-          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -q "package: name='ir.arzanpoosh.store'"
-          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -q "targetSdkVersion:'37'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -q "package: name='ir.arzanpoosh.store'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging android/app/build/outputs/apk/debug/app-debug.apk | grep -q "targetSdkVersion:'36'"
 
       - name: Upload installable test APK
         uses: actions/upload-artifact@v4
         with:
-          name: arzanpoosh-android-debug-api37
+          name: arzanpoosh-android-debug-api36
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
