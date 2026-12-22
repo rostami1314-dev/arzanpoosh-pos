@@ -343,6 +343,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 .quick-suggestions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;max-height:190px;overflow:auto}
 .quick-suggestion{border:1px solid #c7d2fe;border-radius:20px;padding:8px 12px;background:#fff;color:#3730a3;font:12px Tahoma;max-width:100%;overflow-wrap:anywhere}
 .quick-suggestion:active{background:#e0e7ff}.quick-example-heading{flex-basis:100%;font-size:12px;font-weight:bold;color:#3730a3;margin-top:8px}.quick-example{background:#eef2ff}
+.sale-cart-card{border:1px solid var(--border,#e5e7eb);border-radius:16px}.sale-cart-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.sale-cart-heading h3{margin:0}.sale-cart-heading small,.sale-cart-info small,.sale-suggestion small{display:block;color:var(--muted,#64748b);font-size:11px;margin-top:4px}.sale-count{border-radius:999px;background:var(--surface-2,#eef2ff);padding:7px 11px;font-size:12px;font-weight:700}.sale-cart-line{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(100px,.8fr);align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--border,#e5e7eb)}.sale-cart-info{min-width:0}.sale-cart-info b{display:block}.sale-cart-info strong{display:block;margin-top:7px;font-size:12px}.sale-cart-controls{display:flex;align-items:center;gap:5px}.sale-qty-btn{width:32px;height:34px;border:0;border-radius:9px;background:var(--surface-2,#eef2ff);font-size:19px;font-weight:700}.sale-qty-input{width:48px;text-align:center;padding:7px 3px;border:1px solid var(--border,#d1d5db);border-radius:8px}.sale-line-total{text-align:left}.sale-line-total>b{display:block;font-size:12px}.sale-text-btn,.sale-remove-btn{border:0;background:transparent;padding:6px 3px;font-size:11px;color:var(--accent,#4f46e5);cursor:pointer}.sale-remove-btn{color:#dc2626}.sale-cart-actions{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px}.sale-empty{padding:22px;text-align:center;color:var(--muted,#64748b)}.sale-empty span,.sale-empty small{display:block}.sale-empty small{font-size:11px;margin-top:5px}.sale-suggestion{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-bottom:1px solid var(--border,#e5e7eb);cursor:pointer}.sale-suggestion-meta{text-align:left;white-space:nowrap}.sale-suggestion-meta small{display:block}@media(max-width:520px){.sale-cart-line{grid-template-columns:1fr auto;gap:8px}.sale-cart-info{grid-column:1/-1}.sale-line-total{text-align:right}.sale-cart-controls{justify-self:start}}
 </style>
 </head>
 <body>
@@ -593,9 +594,10 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <div id="cameraMsg" class="muted"></div>
 </div>
 
-<div class="card">
-<h3>سبد خرید</h3>
+<div class="card sale-cart-card">
+<div class="sale-cart-heading"><div><h3>سبد فروش</h3><small>پیش از تسویه می‌توانی کالا را تعویض یا حذف کنی.</small></div><span id="saleCartCount" class="sale-count">۰ عدد</span></div>
 <div id="cartList"></div>
+<div class="sale-cart-actions"><button class="sale-text-btn" type="button" onclick="clearSaleCart()">پاک‌کردن کل سبد</button><button class="sale-text-btn" type="button" onclick="cancelReplaceCartItem()">لغو تعویض کالا</button></div>
 <div class="grid">
 <div><label>تخفیف کل (تومان)</label><input id="saleDiscount" type="number" min="0" value="0" oninput="renderCart()"></div>
 <div><label>نام مشتری</label><input id="saleCustomer" placeholder="برای نسیه الزامی"></div>
@@ -1559,14 +1561,16 @@ function adjustStock(){
 
 /* جستجو و سبد فروش */
 
+let saleReplaceTargetId=null;
 function searchSell(){
  let q=$('sellSearch').value.trim().toLowerCase();
  let a=db.products.filter(p=>p.active!==false&&q&&
  [p.name,p.barcode,p.color,p.size,p.category,p.brand].join(' ').toLowerCase().includes(q)).slice(0,15);
  $('sellSuggest').innerHTML=a.map(p=>`
- <div class="item" onclick="addCart('${p.id}')">
- ${escapeHTML(p.name)} ${escapeHTML(p.color||'')} ${escapeHTML(p.size||'')} | ${money(p.price)} تومان | موجودی ${money(p.stock)}
- </div>`).join('');
+ <div class="sale-suggestion" onclick="${saleReplaceTargetId?'replaceCartItem(\\''+p.id+'\\')':'addCart(\\''+p.id+'\\')'}">
+ <div><b>${escapeHTML(p.name)}</b><small>${escapeHTML([p.color,p.size,p.brand].filter(Boolean).join(' · '))}</small></div>
+ <div class="sale-suggestion-meta"><b>${money(p.price)} تومان</b><small>موجودی: ${money(p.stock)}</small></div>
+ </div>`).join('')|| (q?'<div class="muted">کالایی پیدا نشد.</div>':'');
 }
 function quickAdd(){
  let q=$('sellSearch').value.trim().toLowerCase();
@@ -1607,14 +1611,54 @@ function finalTotal(){
 }
 function renderCart(){
  $('cartList').innerHTML=cart.map(x=>`
- <div class="item"><b>${x.name}</b>
- <div class="muted">${x.color||''} ${x.size||''} | ${x.barcode}</div>
- ${money(x.price)} × ${x.qty} = ${money(x.price*x.qty)}
- <button class="action" onclick="changeQty('${x.id}',1)">+</button>
- <button class="action gray" onclick="changeQty('${x.id}',-1)">−</button>
- </div>`).join('')||'سبد خرید خالی است';
+ <div class="sale-cart-line">
+  <div class="sale-cart-info"><b>${escapeHTML(x.name)}</b><small>${escapeHTML([x.color,x.size].filter(Boolean).join(' · '))} | بارکد: ${escapeHTML(x.barcode||'-')}</small><strong>${money(x.price)} تومان</strong></div>
+  <div class="sale-cart-controls"><button class="sale-qty-btn" type="button" onclick="changeQty('${x.id}',-1)" aria-label="کاهش تعداد">−</button><input class="sale-qty-input" type="number" min="1" max="${Math.max(1,Number(db.products.find(p=>p.id===x.id)?.stock)||x.qty)}" value="${x.qty}" onchange="setCartQty('${x.id}',this.value)" aria-label="تعداد"><button class="sale-qty-btn" type="button" onclick="changeQty('${x.id}',1)" aria-label="افزایش تعداد">+</button></div>
+  <div class="sale-line-total"><b>${money(x.price*x.qty)} تومان</b><button class="sale-text-btn" type="button" onclick="beginReplaceCartItem('${x.id}')">تعویض کالا</button><button class="sale-remove-btn" type="button" onclick="removeCartItem('${x.id}')">حذف از سبد</button></div>
+ </div>`).join('')||'<div class="sale-empty"><span>سبد خرید خالی است</span><small>نام کالا یا بارکد را جستجو یا اسکن کن.</small></div>';
  $('cartSub').textContent=money(subtotal());
  $('cartTotal').textContent=money(finalTotal());
+ const count=cart.reduce((a,x)=>a+x.qty,0);
+ const countEl=$('saleCartCount');if(countEl)countEl.textContent=count+' عدد';
+}
+function setCartQty(id,value){
+ const x=cart.find(v=>v.id===id),p=db.products.find(v=>v.id===id),qty=Number(value);
+ if(!x||!p)return;
+ if(!Number.isInteger(qty)||qty<1)return alert('تعداد باید عدد صحیح و حداقل یک باشد.'),renderCart();
+ if(qty>p.stock)return alert('موجودی کافی نیست؛ موجودی فعلی '+p.stock+' عدد است.'),renderCart();
+ x.qty=qty;renderCart();
+}
+function removeCartItem(id){
+ const x=cart.find(v=>v.id===id);if(!x)return;
+ cart=cart.filter(v=>v.id!==id);renderCart();
+}
+function clearSaleCart(){
+ if(!cart.length)return;
+ if(!confirm('تمام کالاهای سبد خرید حذف شوند؟'))return;
+ cart=[];$('saleDiscount').value='0';renderCart();
+}
+function beginReplaceCartItem(id){
+ if(!cart.some(x=>x.id===id))return;
+ saleReplaceTargetId=id;
+ $('sellSearch').focus();
+ $('sellSearch').value='';
+ $('sellSearch').placeholder='نام یا بارکد کالای جایگزین را وارد کن';
+ $('sellSuggest').innerHTML='<div class="notice">کالای جایگزین را جستجو و انتخاب کن؛ کالای قبلی تا انتخاب جایگزین در سبد باقی می‌ماند.</div>';
+}
+function cancelReplaceCartItem(){
+ saleReplaceTargetId=null;
+ $('sellSearch').placeholder='بارکد را وارد یا اسکن کنید';
+ $('sellSearch').value='';$('sellSuggest').innerHTML='';
+}
+function replaceCartItem(newId){
+ const target=cart.find(x=>x.id===saleReplaceTargetId),p=db.products.find(x=>x.id===newId);
+ if(!target||!p||p.active===false)return;
+ if(newId===target.id){cancelReplaceCartItem();return;}
+ const already=cart.find(x=>x.id===newId);
+ if(already){alert('این کالا از قبل در سبد هست؛ تعداد همان ردیف را تغییر بده.');return;}
+ if(Number(p.stock)<1)return alert('این کالا موجودی ندارد.');
+ cart=cart.map(x=>x.id===saleReplaceTargetId?{id:p.id,name:p.name,category:p.category||'',brand:p.brand||'',barcode:p.barcode,color:p.color,size:p.size,price:p.price,buy:p.buy,qty:1}:x);
+ cancelReplaceCartItem();renderCart();
 }
 function paymentFields(){
  $('mixedFields').classList.toggle('hidden',$('payType').value!=='mixed');
