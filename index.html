@@ -886,7 +886,7 @@ let db={
 };
 
 let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false,lastSavedDB=null;
-let cameraZXingReader=null,cameraZXingLoading=null;
+let cameraZXingReader=null,cameraZXingLoading=null,cameraZXingControls=null;
 let voiceContext={lastProductIds:[],lastSection:'home',lastCustomer:''};
 let returnCameraStream=null,returnDetector=null,returnCameraTimer=null,returnScanBusy=false;
 let purchaseReturnCameraStream=null,purchaseReturnDetector=null,purchaseReturnCameraTimer=null,purchaseReturnScanBusy=false;
@@ -3280,13 +3280,13 @@ function closeFieldBarcodePanel(){stopFieldBarcodeScan();$('fieldBarcodePanel')?
 /* اسکن بارکد با دوربین */
 
 async function loadZXingScanner(){
- if(window.ZXing?.BrowserMultiFormatReader)return window.ZXing;
+ if(window.ZXingBrowser?.BrowserMultiFormatReader)return window.ZXingBrowser;
  if(cameraZXingLoading)return cameraZXingLoading;
  cameraZXingLoading=new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src='https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';
+  script.src='https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js';
   script.async=true;
-  script.onload=()=>window.ZXing?.BrowserMultiFormatReader?resolve(window.ZXing):reject(Error('کتابخانه بارکدخوان بارگذاری نشد'));
+  script.onload=()=>window.ZXingBrowser?.BrowserMultiFormatReader?resolve(window.ZXingBrowser):reject(Error('کتابخانه تخصصی اسکن بارکد بارگذاری نشد'));
   script.onerror=()=>reject(Error('دریافت موتور بارکدخوان ناموفق بود؛ اتصال اینترنت را بررسی کن.'));
   document.head.appendChild(script);
  });
@@ -3330,14 +3330,14 @@ async function startCamera(){
    msg.textContent='بارکدخوان آماده است؛ بارکد را صاف و با نور کافی مقابل دوربین بگیر.';
    // در ZXing نسخه library اسکن پیوسته با decodeFromStream انجام می‌شود.
    const scanStream=cameraStream;
-   cameraZXingReader.decodeFromStream(scanStream,video,(result,error)=>{
+   cameraZXingReader.decodeFromVideoElement(video,(result,error)=>{
     if(result?.getText){acceptSaleCameraCode(result.getText());return;}
     if(error&&error.name!=='NotFoundException'&&error.name!=='ChecksumException'&&error.name!=='FormatException'){
      console.warn('ZXing scan:',error);
      msg.textContent='خطای موتور اسکن: '+(error.message||error.name||'خطای نامشخص');
     }
-   }).catch(error=>{
-    console.error('ZXing stream scan failed:',error);
+   }).then(controls=>{cameraZXingControls=controls;}).catch(error=>{
+    console.error('ZXing video scan failed:',error);
     if(cameraStream)msg.textContent='شروع اسکن ناموفق بود: '+(error?.message||'خطای نامشخص');
    });
    return;
@@ -3369,6 +3369,7 @@ async function startCamera(){
  }
 }
 function stopCamera(){
+ if(cameraZXingControls){try{cameraZXingControls.stop();}catch(e){console.warn(e);}cameraZXingControls=null;}
  if(cameraZXingReader){try{cameraZXingReader.reset();}catch(e){console.warn(e);}cameraZXingReader=null;}
  if(cameraTimer){
   clearInterval(cameraTimer);
