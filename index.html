@@ -868,7 +868,8 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <div class="card" style="margin:10px 0;background:#f8faff"><b>مهلت انتظار بازیافت</b><div class="row"><select id="barcodeRecycleDays"><option value="3">۳ روز</option><option value="7">۷ روز</option><option value="14">۱۴ روز</option><option value="20">۲۰ روز (پیش‌فرض)</option><option value="30">۳۰ روز</option><option value="45">۴۵ روز</option><option value="60">۶۰ روز</option></select><button class="action green" type="button" onclick="saveBarcodeRecycleSettings()">ذخیره مهلت</button></div><div class="muted" id="barcodeRecycleSummary"></div></div>
 <div class="grid"><div class="stat">در انتظار<b id="barcodeRecycleWaiting">۰</b></div><div class="stat">آماده بازیافت<b id="barcodeRecycleReady">۰</b></div></div>
 <label for="recycleBarcode">بارکد لیبل</label>
-<div class="row"><input id="recycleBarcode" inputmode="numeric" placeholder="بارکد را اسکن یا وارد کن" onkeydown="if(event.key==='Enter')findRecycleBarcode()"><button class="action" type="button" onclick="findRecycleBarcode()">بررسی بارکد</button></div>
+<div class="row"><input id="recycleBarcode" inputmode="numeric" placeholder="بارکد را اسکن یا وارد کن" onkeydown="if(event.key==='Enter')findRecycleBarcode()"><button class="action" type="button" onclick="startRecycleCamera()">📷 دوربین فروش</button><button class="action gray" type="button" onclick="findRecycleBarcode()">بررسی بارکد</button></div>
+<video id="recycleCamera" class="hidden" autoplay playsinline muted style="width:100%;max-height:260px;background:#111;border-radius:12px"></video><div id="recycleCameraMsg" class="muted" aria-live="polite"></div><button id="recycleCameraStop" class="action red hidden" type="button" onclick="stopRecycleCamera()">بستن دوربین</button>
 <div id="recycleSourceResult"></div>
 <div id="recycleAssignBox" class="hidden">
 <label for="recycleTarget">کالای مقصد برای دریافت بارکد</label>
@@ -896,6 +897,7 @@ let db={
 };
 
 let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false,lastSavedDB=null;
+let recycleCameraStream=null,recycleCameraDetector=null,recycleCameraTimer=null,recycleCameraBusy=false,recycleCameraZXingReader=null,recycleCameraZXingControls=null;
 let cameraZXingReader=null,cameraZXingLoading=null,cameraZXingControls=null;
 let voiceContext={lastProductIds:[],lastSection:'home',lastCustomer:''};
 let returnCameraStream=null,returnDetector=null,returnCameraTimer=null,returnScanBusy=false;
@@ -3001,6 +3003,73 @@ function saveBarcodeRecycleSettings(){
  if(!save()){db=JSON.parse(snapshot);normalizeDB();return alert('ذخیره مهلت ناموفق بود.');}
  commitCriticalMutation(snapshot,'تنظیم مهلت بازیافت بارکد').then(ok=>{if(ok){renderBarcodeRecycle();alert('مهلت بازیافت روی '+days+' روز تنظیم شد.');}});
 }
+async function startRecycleCamera(){
+ try{
+  stopRecycleCamera();
+  const video=$('recycleCamera'),msg=$('recycleCameraMsg'),stop=$('recycleCameraStop');
+  if(!navigator.mediaDevices?.getUserMedia){msg.textContent='دسترسی دوربین فعال نیست؛ برنامه را با HTTPS و Chrome باز کن.';return;}
+  try{
+   recycleCameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}});
+  }catch(cameraError){
+   console.warn('Recycle rear camera request failed; trying default camera:',cameraError);
+   recycleCameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
+  }
+  video.setAttribute('playsinline','');video.setAttribute('autoplay','');video.muted=true;
+  video.srcObject=recycleCameraStream;video.classList.remove('hidden');stop.classList.remove('hidden');await video.play();
+  msg.textContent='دوربین وصل شد؛ در حال آماده‌سازی بارکدخوان...';
+  try{
+   const ZX=await loadZXingScanner();
+   if(!recycleCameraStream)return;
+   recycleCameraZXingReader=new ZX.BrowserMultiFormatReader(undefined,120);
+   msg.textContent='بارکدخوان آماده است؛ بارکد را مقابل دوربین قرار بده.';
+   recycleCameraZXingReader.decodeFromVideoElement(video,(result,error)=>{
+    if(result?.getText){
+     const code=result.getText().trim();
+     $('recycleBarcode').value=code;
+     msg.textContent='بارکد خوانده شد: '+code;
+     stopRecycleCamera();findRecycleBarcode();
+     return;
+    }
+    if(error&&error.name!=='NotFoundException'&&error.name!=='ChecksumException'&&error.name!=='FormatException')console.warn('Recycle ZXing scan:',error);
+   }).then(controls=>{recycleCameraZXingControls=controls;}).catch(error=>{
+    console.error('Recycle ZXing scan failed:',error);
+    if(recycleCameraStream)msg.textContent='شروع اسکن ناموفق بود: '+(error?.message||'خطای نامشخص');
+   });
+   return;
+  }catch(zxingError){console.warn('Recycle ZXing unavailable; trying native scanner:',zxingError);}
+  if(!('BarcodeDetector' in window))throw Error('موتور اسکن در دسترس نیست؛ اتصال اینترنت را بررسی کن.');
+  const formats=await BarcodeDetector.getSupportedFormats();
+  const supported=['ean_13','code_39','code_128','ean_8','upc_a','upc_e','itf'].filter(x=>formats.includes(x));
+  if(!supported.length)throw Error('فرمت بارکد پشتیبانی نمی‌شود.');
+  recycleCameraDetector=new BarcodeDetector({formats:supported});
+  recycleCameraTimer=setInterval(async()=>{
+   if(recycleCameraBusy||!recycleCameraStream||video.readyState<2)return;
+   recycleCameraBusy=true;
+   try{
+    const found=await recycleCameraDetector.detect(video);
+    if(found.length&&found[0].rawValue){
+     $('recycleBarcode').value=found[0].rawValue.trim();
+     msg.textContent='بارکد خوانده شد: '+found[0].rawValue.trim();
+     stopRecycleCamera();findRecycleBarcode();
+    }
+   }catch(e){console.warn('Recycle barcode detection:',e);}
+   finally{recycleCameraBusy=false;}
+  },250);
+ }catch(e){
+  stopRecycleCamera();
+  const msg=$('recycleCameraMsg');if(msg)msg.textContent='اتصال دوربین ناموفق بود: '+(e?.message||'مجوز دوربین یا HTTPS را بررسی کن.');
+  console.error('Recycle camera startup error:',e);
+ }
+}
+function stopRecycleCamera(){
+ if(recycleCameraZXingControls){try{recycleCameraZXingControls.stop();}catch(e){console.warn(e);}recycleCameraZXingControls=null;}
+ if(recycleCameraZXingReader){try{recycleCameraZXingReader.reset();}catch(e){console.warn(e);}recycleCameraZXingReader=null;}
+ if(recycleCameraTimer){clearInterval(recycleCameraTimer);recycleCameraTimer=null;}
+ if(recycleCameraStream){recycleCameraStream.getTracks().forEach(t=>t.stop());recycleCameraStream=null;}
+ const video=$('recycleCamera');if(video){video.pause();video.srcObject=null;video.classList.add('hidden');}
+ $('recycleCameraStop')?.classList.add('hidden');
+ recycleCameraDetector=null;recycleCameraBusy=false;
+}
 function renderBarcodeRecycle(){
  updateBarcodeRecycleQueue();
  const days=barcodeRecycleDays(),waiting=(db.barcodeRecycleQueue||[]).filter(q=>q.status==='waiting'),ready=(db.barcodeRecycleQueue||[]).filter(q=>q.status==='ready');
@@ -4461,7 +4530,7 @@ storageBoot.style.cssText='position:fixed;inset:0;z-index:30000;display:flex;ali
 storageBoot.textContent='در حال بررسی و آماده‌سازی امن اطلاعات ارزان‌پوش...';
 document.body.appendChild(storageBoot);
 window.addEventListener('beforeunload',(event)=>{
- stopCamera();stopReturnCamera();stopPurchaseReturnCamera();
+ stopCamera();stopReturnCamera();stopPurchaseReturnCamera();stopRecycleCamera();
  if(primarySavePending>0){event.preventDefault();event.returnValue='ذخیره اطلاعات هنوز کامل نشده است.';}
 });
 $('pCategory').addEventListener('change',()=>updateProductSizeOptions(false));
