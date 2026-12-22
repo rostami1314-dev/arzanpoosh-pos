@@ -186,6 +186,7 @@ hr{border-top-color:var(--line)}
 .dash-metric.primary b{color:#4338ca}
 .dash-chart-card{padding:15px 12px}
 .dash-trend-tabs{display:flex;gap:7px;justify-content:flex-end;margin-bottom:12px;flex-wrap:wrap}.dash-trend-tabs .action{min-width:58px}
+.dash-stock-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.dash-stock-category{border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}.dash-stock-category span{font-size:12px;color:var(--muted,#64748b)}.dash-stock-category b{font-size:19px}.dash-stock-category small{font-size:10px;color:var(--muted,#64748b)}.dash-stock-subtitle{font-size:12px;font-weight:700;margin:10px 0 6px}
 .dash-trend{height:190px;display:flex;align-items:flex-end;justify-content:space-around;gap:8px;padding:8px 2px 0}
 .dash-bar-col{height:100%;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}
 .dash-bar-col>b{font-size:9px;color:#69758c;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -422,7 +423,13 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <div class="dash-two">
  <div class="card dash-info-card"><h3>وضعیت انبار</h3>
   <div class="dash-stock-summary"><div><span>تعداد کل موجودی</span><b id="dStock">۰</b></div><div><span>تنوع کم‌موجود</span><b class="warn-text" id="dLow">۰</b></div></div>
-  <div id="lowStock" class="dash-list"></div>
+  <div class="dash-stock-categories">
+   <div class="dash-stock-category"><span>بچگانه</span><b id="dStockKids">۰</b><small id="dStockKidsLow">کم‌موجود: ۰</small></div>
+   <div class="dash-stock-category"><span>زنانه</span><b id="dStockWomen">۰</b><small id="dStockWomenLow">کم‌موجود: ۰</small></div>
+   <div class="dash-stock-category"><span>مردانه</span><b id="dStockMen">۰</b><small id="dStockMenLow">کم‌موجود: ۰</small></div>
+   <div class="dash-stock-category"><span>سایر</span><b id="dStockOther">۰</b><small id="dStockOtherLow">کم‌موجود: ۰</small></div>
+  </div>
+  <div class="dash-stock-subtitle">کالاهای کم‌موجود</div><div id="lowStock" class="dash-list"></div>
  </div>
  <div class="card dash-info-card"><h3>وضعیت مالی</h3>
   <div class="dash-finance-row"><span>بدهی مشتریان</span><b id="dDebt">۰</b></div>
@@ -2446,6 +2453,14 @@ function renderHome(){
  $('dDebt').textContent=money(db.customers.reduce((a,c)=>a+(Number(c.debt)||0),0));
  $('dStock').textContent=money(stockItems.reduce((a,p)=>a+(Number(p.stock)||0),0));
  $('dLow').textContent=money(low.length);
+ const stockGroups=[['بچگانه','Kids'],['زنانه','Women'],['مردانه','Men'],['سایر','Other']];
+ stockGroups.forEach(([category,key])=>{
+  const group=stockItems.filter(p=>(p.category||'سایر')===category);
+  const groupQty=group.reduce((sum,p)=>sum+(Number(p.stock)||0),0);
+  const groupLow=group.filter(p=>(Number(p.stock)||0)<=(Number(p.min)||0)).length;
+  $('dStock'+key).textContent=money(groupQty);
+  $('dStock'+key+'Low').textContent='کم‌موجود: '+money(groupLow);
+ });
  $('dExpenses').textContent=money(ex);
  $('dNet').textContent=money(profit-ex);
  $('dCash').textContent=money(cash);
