@@ -767,6 +767,9 @@ function normalizeDB(){
  db.expenses.forEach(e=>{if(!e.day)e.day=e.date?localDay(new Date(e.date)):today();});
  db.returns.forEach(r=>{if(!r.day)r.day=r.date?localDay(new Date(r.date)):today();});
 }
+// Seed from the user's supplied 2026-12-22 backup. Applied only on a truly empty install.
+const FIRST_INSTALL_BACKUP={"products":[{"id":"mxxs2f16eei6spi","name":"بلوز یقه فانوسی","category":"بچه گانه","brand":"","color":"","size":"۳۵.۴۰.۴۵","buy":522000,"price":850000,"stock":24,"min":2,"barcode":"0448935087312","active":false,"modelId":"legacy-model:%D8%A8%D9%84%D9%88%D8%B2%20%DB%8C%D9%82%D9%87%20%D9%81%D8%A7%D9%86%D9%88%D8%B3%DB%8C%7C%D8%A8%DA%86%D9%87%20%DA%AF%D8%A7%D9%86%D9%87%7C"}],"sales":[],"customers":[],"settlements":[],"returns":[],"purchases":[],"purchaseReturns":[],"suppliers":[],"expenses":[],"inventoryMovements":[{"id":"mxxu394d5k7gg8v","productId":"mxxs2f16eei6spi","productName":"بلوز یقه فانوسی","barcode":"0448935087312","type":"موجودی آغاز دفتر","qty":24,"before":0,"after":24,"reason":"ثبت موجودی فعلی هنگام راه‌اندازی دفتر گردش","reference":"","date":"2026-12-21T22:15:51.277Z","day":"2026-12-22","dateText":"۱۴۰۵ دی ۱, سه‌شنبه","timeText":"۰۱:۴۵:۵۱"}],"inventoryLedgerInitialized":true,"stocktakes":[],"cashClosings":[],"audit":[{"id":"mxxs2tkuxwl21ly","date":"2026-12-21T21:19:31.902Z","day":"2026-12-22","dateText":"۱۴۰۵ دی ۱, سه‌شنبه","timeText":"۰۰:۴۹:۳۱","action":"غیرفعال‌سازی کالا","detail":"بلوز یقه فانوسی"},{"id":"mxxs2f16c6vbx0o","date":"2026-12-21T21:19:13.051Z","day":"2026-12-22","dateText":"۱۴۰۵ دی ۱, سه‌شنبه","timeText":"۰۰:۴۹:۱۳","action":"ثبت کالا","detail":"بلوز یقه فانوسی / 0448935087312"}],"cash":{"opening":0},"settings":{"pin":"","productVariantSchema":1,"labelDesign":{"width":40,"height":30,"margin":1,"elements":{"brand":{"label":"نام فروشگاه","kind":"brand","text":"ارزان‌پوش","x":2,"y":1,"w":36,"h":4,"font":10,"bold":true,"show":true,"rotate":0},"name":{"label":"نام کالا","kind":"name","x":2,"y":6,"w":36,"h":5,"font":9,"bold":true,"show":true,"rotate":0},"variant":{"label":"رنگ و سایز","kind":"variant","x":2,"y":12,"w":36,"h":4,"font":8,"bold":false,"show":true,"rotate":0},"price":{"label":"قیمت","kind":"price","x":2,"y":17,"w":36,"h":4,"font":9,"bold":true,"show":false,"rotate":0},"barcode":{"label":"بارکد کالا","kind":"barcode","barcodeType":"EAN13","x":3,"y":21,"w":34,"h":8,"font":7,"bold":false,"show":true,"rotate":0}}}},"version":4};
+
 function migrate(){
  let raw=localStorage.getItem(KEY);
  if(!raw){
@@ -778,6 +781,9 @@ function migrate(){
  if(raw){
   try{db={...db,...JSON.parse(raw)};}
   catch(e){alert('اطلاعات قبلی قابل خواندن نیست. قبل از ادامه فایل پشتیبان را بررسی کنید.');}
+ }else{
+  // Preserve the supplied backup exactly; never overwrite existing local data.
+  db={...db,...JSON.parse(JSON.stringify(FIRST_INSTALL_BACKUP))};
  }
  normalizeDB();
  if(!db.inventoryLedgerInitialized){
