@@ -64,8 +64,8 @@ jobs:
           p = Path("android/variables.gradle")
           s = p.read_text()
           for key, value in (("compileSdkVersion", "36"), ("targetSdkVersion", "36")):
-              pattern = rf"(?m)^(\\s*{key}\\s*=\\s*).*$"
-              s, count = re.subn(pattern, rf"\\g<1>{value}", s)
+              pattern = rf"(?m)^(\s*{key}\s*=\s*).*$"
+              s, count = re.subn(pattern, rf"\g<1>{value}", s)
               if count != 1:
                   raise SystemExit(f"Could not safely set {key}; matches={count}")
           p.write_text(s)
