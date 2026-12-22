@@ -238,6 +238,13 @@ hr{border-top-color:var(--line)}
  <div class="muted">برای تمام‌کردن ضبط، بگویید «پایان». تشخیص گفتار به پشتیبانی مرورگر و مجوز میکروفون وابسته است.</div>
 </section>
 
+<section class="card no-print" id="devicePermissionPanel" style="margin:10px auto;max-width:1100px">
+ <h3>دسترسی دوربین و میکروفون</h3>
+ <p class="muted">برای اسکن بارکد با دوربین و استفاده از دستیار صوتی، یک‌بار اجازه دسترسی را صادر کنید.</p>
+ <button class="action purple" id="devicePermissionBtn" type="button" onclick="requestDevicePermissions()">فعال‌سازی دوربین و میکروفون</button>
+ <div id="devicePermissionStatus" class="muted" aria-live="polite">هنوز دسترسی بررسی نشده است.</div>
+</section>
+
 <main>
 
 <section id="home">
@@ -2393,6 +2400,35 @@ function stopCamera(){
  }
 
  $('cameraMsg').textContent='';
+}
+
+/* درخواست مجوز دوربین و میکروفون با اقدام مستقیم کاربر */
+async function requestDevicePermissions(){
+ const status=$('devicePermissionStatus');
+ const button=$('devicePermissionBtn');
+ if(!navigator.mediaDevices?.getUserMedia){
+  status.textContent='این محیط دسترسی رسانه را پشتیبانی نمی‌کند؛ برنامه را از نشانی امن HTTPS باز کنید.';
+  return;
+ }
+ button.disabled=true;
+ status.textContent='در انتظار تأیید مجوزهای دوربین و میکروفون...';
+ let stream=null;
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+  status.textContent='دسترسی دوربین و میکروفون با موفقیت فعال شد. برای استفاده، دکمه اسکن یا فرمان صوتی را بزنید.';
+ }catch(error){
+  const messages={
+   'NotAllowedError':'اجازه دسترسی رد شده است. از تنظیمات سایت/برنامه، دوربین و میکروفون را روی Allow قرار دهید.',
+   'PermissionDeniedError':'اجازه دسترسی رد شده است. مجوز دوربین و میکروفون را در تنظیمات فعال کنید.',
+   'NotFoundError':'دوربین یا میکروفون روی دستگاه پیدا نشد.',
+   'NotReadableError':'دوربین یا میکروفون در برنامه دیگری در حال استفاده است.',
+   'SecurityError':'دسترسی فقط در محیط امن HTTPS امکان‌پذیر است.'
+  };
+  status.textContent=messages[error.name]||('فعال‌سازی انجام نشد: '+(error.message||error.name||'خطای نامشخص'));
+ }finally{
+  if(stream)stream.getTracks().forEach(track=>track.stop());
+  button.disabled=false;
+ }
 }
 
 /* دستیار صوتی ارزان‌پوش - فرمان چندبخشی با پایان صوتی */
