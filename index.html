@@ -453,7 +453,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <option value="هودی"></option><option value="سویشرت"></option><option value="بافت"></option><option value="پلیور"></option>
 <option value="ژاکت"></option><option value="جلیقه"></option><option value="کت"></option><option value="پالتو"></option>
 <option value="بارانی"></option><option value="تونیک"></option><option value="دامن"></option><option value="لگ"></option>
-<option value="شلوارک"></option><option value="تاپ"></option><option value="زیرپوش"></option><option value="لباس راحتی"></option>
+<option value="شلوارک"></option><option value="شلوارک لی"></option><option value="شلوارک راحتی"></option><option value="شلوار راحتی"></option><option value="تاپ"></option><option value="زیرپوش"></option><option value="لباس راحتی"></option>
 <option value="لباس خواب"></option><option value="ست لباس"></option><option value="لباس مجلسی"></option><option value="لباس نوزادی"></option>
 <option value="بادی"></option><option value="سرهمی"></option><option value="جوراب"></option><option value="کلاه"></option>
 <option value="شال"></option><option value="روسری"></option><option value="لباس ورزشی"></option><option value="مایو"></option>
@@ -3152,10 +3152,13 @@ function voiceCanonicalText(value){
   .replace(/تی شرت/g,'تیشرت')
   .replace(/شلوار جین/g,'شلوار لی')
   .replace(/شلوارلی/g,'شلوار لی')
+  .replace(/شلوارک جین/g,'شلوارک لی')
+  .replace(/شلوارکلی/g,'شلوارک لی')
+  .replace(/شلوارک راحتی/g,'شلوارک راحتی')
   .replace(/دورس/g,'سویشرت');
 }
 function voiceCatalogHelp(kind){
- const models='بلوز، تیشرت، شلوار لی، شلوار، کاپشن، سارافون، پیراهن، مانتو، هودی، سویشرت، بافت، پلیور، ژاکت، جلیقه، کت، پالتو، بارانی، تونیک، دامن، لگ، شلوارک، تاپ، زیرپوش، لباس راحتی، لباس خواب، ست لباس، لباس مجلسی، لباس نوزادی، بادی، سرهمی، جوراب، کلاه، شال، روسری، لباس ورزشی و مایو.';
+ const models='بلوز، تیشرت، شلوار لی، شلوار، شلوار راحتی، شلوارک، شلوارک لی، شلوارک راحتی، کاپشن، سارافون، پیراهن، مانتو، هودی، سویشرت، بافت، پلیور، ژاکت، جلیقه، کت، پالتو، بارانی، تونیک، دامن، لگ، شلوارک، تاپ، زیرپوش، لباس راحتی، لباس خواب، ست لباس، لباس مجلسی، لباس نوزادی، بادی، سرهمی، جوراب، کلاه، شال، روسری، لباس ورزشی و مایو.';
  const sizes='سایز بچگانه از ۳۰ تا ۷۰ با فاصله پنج؛ سایز شلوار از ۴۵ تا ۱۰۵ با فاصله پنج؛ سایز زنانه و مردانه شامل ال، ایکس ال، دو ایکس ال، سه ایکس ال و فری سایز است. اگر سایزی در کالاهای ثبت‌شده متفاوت باشد، همان سایز ثبت‌شده ملاک جست‌وجو است.';
  if(kind==='سایز'||kind==='اندازه')voiceSay(sizes);
  else if(kind==='دسته'||kind==='دسته بندی')voiceSay('دسته‌بندی‌های کالا شامل بچگانه، زنانه، مردانه و سایر است. '+sizes);
