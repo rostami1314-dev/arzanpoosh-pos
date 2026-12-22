@@ -1009,9 +1009,14 @@ async function flushPrimarySaves(){
 async function commitCriticalMutation(snapshot,context){
  try{await flushPrimarySaves();return true;}
  catch(error){
-  try{db=JSON.parse(snapshot);normalizeDB();save();await flushPrimarySaves();refresh();}
-  catch(restoreError){showPrimaryStorageError(restoreError);}
-  alert('ثبت '+context+' تأیید نشد؛ تغییرات برگشت داده شد. علت: '+(error.message||'خطای ذخیره‌سازی'));
+  try{
+   db=JSON.parse(snapshot);normalizeDB();
+   // اجازه تلاش مجدد برای ثبت snapshot قبلی؛ اگر فضای ذخیره‌سازی همچنان خراب باشد، خطا دوباره قفل می‌شود.
+   primaryStorageFailed=false;
+   if(!save())throw Error('بازیابی نسخه قبل از عملیات ممکن نشد');
+   await flushPrimarySaves();refresh();
+  }catch(restoreError){showPrimaryStorageError(restoreError);}
+  alert('ثبت '+context+' تأیید نشد. برنامه برای بازگرداندن اطلاعات قبلی تلاش کرد؛ علت: '+(error.message||'خطای ذخیره‌سازی'));
   return false;
  }
 }
