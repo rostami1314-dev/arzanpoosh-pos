@@ -338,7 +338,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 .quick-toggle{width:100%;min-height:42px}
 .quick-suggestions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;max-height:190px;overflow:auto}
 .quick-suggestion{border:1px solid #c7d2fe;border-radius:20px;padding:8px 12px;background:#fff;color:#3730a3;font:12px Tahoma;max-width:100%;overflow-wrap:anywhere}
-.quick-suggestion:active{background:#e0e7ff}
+.quick-suggestion:active{background:#e0e7ff}.quick-example-heading{flex-basis:100%;font-size:12px;font-weight:bold;color:#3730a3;margin-top:8px}.quick-example{background:#eef2ff}
 </style>
 </head>
 <body>
@@ -1141,7 +1141,9 @@ function saveProduct(fromVoice=false){
   size:$('pSize').value.trim(),
   buy,price,
   stock,min:minStock,
-  barcode,active:old?(old.active!==false):true
+  barcode,active:old?(old.active!==false):true,
+  createdAt:old?.createdAt||Date.now(),
+  updatedAt:Date.now()
  };
 
  if(old){
@@ -1206,7 +1208,7 @@ function refreshQuickKeyboard(target){
  const voice=target==='voiceQuickSuggestions',host=$(target);if(!host)return;
  const field=voice?$('voiceManualCommand'):$(quickKeyboardActiveField);
  const unique=a=>[...new Set(a.map(x=>String(x??'').trim()).filter(Boolean))];
- let values=[];
+ let values=[],examples=[];
  if(voice){
   const models=['فروش امروز','فروش این ماه','گزارش فروش','گزارش سود','موجودی کالا','کالاهای کم‌موجود','فروش','ثبت کالا','ثبت هزینه','بدهی مشتریان','بدهی تأمین‌کنندگان','مرجوعی','تسویه'];
   const products=(db.products||[]).filter(p=>p.active!==false);
@@ -1214,7 +1216,7 @@ function refreshQuickKeyboard(target){
  }else{
   const products=(db.products||[]).filter(p=>p.active!==false);
   const map={
-   pName:['بلوز','تیشرت','شلوار لی','شلوار','شلوارک','شلوارک لی','شلوارک راحتی','شلوار راحتی','هودی','سویشرت','مانتو','پیراهن','کاپشن'],
+   pName:['بلوز','شلوار','تیشرت','شلوارک','شلوار لی','شلوارک لی','شلوارک راحتی','شلوار راحتی','هودی','سویشرت','مانتو','پیراهن','کاپشن',...products.map(p=>p.name)],
    pBrand:products.map(p=>p.brand),
    pColor:['مشکی','سفید','طوسی','ذغالی','کرم','نسکافه‌ای','قهوه‌ای','سرمه‌ای','آبی','جین','سبز','زرشکی','صورتی','سایر',...products.map(p=>p.color)],
    pFit:['بگ','نیم‌بگ','فول‌بگ','مام‌فیت','مام‌استایل','شافل','چاکدار','اسکینی','راسته','بوت‌کات','وایدلگ','کارگو','جاگر','اسلش','آزاد','سایر'],
@@ -1222,10 +1224,18 @@ function refreshQuickKeyboard(target){
    pSize:['فری‌سایز','XS','S','M','L','XL','XXL','XXXL','۳۰','۳۵','۴۰','۴۵','۵۰','۵۵','۶۰','۶۵','۷۰','۷۵','۸۰','۸۵','۹۰','۹۵','۱۰۰','۱۰۵',...products.map(p=>p.size)]
   };
   values=unique(map[quickKeyboardActiveField]||[]);
+  const recent=[...products].sort((x,y)=>(Number(y.updatedAt||y.createdAt)||0)-(Number(x.updatedAt||x.createdAt)||0));
+  const seen=new Set();
+  examples=recent.filter(p=>{
+   const key=[p.name,p.brand,p.fit,p.print,p.fabric,p.detail,p.color,p.size].join('|');
+   if(seen.has(key))return false;seen.add(key);return true;
+  }).slice(0,8);
  }
  const query=(field?.value||'').trim().toLocaleLowerCase('fa');
  if(query)values=values.filter(v=>v.toLocaleLowerCase('fa').includes(query));
- host.innerHTML=values.slice(0,36).map(v=>'<button type="button" class="quick-suggestion" data-quick-value="'+escapeHTML(v)+'">'+escapeHTML(v)+'</button>').join('')||'<span class="muted">پیشنهادی پیدا نشد؛ می‌توانید متن دلخواه را وارد کنید.</span>';
+ const chips=values.slice(0,36).map(v=>'<button type="button" class="quick-suggestion" data-quick-value="'+escapeHTML(v)+'">'+escapeHTML(v)+'</button>').join('');
+ const examplesHtml=!voice&&examples.length?'<div class="quick-example-heading">نمونه ثبت‌های قبلی (از کالاهای ذخیره‌شده)</div>'+examples.map(p=>'<button type="button" class="quick-suggestion quick-example" data-quick-example="'+escapeHTML(p.id)+'">'+escapeHTML([p.name,p.brand,p.color,p.size,p.fit].filter(Boolean).join(' · '))+'</button>').join(''):'';
+ host.innerHTML=(chips||'<span class="muted">پیشنهادی پیدا نشد؛ می‌توانید متن دلخواه را وارد کنید.</span>')+examplesHtml;
 }
 function applyQuickSuggestion(value,target){
  if(target==='voiceQuickSuggestions'){
@@ -1255,6 +1265,15 @@ document.addEventListener('input',event=>{
  }
 });
 document.addEventListener('click',event=>{
+ const example=event.target.closest&&event.target.closest('[data-quick-example]');
+ if(example){
+  const p=(db.products||[]).find(x=>x.id===example.getAttribute('data-quick-example'));
+  if(!p)return;
+  const fields={pName:'name',pBrand:'brand',pColor:'color',pFit:'fit',pPrint:'print',pFabric:'fabric',pDetail:'detail',pSize:'size'};
+  Object.entries(fields).forEach(([id,key])=>{const el=$(id);if(el){el.value=p[key]||'';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));}});
+  quickKeyboardActiveField='pName';$('pName').focus();
+  return;
+ }
  const button=event.target.closest&&event.target.closest('[data-quick-value]');
  if(!button)return;
  const target=button.closest('#voiceQuickSuggestions')?'voiceQuickSuggestions':'productQuickSuggestions';
