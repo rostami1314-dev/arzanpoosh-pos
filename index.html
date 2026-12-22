@@ -2144,6 +2144,33 @@ function renderInventoryMovements(){
   <div class="muted">${escapeHTML(m.reason||'')}${m.reference?' | مرجع: '+escapeHTML(m.reference):''}</div>
  </div>`).join('')||'گردش موجودی ثبت نشده';
 }
+async function cancelReturn(returnId){
+ const r=db.returns.find(x=>x.id===returnId);if(!r)return;
+ const s=db.sales.find(x=>x.id===r.saleId);
+ const p=db.products.find(x=>x.id===r.productId);
+ const amount=Number(r.refund)||0,qty=Number(r.qty)||0,reduction=Number(r.debtReduction)||0;
+ if(!confirm('مرجوعی فاکتور '+r.invoiceNo+' برای «'+(r.productName||'کالا')+'» با تعداد '+qty+' باطل شود؟ موجودی، بدهی و گزارش‌های مالی اصلاح می‌شوند.'))return;
+ const snapshot=JSON.stringify(db);
+ if(r.condition==='good'&&p){
+  if(Number(p.stock)<qty)return alert('موجودی فعلی برای ابطال این مرجوعی کافی نیست؛ ابتدا موجودی را بررسی کن.');
+  p.stock-=qty;
+  addStockMovement(p,-qty,'ابطال مرجوعی','ابطال مرجوعی فاکتور '+r.invoiceNo,r.invoiceNo);
+ }
+ if(s){
+  s.returnedTotal=Math.max(0,(Number(s.returnedTotal)||0)-amount);
+  if(reduction>0&&Number.isFinite(s.debtRemaining))s.debtRemaining+=reduction;
+ }
+ if(reduction>0&&s?.customer){
+  const customer=db.customers.find(x=>x.name===s.customer);
+  if(customer)customer.debt=(Number(customer.debt)||0)+reduction;
+ }
+ db.returns=db.returns.filter(x=>x.id!==returnId);
+ log('ابطال مرجوعی','فاکتور '+r.invoiceNo+'؛ '+(r.productName||'کالا')+'؛ تعداد '+qty+'؛ مبلغ '+amount);
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();return;}
+ if(!await commitCriticalMutation(snapshot,'ابطال مرجوعی'))return;
+ refresh();
+ alert('مرجوعی باطل شد و موجودی و حساب‌ها اصلاح شدند.');
+}
 function renderReturns(){
  $('returnList').innerHTML=db.returns.slice().reverse().map(r=>
  `<div class="item">
@@ -2151,6 +2178,7 @@ function renderReturns(){
  | ${r.condition==='good'?'سالم':'معیوب'}
  | ${money(r.refund)} تومان | ${r.dateText}
  <div class="muted">${escapeHTML(r.reason||'')}${r.legacyDebtReview?' | فاکتور قدیمی: مانده بدهی نیازمند بررسی دستی است':''}</div>
+ <button class="action danger" type="button" onclick="cancelReturn('${r.id}')">ابطال این مرجوعی</button>
  </div>`).join('')||'مرجوعی ثبت نشده';
 }
 
