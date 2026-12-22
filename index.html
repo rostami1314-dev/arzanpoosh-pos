@@ -1761,7 +1761,7 @@ function renderSalesMini(){
  ${s.voided?'':'<button class="action red" onclick="voidSale(\''+s.id+'\')">ابطال فاکتور</button>'}
  </div>`).join('')||'فروشی ثبت نشده';
 }
-function voidSale(id){
+async function voidSale(id){
  const sale=db.sales.find(x=>x.id===id);
  if(!sale||sale.voided)return;
  if(db.returns.some(r=>r.saleId===id))return alert('این فاکتور سابقه مرجوعی دارد؛ برای جلوگیری از مغایرت، ابتدا وضعیت مرجوعی آن باید بررسی شود.');
@@ -1784,6 +1784,7 @@ function voidSale(id){
  }
  const refundText='مبلغ بازپرداخت: '+money(paidTotal)+' تومان (نقدی '+money(refundCash)+'، کارت‌خوان '+money(refundCard)+')';
  if(!confirm('فاکتور '+sale.invoiceNo+' باطل شود؟\nموجودی کالاها به انبار برمی‌گردد.\nمانده بدهی '+money(remaining)+' تومان اصلاح می‌شود.\n'+refundText+' در گردش صندوق به‌عنوان خروج وجه ثبت می‌شود.\nسابقه فاکتور حفظ خواهد شد.'))return;
+ const voidSnapshot=JSON.stringify(db);
  for(const item of (sale.items||[])){
   const p=db.products.find(x=>x.id===item.id);
   if(p){p.stock=(Number(p.stock)||0)+(Number(item.qty)||0);addStockMovement(p,Number(item.qty)||0,'ابطال فروش','بازگشت موجودی بابت ابطال فاکتور '+sale.invoiceNo,sale.invoiceNo);}
@@ -1797,6 +1798,7 @@ function voidSale(id){
  sale.voided=true;sale.voidedAt=voidRecord.dateText+' '+voidRecord.timeText;sale.voidReason='ابطال توسط کاربر';
  log('ابطال فاکتور','فاکتور '+sale.invoiceNo+'؛ '+refundText);
  if(!save())return;
+ if(!await commitCriticalMutation(voidSnapshot,'ابطال فاکتور'))return;
  refresh();
  alert('فاکتور باطل شد؛ موجودی، بدهی و گردش بازپرداخت صندوق اصلاح شدند.');
 }
@@ -1918,7 +1920,7 @@ function openReturnInvoice(id){
   </div>`;
  }).join('');
 }
-function processReturn(sid,pid){
+async function processReturn(sid,pid){
  const returnKey=sid+'|'+pid;
  if(returnProcessingKeys.has(returnKey))return alert('در حال ثبت مرجوعی این کالا هستیم؛ دوباره کلیک نکن.');
  let s=db.sales.find(x=>x.id===sid);
@@ -1937,6 +1939,7 @@ function processReturn(sid,pid){
   return alert('تعداد صحیح، علت مرجوعی و روش بازپرداخت معتبر را وارد کنید');
 
  returnProcessingKeys.add(returnKey);
+ const returnSnapshot=JSON.stringify(db);
  let unitDiscount=(item.discount||0)/Math.max(1,item.qty);
  let unitRefund=Math.max(0,item.price-unitDiscount);
  let refund=Math.round(unitRefund*qty);
@@ -1984,7 +1987,8 @@ function processReturn(sid,pid){
  s.returnedTotal=(s.returnedTotal||0)+refund;
  log('مرجوعی','فاکتور '+s.invoiceNo+'؛ '+item.name+'؛ '+qty);
 
- if(!save()){returnProcessingKeys.delete(returnKey);return;}
+ if(!save()){db=JSON.parse(returnSnapshot);normalizeDB();returnProcessingKeys.delete(returnKey);return;}
+ if(!await commitCriticalMutation(returnSnapshot,'مرجوعی')){returnProcessingKeys.delete(returnKey);return;}
  returnProcessingKeys.delete(returnKey);
  refresh();
  alert('مرجوعی ثبت شد؛ مبلغ '+money(refund)+' تومان');
@@ -2163,7 +2167,7 @@ function findPurchaseForReturn(){
  if(!matches.length){$('purchaseReturnMatches').textContent='برای این بارکد خرید با تعداد برگشت‌نخورده وجود ندارد.';return;}
  $('purchaseReturnMatches').innerHTML=matches.map(x=>{const returned=(db.purchaseReturns||[]).filter(r=>r.purchaseId===x.id).reduce((a,r)=>a+(Number(r.qty)||0),0);return `<div class="item"><b>${escapeHTML(x.productName)}</b> | ${escapeHTML(x.supplier)} | خرید ${escapeHTML(x.dateText||'')} | تعداد باقی‌مانده: ${money(x.qty-returned)} | قیمت خرید: ${money(x.cost)}<button class="action orange" data-purchase-return="${escapeHTML(x.id)}" onclick="returnPurchase(this.dataset.purchaseReturn)">ثبت برگشت از این خرید</button></div>`;}).join('');
 }
-function returnPurchase(purchaseId){
+async function returnPurchase(purchaseId){
  if(purchaseReturnProcessing)return alert('در حال ثبت برگشت خرید هستیم؛ کمی صبر کن.');
  const purchase=db.purchases.find(x=>x.id===purchaseId);if(!purchase)return;
  const returned=(db.purchaseReturns||[]).filter(r=>r.purchaseId===purchaseId).reduce((a,r)=>a+(Number(r.qty)||0),0);
@@ -2176,12 +2180,14 @@ function returnPurchase(purchaseId){
  if(!confirm('برگشت '+qty+' عدد به مبلغ '+money(amount)+' تومان ثبت شود؟ موجودی کم می‌شود؛ '+money(debtApplied)+' از بدهی کم و '+money(creditBalanceAdded)+' به اعتبار شما نزد تأمین‌کننده افزوده می‌شود.'))return;
  if((db.purchaseReturns||[]).some(r=>r.purchaseId===purchaseId&&Number(r.qty)>0&&r.idempotencyKey===purchaseId+'|'+returned+'|'+qty))return alert('این برگشت قبلاً ثبت شده است.');
  purchaseReturnProcessing=true;
+ const purchaseReturnSnapshot=JSON.stringify(db);
  product.stock-=qty;addStockMovement(product,-qty,'برگشت به تأمین‌کننده','برگشت خرید '+purchase.id,purchase.id);
  supplier.debt=Math.max(0,(Number(supplier.debt)||0)-debtApplied);
  supplier.creditBalance=(Number(supplier.creditBalance)||0)+creditBalanceAdded;
  db.purchaseReturns.unshift({id:uid(),idempotencyKey:purchaseId+'|'+returned+'|'+qty,purchaseId,supplier:supplier.name,productId:product.id,productName:product.name,barcode:product.barcode,qty,cost:purchase.cost,amount,debtApplied,creditBalanceAdded,...stamp()});
  log('برگشت به تأمین‌کننده',supplier.name+'؛ '+product.name+'؛ '+qty);
- if(!save()){purchaseReturnProcessing=false;return;}
+ if(!save()){db=JSON.parse(purchaseReturnSnapshot);normalizeDB();purchaseReturnProcessing=false;return;}
+ if(!await commitCriticalMutation(purchaseReturnSnapshot,'برگشت خرید')){purchaseReturnProcessing=false;return;}
  purchaseReturnProcessing=false;
  $('purchaseReturnBarcode').value='';$('purchaseReturnMatches').innerHTML='';refresh();alert('برگشت خرید ثبت شد.');
 }
