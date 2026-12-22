@@ -653,10 +653,11 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <input id="buySupplier" list="supplierOptions" placeholder="نام عمده‌فروش">
 <datalist id="supplierOptions"></datalist>
 <label>کالا</label>
-<select id="buyProduct"></select>
+<select id="buyProduct" onchange="syncPurchaseSellingPrice()"></select>
 <div class="grid">
 <div><label>تعداد</label><input id="buyQty" type="number" min="1" value="1"></div>
 <div><label>قیمت خرید واحد</label><input id="buyCost" type="number" min="0"></div>
+<div><label>قیمت فروش جدید برای کل موجودی این کالا</label><input id="buyNewPrice" type="number" min="0" placeholder="قیمت فروش جدید"></div>
 <div><label>پرداخت به تأمین‌کننده</label><input id="buyPaid" type="number" min="0" value="0"></div>
 </div>
 <button class="action green" onclick="recordPurchase()">ثبت خرید</button>
@@ -869,7 +870,7 @@ const OLDKEYS=['arzanpoosh_pos_v3','arzanpoosh_pos_v2','arzanpoosh_pos_v1'];
 let db={
  products:[],sales:[],customers:[],settlements:[],
  returns:[],purchases:[],purchaseReturns:[],suppliers:[],expenses:[],
- inventoryMovements:[],inventoryLedgerInitialized:false,
+ inventoryLots:[],inventoryMovements:[],inventoryLedgerInitialized:false,
  stocktakes:[],cashClosings:[],
  audit:[],cash:{opening:0,day:''},
  settings:{pin:''},version:4
@@ -1041,7 +1042,7 @@ function save(){
  return true;
 }
 function normalizeDB(){
- const arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryMovements','audit','stocktakes','cashClosings','voids'];
+ const arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryLots','inventoryMovements','audit','stocktakes','cashClosings','voids'];
  arrays.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
  db.cash=db.cash&&typeof db.cash==='object'?db.cash:{opening:0,day:''};
  db.settings=db.settings&&typeof db.settings==='object'?db.settings:{pin:''};
@@ -1053,6 +1054,7 @@ function normalizeDB(){
   if(!p.barcode)p.barcode='';
   if(p.active==null)p.active=true;
  });
+ db.products.forEach(p=>{const layered=db.inventoryLots.filter(x=>x.productId===p.id).reduce((n,x)=>n+Math.max(0,Number(x.qty)||0),0);const missing=Math.max(0,(Number(p.stock)||0)-layered);if(missing>0)db.inventoryLots.push({id:uid(),productId:p.id,qty:missing,unitCost:Math.max(0,Number(p.buy)||0),createdAt:Date.now(),source:'موجودی آغازین'});});
  // مهاجرت امن: رکوردهای قدیمی همان SKU مستقل می‌مانند؛ فقط شناسه مدل مشترک می‌گیرند.
  const modelIds=new Map();
  db.products.forEach(p=>{
