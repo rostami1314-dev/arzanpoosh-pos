@@ -462,6 +462,9 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <div><label>دسته‌بندی</label><select id="pCategory"><option value="">انتخاب دسته‌بندی</option><option value="بچگانه">بچگانه</option><option value="زنانه">زنانه</option><option value="مردانه">مردانه</option><option value="سایر">سایر</option></select></div>
 <div><label>برند / تولیدی</label><input id="pBrand"></div>
 <div><label>رنگ</label><input id="pColor"></div>
+<div><label>طرح / نوع چاپ</label><input id="pPrint" placeholder="مثلاً چاپ خرس، نوشته انگلیسی، گل‌دار"></div>
+<div><label>جنس پارچه</label><input id="pFabric" placeholder="مثلاً پنبه، دورس، جین، نخ"></div>
+<div><label>ویژگی ظاهری / جزئیات</label><input id="pDetail" placeholder="مثلاً چاپ جلو، گلدوزی، نگین‌دار، جیب‌دار"></div>
 <div><label>سایز</label><select id="pSize"><option value="">ابتدا دسته‌بندی و نوع کالا را انتخاب کنید</option></select></div>
 <div><label>قیمت خرید (تومان)</label><input id="pBuy" type="number" min="0"></div>
 <div><label>قیمت فروش (تومان)</label><input id="pPrice" type="number" min="0"></div>
@@ -1058,7 +1061,7 @@ function updateProductSizeOptions(preserveCurrent=true){
  select.value=current||'';
 }
 function clearProduct(){
- ['pId','pModelId','pName','pCategory','pBrand','pColor','pSize','pFit','pBuy','pPrice','pStock','pBarcode'].forEach(x=>$(x).value='');
+ ['pId','pModelId','pName','pCategory','pBrand','pColor','pSize','pFit','pPrint','pFabric','pDetail','pBuy','pPrice','pStock','pBarcode'].forEach(x=>$(x).value='');
  $('pMin').value=2;
  $('pTitle').textContent='ثبت کالا / تنوع جدید';
 }
@@ -1078,7 +1081,7 @@ function addVariantFrom(id){
  const p=db.products.find(x=>x.id===id);if(!p)return;
  clearProduct();
  $('pModelId').value=p.modelId||findModelId(p.name,p.category,p.brand);
- $('pName').value=p.name;$('pCategory').value=p.category||'';$('pBrand').value=p.brand||'';$('pFit').value=p.fit||'';
+ $('pName').value=p.name;$('pCategory').value=p.category||'';$('pBrand').value=p.brand||'';$('pFit').value=p.fit||'';$('pPrint').value=p.print||'';$('pFabric').value=p.fabric||'';$('pDetail').value=p.detail||'';
  $('pBuy').value=p.buy;$('pPrice').value=p.price;$('pMin').value=p.min??2;$('pStock').value=0;
  $('pTitle').textContent='افزودن تنوع برای '+p.name;
  $('products').scrollIntoView({behavior:'smooth'});
@@ -1110,6 +1113,9 @@ function saveProduct(fromVoice=false){
   id:id||uid(),modelId:old?.modelId||$('pModelId').value||findModelId(name,$('pCategory').value.trim(),$('pBrand').value.trim()),name,
   category:$('pCategory').value.trim(),
   fit:$('pFit').value.trim(),
+  print:$('pPrint').value.trim(),
+  fabric:$('pFabric').value.trim(),
+  detail:$('pDetail').value.trim(),
   brand:$('pBrand').value.trim(),
   color:$('pColor').value.trim(),
   size:$('pSize').value.trim(),
@@ -1150,6 +1156,7 @@ function editProduct(id){
  $('pCategory').value=p.category||'';
  $('pBrand').value=p.brand||'';
  $('pFit').value=p.fit||'';
+ $('pPrint').value=p.print||'';$('pFabric').value=p.fabric||'';$('pDetail').value=p.detail||'';
  $('pColor').value=p.color||'';
  $('pSize').value=p.size||'';
  $('pBuy').value=p.buy;
@@ -1171,7 +1178,7 @@ function deleteProduct(id){
 function renderProducts(){
  let q=($('pSearch').value||'').trim().toLowerCase();
  let arr=db.products.filter(p=>p.active!==false&&
- [p.name,p.barcode,p.category,p.fit,p.color,p.size,p.brand].join(' ').toLowerCase().includes(q)).slice(0,400);
+ [p.name,p.barcode,p.category,p.fit,p.print,p.fabric,p.detail,p.color,p.size,p.brand].join(' ').toLowerCase().includes(q)).slice(0,400);
  const groups=new Map();
  arr.forEach(p=>{const k=p.modelId||p.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);});
  $('pList').innerHTML=[...groups.entries()].map(([modelId,items])=>{
@@ -1180,7 +1187,8 @@ function renderProducts(){
    <div class="row"><b>${escapeHTML(first.name)}</b><span class="muted">${items.length} تنوع | مجموع موجودی ${money(stock)}</span></div>
    <div class="muted">${escapeHTML(first.category||'')} | ${escapeHTML(first.brand||'')}</div>
    ${items.map(p=>`<div class="item">
-    <b>${escapeHTML(p.color||'بدون رنگ')} / ${escapeHTML(p.size||'بدون سایز')}${p.fit?' / مدل '+escapeHTML(p.fit):''}</b>
+    <b>${escapeHTML(p.color||'بدون رنگ')} / ${escapeHTML(p.size||'بدون سایز')}${p.fit?' / مدل '+escapeHTML(p.fit):''}${p.print?' / چاپ '+escapeHTML(p.print):''}</b>
+    <div class="muted">${[p.fabric?'پارچه '+p.fabric:'',p.detail?'ویژگی '+p.detail:''].filter(Boolean).map(escapeHTML).join(' | ')}</div>
     <div class="muted">بارکد: ${escapeHTML(p.barcode)} | شناسه تنوع: ${escapeHTML(p.id)}</div>
     <div>موجودی: <b class="${p.stock<=(p.min||0)?'bad':'good'}">${money(p.stock)}</b> | خرید ${money(p.buy)} | فروش ${money(p.price)} تومان</div>
     <button class="action" onclick="editProduct('${p.id}')">ویرایش تنوع</button>
@@ -2975,7 +2983,7 @@ function voiceNumberAfter(text,labels){
 }
 function voiceField(text,labels){
  const source=normalizeVoiceText(text);
- const markers=['رنگ','سایز','اندازه','قیمت خرید','خرید','قیمت فروش','فروش','تعداد','موجودی','حد هشدار','دسته','برند','تولیدی','مدل شلوار','مدل'];
+ const markers=['رنگ','سایز','اندازه','قیمت خرید','خرید','قیمت فروش','فروش','تعداد','موجودی','حد هشدار','دسته','برند','تولیدی','مدل شلوار','مدل','طرح چاپ','طرح','چاپ','جنس پارچه','پارچه','ویژگی','جزئیات'];
  for(const label of labels){
   const at=source.indexOf(label+' ');
   if(at<0)continue;
@@ -3011,6 +3019,9 @@ function voiceRegisterProduct(raw,q){
  const category=voiceField(q,['دسته']);
  const brand=voiceField(q,['برند','تولیدی']);
  const fit=voiceField(q,['مدل شلوار','مدل']);
+ const print=voiceField(q,['طرح چاپ','طرح','چاپ']);
+ const fabric=voiceField(q,['جنس پارچه','پارچه']);
+ const detail=voiceField(q,['ویژگی','جزئیات']);
  const buy=voiceNumberAfter(q,['قیمت خرید','خرید']);
  const price=voiceNumberAfter(q,['قیمت فروش','فروش']);
  const stock=voiceNumberAfter(q,['تعداد','موجودی','موجودی اولیه']);
@@ -3022,18 +3033,18 @@ function voiceRegisterProduct(raw,q){
   voiceSay('یکی از اعداد معتبر نیست. قیمت‌ها باید تومان و تعداد باید عدد صحیح باشد.');
   return true;
  }
- const duplicate=db.products.find(p=>p.active!==false&&normalizeVoiceText(p.name)===name&&normalizeVoiceText(p.color)===color&&normalizeVoiceText(p.size)===size);
+ const duplicate=db.products.find(p=>p.active!==false&&normalizeVoiceText(p.name)===name&&normalizeVoiceText(p.color)===color&&normalizeVoiceText(p.size)===size&&normalizeVoiceText(p.fit)===normalizeVoiceText(fit)&&normalizeVoiceText(p.print)===normalizeVoiceText(print)&&normalizeVoiceText(p.fabric)===normalizeVoiceText(fabric)&&normalizeVoiceText(p.detail)===normalizeVoiceText(detail));
  if(duplicate){
   voiceSay('این ترکیب کالا، رنگ و سایز از قبل ثبت شده است. برای جلوگیری از موجودی تکراری، ثبت جدید انجام نشد.');
   return true;
  }
  clearProduct();
  $('pName').value=name;if(category&&!Array.from($('pCategory').options).some(o=>o.value===category))$('pCategory').add(new Option(category,category));$('pCategory').value=category;$('pBrand').value=brand;
- $('pColor').value=color;$('pSize').value=size;$('pFit').value=fit;
+ $('pColor').value=color;$('pSize').value=size;$('pFit').value=fit;$('pPrint').value=print;$('pFabric').value=fabric;$('pDetail').value=detail;
  $('pBuy').value=buy;$('pPrice').value=price;$('pStock').value=stock;
  $('pMin').value=2;
- const preview='پیش‌نمایش ثبت کالا: '+name+'، دسته '+(category||'سایر')+'، مدل شلوار '+(fit||'ثبت‌نشده')+'، برند '+(brand||'ثبت‌نشده')+'، رنگ '+(color||'ثبت‌نشده')+'، سایز '+(size||'ثبت‌نشده')+'، قیمت خرید '+money(buy)+' تومان، قیمت فروش '+money(price)+' تومان، موجودی اولیه '+money(stock)+' عدد و حد هشدار دو عدد. بارکد اختصاصی به‌صورت خودکار ساخته می‌شود.';
- pendingVoiceProduct={name,category,fit,brand,color,size,buy,price,stock};
+ const preview='پیش‌نمایش ثبت کالا: '+name+'، دسته '+(category||'سایر')+'، مدل شلوار '+(fit||'ثبت‌نشده')+'، طرح یا چاپ '+(print||'ثبت‌نشده')+'، جنس پارچه '+(fabric||'ثبت‌نشده')+'، ویژگی ظاهری '+(detail||'ثبت‌نشده')+'، برند '+(brand||'ثبت‌نشده')+'، رنگ '+(color||'ثبت‌نشده')+'، سایز '+(size||'ثبت‌نشده')+'، قیمت خرید '+money(buy)+' تومان، قیمت فروش '+money(price)+' تومان، موجودی اولیه '+money(stock)+' عدد و حد هشدار دو عدد. بارکد اختصاصی به‌صورت خودکار ساخته می‌شود.';
+ pendingVoiceProduct={name,category,fit,print,fabric,detail,brand,color,size,buy,price,stock};
  voiceSay(preview+' اگر درست است بگویید تأیید ثبت کالا؛ برای انصراف بگویید لغو ثبت کالا.');
  return true;
 }
@@ -3165,7 +3176,7 @@ function voiceSellProduct(raw,q){
  const words=terms.split(' ').filter(Boolean);
  const candidates=db.products.filter(p=>{
   if(p.active===false)return false;
-  const hay=voiceCanonicalText([p.name,p.category,p.fit,p.brand,p.color,p.size,p.barcode].join(' '));
+  const hay=voiceCanonicalText([p.name,p.category,p.fit,p.print,p.fabric,p.detail,p.brand,p.color,p.size,p.barcode].join(' '));
   return words.length>0&&words.every(w=>hay.includes(w));
  });
  if(candidates.length!==1){
