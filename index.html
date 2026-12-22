@@ -1287,6 +1287,8 @@ function saveBulkVariants(){
  if(!$('bulkVariantMatrix').dataset.rows)buildBulkVariantMatrix();
  let rows=[];try{rows=JSON.parse($('bulkVariantMatrix').dataset.rows||'[]')}catch(e){}
  if(!rows.length)return alert('ابتدا جدول ترکیب‌ها را بساز.');
+ const expectedRows=colors.flatMap(color=>sizes.map(size=>({color,size})));
+ if(JSON.stringify(rows)!==JSON.stringify(expectedRows))return alert('رنگ یا سایزها بعد از ساخت جدول تغییر کرده‌اند؛ ابتدا جدول ترکیب‌ها را دوباره بساز.');
  const buy=Number($('pBuy').value||0),price=Number($('pPrice').value||0),minStock=num($('pMin').value);
  if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(price)||price<0)return alert('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشند.');
  const modelId=$('pModelId').value||findModelId(name,category,brand);
