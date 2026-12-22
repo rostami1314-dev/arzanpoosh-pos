@@ -366,6 +366,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <button onclick="tab('cash',this)">صندوق و هزینه</button>
 <button onclick="tab('reports',this)">گزارش‌ها</button>
 <button onclick="tab('labels',this)">طراحی لیبل</button>
+<button onclick="tab('barcodeRecycle',this)">بازیافت بارکد</button>
 <button onclick="tab('backup',this)">تنظیمات و پشتیبانی</button>
 </nav>
 
@@ -860,6 +861,22 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 </div>
 </section>
 
+<section id="barcodeRecycle">
+<div class="card">
+<h3>بازیافت و استفاده مجدد از بارکد</h3>
+<div class="notice">بارکد کالای فروخته‌شده را وارد یا با بارکدخوان اسکن کن. فقط وقتی موجودی کالای قبلی صفر باشد می‌توانی بارکد را به یک کالای دیگر منتقل کنی. سوابق فاکتورهای قبلی حفظ می‌شوند.</div>
+<label for="recycleBarcode">بارکد لیبل</label>
+<div class="row"><input id="recycleBarcode" inputmode="numeric" placeholder="بارکد را اسکن یا وارد کن" onkeydown="if(event.key==='Enter')findRecycleBarcode()"><button class="action" type="button" onclick="findRecycleBarcode()">بررسی بارکد</button></div>
+<div id="recycleSourceResult"></div>
+<div id="recycleAssignBox" class="hidden">
+<label for="recycleTarget">کالای مقصد برای دریافت بارکد</label>
+<select id="recycleTarget"><option value="">انتخاب کالای مقصد</option></select>
+<button class="action green" type="button" onclick="transferRecycledBarcode()">انتقال و بازیافت بارکد</button>
+</div>
+</div>
+<div class="card"><h3>سوابق بازیافت بارکد</h3><div id="barcodeRecycleHistory"></div></div>
+</section>
+
 </main>
 <script>
 "use strict";
@@ -870,7 +887,7 @@ const OLDKEYS=['arzanpoosh_pos_v3','arzanpoosh_pos_v2','arzanpoosh_pos_v1'];
 let db={
  products:[],sales:[],customers:[],settlements:[],
  returns:[],purchases:[],purchaseReturns:[],suppliers:[],expenses:[],
- inventoryLots:[],inventoryMovements:[],inventoryLedgerInitialized:false,
+ inventoryLots:[],inventoryMovements:[],barcodeRecycling:[],inventoryLedgerInitialized:false,
  stocktakes:[],cashClosings:[],
  audit:[],cash:{opening:0,day:''},
  settings:{pin:''},version:4
@@ -1060,7 +1077,7 @@ function save(){
  return true;
 }
 function normalizeDB(){
- const arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryLots','inventoryMovements','audit','stocktakes','cashClosings','voids'];
+ const arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryLots','inventoryMovements','barcodeRecycling','audit','stocktakes','cashClosings','voids'];
  arrays.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
  db.cash=db.cash&&typeof db.cash==='object'?db.cash:{opening:0,day:''};
  db.settings=db.settings&&typeof db.settings==='object'?db.settings:{pin:''};
@@ -1171,6 +1188,7 @@ function refresh(){
  safeRender('انبارگردانی',renderStocktake);
  safeRender('بستن صندوق',renderCashClosing);
  safeRender('لیبل‌ها',renderLabels);
+ safeRender('بازیافت بارکد',renderBarcodeRecycle);
  if($('labelElementControls')&&!$('labelElementControls').dataset.ready){
   safeRender('طراح لیبل',()=>{renderLabelDesigner();$('labelElementControls').dataset.ready='1';});
  }
@@ -2946,6 +2964,54 @@ function saveLabelDesign(){
  db.settings.labelDesign=d;if(!save())return;alert('طرح لیبل ذخیره شد.');
 }
 function resetLabelDesign(){db.settings.labelDesign=JSON.parse(JSON.stringify(LABEL_DEFAULT));if(!save())return;renderLabelDesigner();}
+let recycleSourceProductId=null;
+let recycleBarcodeValue='';
+function renderBarcodeRecycle(){
+ const history=$('barcodeRecycleHistory');if(!history)return;
+ const rows=(db.barcodeRecycling||[]).slice().reverse().slice(0,100);
+ history.innerHTML=rows.map(x=>'<div class="item"><b>'+escapeHTML(x.barcode)+'</b><div class="muted">از: '+escapeHTML(x.fromName||'کالای قبلی')+' ← به: '+escapeHTML(x.toName||'کالای مقصد')+' | '+escapeHTML(x.dateText||'')+' '+escapeHTML(x.timeText||'')+'</div></div>').join('')||'<div class="muted">هنوز بارکدی بازیافت نشده است.</div>';
+}
+function findRecycleBarcode(){
+ const code=normalizeBarcode($('recycleBarcode')?.value||'');
+ $('recycleSourceResult').innerHTML='';$('recycleAssignBox').classList.add('hidden');
+ recycleSourceProductId=null;recycleBarcodeValue='';
+ if(!code)return alert('ابتدا بارکد را وارد یا اسکن کن.');
+ const active=db.products.filter(p=>p.active!==false&&normalizeBarcode(p.barcode)===code);
+ if(active.length>1)return alert('این بارکد به بیش از یک کالا اختصاص دارد؛ برای جلوگیری از اشتباه، انتقال متوقف شد.');
+ if(!active.length)return alert('این بارکد به کالای فعالی متصل نیست. فعلاً فقط بارکدهای متصل به کالای فروخته‌شده قابل انتقال هستند.');
+ const source=active[0];
+ if((Number(source.stock)||0)>0)return alert('این کالا هنوز '+money(source.stock)+' عدد موجودی دارد؛ تا صفر شدن موجودی، بارکد قابل بازیافت نیست.');
+ const sold=db.sales.some(s=>!s.voided&&(s.items||[]).some(i=>i.id===source.id&&normalizeBarcode(i.barcode||'')===code));
+ if(!sold)return alert('برای این بارکد سابقه فروش معتبری پیدا نشد؛ انتقال انجام نشد.');
+ recycleSourceProductId=source.id;recycleBarcodeValue=code;
+ $('recycleSourceResult').innerHTML='<div class="notice"><b>بارکد قابل بازیافت است.</b><br>کالای قبلی: '+escapeHTML(source.name)+' | '+escapeHTML(source.color||'')+' | سایز '+escapeHTML(source.size||'-')+'<br>موجودی فعلی: صفر<br>بارکد: '+escapeHTML(code)+'</div>';
+ const targets=db.products.filter(p=>p.id!==source.id&&p.active!==false&&(!p.barcode||normalizeBarcode(p.barcode)===code));
+ $('recycleTarget').innerHTML='<option value="">انتخاب کالای مقصد</option>'+targets.map(p=>'<option value="'+escapeHTML(p.id)+'">'+escapeHTML(p.name)+' | '+escapeHTML(p.color||'')+' | '+escapeHTML(p.size||'بدون سایز')+' | '+(p.barcode?'همین بارکد':'بدون بارکد')+'</option>').join('');
+ if(!targets.length){$('recycleSourceResult').innerHTML+='<div class="muted">کالای مقصد مناسبی پیدا نشد. ابتدا کالای مقصد را در بخش کالا و انبار ثبت کن.</div>';return;}
+ $('recycleAssignBox').classList.remove('hidden');
+}
+function transferRecycledBarcode(){
+ const source=db.products.find(p=>p.id===recycleSourceProductId);
+ const target=db.products.find(p=>p.id===$('recycleTarget').value);
+ const code=recycleBarcodeValue;
+ if(!source||!target||!code)return alert('ابتدا بارکد را بررسی و کالای مقصد را انتخاب کن.');
+ if((Number(source.stock)||0)!==0)return alert('موجودی کالای قبلی تغییر کرده است؛ انتقال لغو شد.');
+ if(normalizeBarcode(source.barcode)!==code)return alert('بارکد کالای قبلی تغییر کرده است؛ دوباره بررسی کن.');
+ if(target.id===source.id||target.active===false)return alert('کالای مقصد معتبر نیست.');
+ if(target.barcode&&normalizeBarcode(target.barcode)!==code)return alert('کالای مقصد از قبل بارکد دیگری دارد؛ ابتدا آن را بررسی کن.');
+ if(db.products.some(p=>p.id!==source.id&&p.id!==target.id&&p.active!==false&&normalizeBarcode(p.barcode)===code))return alert('این بارکد به کالای دیگری اختصاص دارد؛ انتقال انجام نشد.');
+ const snapshot=JSON.stringify(db);
+ const fromName=source.name+' '+(source.color||'')+' '+(source.size||'');
+ const toName=target.name+' '+(target.color||'')+' '+(target.size||'');
+ source.barcode='';target.barcode=code;
+ db.barcodeRecycling=db.barcodeRecycling||[];
+ db.barcodeRecycling.push({id:uid(),barcode:code,fromProductId:source.id,toProductId:target.id,fromName,toName,...stamp()});
+ log('بازیافت بارکد',code+'؛ از '+fromName+' به '+toName);
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();return alert('ذخیره‌سازی ناموفق بود؛ اطلاعات قبلی بازگردانده شد.');}
+ if(!commitCriticalMutation(snapshot,'بازیافت بارکد'))return;
+ $('recycleBarcode').value='';$('recycleSourceResult').innerHTML='<div class="notice">بارکد با موفقیت به کالای مقصد منتقل شد. سابقه فاکتورهای قبلی حفظ شده است.</div>';
+ $('recycleAssignBox').classList.add('hidden');recycleSourceProductId=null;recycleBarcodeValue='';refresh();
+}
 function renderLabels(){
  if(!$('labelList'))return;
  let q=($('labelSearch').value||'').toLowerCase();
