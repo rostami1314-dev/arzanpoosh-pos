@@ -239,6 +239,11 @@ hr{border-top-color:var(--line)}
 </section>
 
 <section class="card no-print" id="devicePermissionPanel" style="margin:10px auto;max-width:1100px">
+ <h3>بروزرسانی برنامه</h3>
+ <p class="muted">برای دریافت آخرین نسخه ارزان‌پوش، دکمه زیر را بزنید. پس از نصب نسخه جدید، برنامه خودکار دوباره باز می‌شود.</p>
+ <button class="action green" id="appUpdateBtn" type="button" onclick="checkForAppUpdate()">بررسی و دریافت بروزرسانی</button>
+ <div id="appUpdateStatus" class="muted" aria-live="polite">برای بررسی نسخه جدید آماده است.</div>
+ <hr>
  <h3>دسترسی دوربین و میکروفون</h3>
  <p class="muted">برای اسکن بارکد با دوربین و استفاده از دستیار صوتی، یک‌بار اجازه دسترسی را صادر کنید.</p>
  <button class="action purple" id="devicePermissionBtn" type="button" onclick="requestDevicePermissions()">فعال‌سازی دوربین و میکروفون</button>
@@ -2400,6 +2405,53 @@ function stopCamera(){
  }
 
  $('cameraMsg').textContent='';
+}
+
+/* بروزرسانی دستی برنامه نصب‌شده */
+async function checkForAppUpdate(){
+ const button=$('appUpdateBtn'),status=$('appUpdateStatus');
+ if(!('serviceWorker' in navigator)){
+  status.textContent='این مرورگر بروزرسانی خودکار برنامه را پشتیبانی نمی‌کند.';
+  return;
+ }
+ button.disabled=true;
+ status.textContent='در حال بررسی نسخه جدید...';
+ let reloadOnControllerChange=false;
+ const onControllerChange=()=>{
+  if(reloadOnControllerChange&&!window.__arzanpooshUpdateReloaded){
+   window.__arzanpooshUpdateReloaded=true;
+   status.textContent='نسخه جدید فعال شد؛ در حال بارگذاری...';
+   window.location.reload();
+  }
+ };
+ navigator.serviceWorker.addEventListener('controllerchange',onControllerChange);
+ try{
+  const registration=await navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'});
+  await registration.update();
+  const worker=registration.installing;
+  if(worker){
+   status.textContent='نسخه جدید پیدا شد؛ در حال دریافت و نصب...';
+   reloadOnControllerChange=true;
+   worker.addEventListener('statechange',()=>{
+    if(worker.state==='activated'&&navigator.serviceWorker.controller){
+     onControllerChange();
+    }
+   });
+   if(worker.state==='installed'&&navigator.serviceWorker.controller)onControllerChange();
+  }else if(registration.waiting){
+   status.textContent='نسخه جدید آماده فعال‌سازی است...';
+   reloadOnControllerChange=true;
+   registration.waiting.postMessage({type:'SKIP_WAITING'});
+  }else{
+   status.textContent='برنامه شما به‌روز است.';
+   button.disabled=false;
+   navigator.serviceWorker.removeEventListener('controllerchange',onControllerChange);
+  }
+ }catch(error){
+  status.textContent='بررسی بروزرسانی ناموفق بود. اتصال اینترنت را بررسی و دوباره تلاش کنید.';
+  button.disabled=false;
+  navigator.serviceWorker.removeEventListener('controllerchange',onControllerChange);
+ }
 }
 
 /* درخواست مجوز دوربین و میکروفون با اقدام مستقیم کاربر */
