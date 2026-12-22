@@ -2265,6 +2265,10 @@ async function cancelReturn(returnId){
  if(r.condition==='good'&&p){
   if(Number(p.stock)<qty)return alert('موجودی فعلی برای ابطال این مرجوعی کافی نیست؛ ابتدا موجودی را بررسی کن.');
   p.stock-=qty;
+  (r.unitIds||[]).forEach(unitId=>{
+   const unit=db.stockUnits.find(u=>u.id===unitId);
+   if(unit){unit.status='sold';unit.saleId=s?.id||r.saleId;unit.soldAt=Date.now();queueBarcodeRecycle(unit,s,'شروع مجدد مهلت پس از ابطال مرجوعی',true);}
+  });
   if(r.returnLotId){const lot=db.inventoryLots.find(x=>x.id===r.returnLotId);if(lot)lot.qty=Math.max(0,(Number(lot.qty)||0)-qty);}
   addStockMovement(p,-qty,'ابطال مرجوعی','ابطال مرجوعی فاکتور '+r.invoiceNo,r.invoiceNo);
  }
