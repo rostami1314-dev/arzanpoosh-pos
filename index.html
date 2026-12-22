@@ -750,6 +750,17 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <h3>پشتیبان‌گیری و بازیابی</h3>
 <p class="muted">اطلاعات در حافظه محلی دستگاه ذخیره می‌شود. مرتب نسخه پشتیبان تهیه کنید و فایل پشتیبان را در محل دیگری نگه دارید.</p>
 <div id="backupAutoStatus" class="notice">پشتیبان‌گیری خودکار روزانه: در حال بررسی وضعیت...</div>
+<div class="card" style="margin-top:12px">
+ <h3>فضای ذخیره‌سازی دستگاه</h3>
+ <div id="storageStatus" class="notice" aria-live="polite">در حال بررسی فضای ذخیره‌سازی...</div>
+ <div class="grid">
+  <div class="stat">حجم اطلاعات ارزان‌پوش<b id="appDataSize">—</b></div>
+  <div class="stat">مصرف فضای مبدأ مرورگر<b id="originStorageSize">—</b></div>
+  <div class="stat">ظرفیت تخمینی مرورگر<b id="originStorageQuota">—</b></div>
+ </div>
+ <div class="muted" id="storageDetails">حجم‌ها تخمینی هستند و ظرفیت واقعی به مرورگر و دستگاه بستگی دارد.</div>
+ <button class="action gray" type="button" onclick="updateStorageStatus()">بررسی دوباره فضای ذخیره‌سازی</button>
+</div>
 <button class="action green" onclick="exportData()">دانلود فایل پشتیبان کامل (JSON)</button>
 <button class="action gray" onclick="createLocalBackup(true)">تهیه نسخه پشتیبان همین الان</button>
 <div class="muted">نسخه‌های خودکار در حافظه جداگانه مرورگر نگهداری می‌شوند؛ برای محافظت در صورت خرابی یا گم‌شدن گوشی، فایل JSON را هم هر چند وقت یک‌بار دانلود و خارج از گوشی نگهداری کنید. حداکثر ۷ نسخه روزانه حفظ می‌شود.</div>
@@ -909,6 +920,7 @@ function save(){
   localStorage.setItem(KEY,serialized);
   lastSavedDB=serialized;
   if(typeof autoBackupAfterSave==='function'&&backupReady)autoBackupAfterSave();
+  if($('backup')&&$('backup').getClientRects().length)updateStorageStatus();
   return true;
  }catch(e){
   if(lastSavedDB){
@@ -2529,6 +2541,50 @@ function openBackupDB(){
   req.onerror=()=>reject(req.error||Error('بازکردن فضای پشتیبان ناموفق بود'));
  });
 }
+
+function formatStorageBytes(bytes){
+ const n=Number(bytes);
+ if(!Number.isFinite(n)||n<0)return 'نامشخص';
+ if(n<1024)return Math.round(n)+' بایت';
+ const units=['کیلوبایت','مگابایت','گیگابایت','ترابایت'];
+ let value=n/1024,index=-1;
+ while(value>=1024&&index<units.length-1){value/=1024;index++;}
+ return (value>=100?value.toFixed(0):value>=10?value.toFixed(1):value.toFixed(2))+' '+units[index];
+}
+async function updateStorageStatus(){
+ const status=$('storageStatus'),dataEl=$('appDataSize'),usedEl=$('originStorageSize'),quotaEl=$('originStorageQuota'),details=$('storageDetails');
+ if(status)status.textContent='در حال محاسبه حجم اطلاعات...';
+ let appBytes=0,localKeys=0;
+ try{
+  for(let i=0;i<localStorage.length;i++){
+   const key=localStorage.key(i);
+   if(key==null)continue;
+   const value=localStorage.getItem(key)||'';
+   appBytes+=(new Blob([key+value])).size;
+   localKeys++;
+  }
+ }catch(e){
+  if(status)status.textContent='مرورگر اجازه خواندن آمار حافظه محلی را نداد.';
+  return;
+ }
+ if(dataEl)dataEl.textContent=formatStorageBytes(appBytes);
+ let estimate=null;
+ try{
+  if(navigator.storage&&navigator.storage.estimate)estimate=await navigator.storage.estimate();
+ }catch(e){}
+ const usage=estimate&&Number.isFinite(estimate.usage)?estimate.usage:null;
+ const quota=estimate&&Number.isFinite(estimate.quota)?estimate.quota:null;
+ if(usedEl)usedEl.textContent=usage==null?'در دسترس نیست':formatStorageBytes(usage);
+ if(quotaEl)quotaEl.textContent=quota==null?'در دسترس نیست':formatStorageBytes(quota);
+ const percent=usage!=null&&quota>0?Math.min(100,usage/quota*100):null;
+ if(details)details.textContent='اطلاعات اصلی در حافظه محلی مرورگر ذخیره می‌شود؛ تعداد کلیدهای محلی این مبدأ: '+localKeys+'. مصرف و ظرفیت مرورگر، در صورت پشتیبانی، شامل داده‌های دیگر همین سایت نیز می‌شود.';
+ if(status){
+  if(percent==null)status.textContent='حجم داده‌های محلی ارزان‌پوش محاسبه شد. مرورگر این دستگاه ظرفیت کل را گزارش نمی‌کند؛ برای جلوگیری از ازدست‌رفتن اطلاعات، مرتب فایل JSON بگیرید.';
+  else if(percent>=90)status.textContent='هشدار جدی: حدود '+percent.toFixed(1)+'٪ از فضای ذخیره‌سازی گزارش‌شده مرورگر مصرف شده است. همین حالا فایل پشتیبان JSON را دانلود و خارج از گوشی نگهداری کنید.';
+  else if(percent>=80)status.textContent='هشدار: حدود '+percent.toFixed(1)+'٪ از فضای ذخیره‌سازی گزارش‌شده مرورگر مصرف شده است. بهتر است همین امروز فایل پشتیبان JSON بگیرید.';
+  else status.textContent='وضعیت فعلی: حدود '+percent.toFixed(1)+'٪ از فضای ذخیره‌سازی گزارش‌شده مرورگر مصرف شده است. با این حال ظرفیت تضمین‌شده‌ای برای تعداد کالا وجود ندارد؛ پشتیبان‌گیری منظم ضروری است.';
+ }
+}
 async function backupRecords(){
  const d=await openBackupDB();
  return new Promise((resolve,reject)=>{
@@ -3635,6 +3691,7 @@ startLiveClock();
 refresh();
 paymentFields();
 initializeDailyBackup();
+updateStorageStatus();
 updateAssistantConnectivity();
 
 
