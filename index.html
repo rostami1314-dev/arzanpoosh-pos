@@ -1567,7 +1567,7 @@ function searchSell(){
  let a=db.products.filter(p=>p.active!==false&&q&&
  [p.name,p.barcode,p.color,p.size,p.category,p.brand].join(' ').toLowerCase().includes(q)).slice(0,15);
  $('sellSuggest').innerHTML=a.map(p=>`
- <div class="sale-suggestion" onclick="${'saleSelectProduct('+JSON.stringify(p.id)+')'}">
+ <div class="sale-suggestion" onclick='saleSelectProduct(${JSON.stringify(p.id)})'>
  <div><b>${escapeHTML(p.name)}</b><small>${escapeHTML([p.color,p.size,p.brand].filter(Boolean).join(' · '))}</small></div>
  <div class="sale-suggestion-meta"><b>${money(p.price)} تومان</b><small>موجودی: ${money(p.stock)}</small></div>
  </div>`).join('')|| (q?'<div class="muted">کالایی پیدا نشد.</div>':'');
