@@ -503,6 +503,23 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 </div>
 
 <div class="card">
+<div class="card">
+<h3>گزارش هوشمند وضعیت انبار</h3>
+<div class="grid">
+ <div class="stat">تعداد کل واحدهای موجود<b id="invTotalUnits">۰</b></div>
+ <div class="stat">تنوع‌های ناموجود<b id="invOutCount">۰</b></div>
+ <div class="stat">تنوع‌های کم‌موجود<b id="invLowCount">۰</b></div>
+ <div class="stat">ارزش خرید موجودی<b id="invCostValue">۰</b></div>
+</div>
+<p class="muted">گزارش بر اساس هر تنوع مستقل کالا (رنگ و سایز) محاسبه می‌شود؛ حد هشدار هر تنوع از مقدار حداقل موجودی همان کالا گرفته می‌شود.</p>
+<div class="row">
+ <input id="inventoryOverviewSearch" placeholder="جستجوی نام، بارکد، رنگ یا سایز" oninput="renderInventoryOverview()">
+ <select id="inventoryOverviewFilter" onchange="renderInventoryOverview()">
+  <option value="all">همه تنوع‌ها</option><option value="low">فقط کم‌موجود</option><option value="out">فقط ناموجود</option>
+ </select>
+</div>
+<div id="inventoryOverviewList"></div>
+</div>
 <h3>جستجوی کالا و انبار</h3>
 <div class="row"><input id="pSearch" placeholder="نام، بارکد، رنگ، سایز..." oninput="renderProducts()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pSearch')">📷</button></div>
 <div id="pList"></div>
@@ -1089,7 +1106,7 @@ function safeRender(name,fn){
 function refresh(){
  safeRender('ساعت',liveClock);
  safeRender('داشبورد',renderHome);
- safeRender('کالاها',renderProducts);
+ safeRender('کالاها',renderProducts);\n safeRender('گزارش وضعیت انبار',renderInventoryOverview);
  safeRender('گردش موجودی',renderInventoryMovements);
  safeRender('فروش',renderCart);
  safeRender('مشتریان',renderCustomers);
@@ -1364,6 +1381,42 @@ function refreshVoiceSuggestions(){
  put('fabricOptions',products.map(p=>p.fabric));
  put('detailOptions',products.map(p=>p.detail));
  put('voiceCommandOptions',[...models,...products.flatMap(p=>[p.name,p.brand,p.fit,p.print,p.fabric,p.detail,p.color,p.size,p.barcode]),...(db.customers||[]).map(c=>c.name),...(db.suppliers||[]).map(x=>x.name),'فروش امروز','فروش این ماه','گزارش فروش','گزارش سود','موجودی کالا','کالاهای کم‌موجود','ثبت کالا','فروش','خرید','ثبت هزینه','بدهی مشتریان','بدهی تأمین‌کنندگان','مرجوعی','تسویه']);
+}
+function renderInventoryOverview(){
+ const host=$('inventoryOverviewList');if(!host)return;
+ const active=db.products.filter(p=>p.active!==false);
+ const qty=p=>Math.max(0,Number(p.stock)||0);
+ const min=p=>Math.max(0,Number(p.min)||0);
+ const out=active.filter(p=>qty(p)===0);
+ const low=active.filter(p=>qty(p)>0&&qty(p)<=min(p));
+ const units=active.reduce((n,p)=>n+qty(p),0);
+ const cost=active.reduce((n,p)=>n+qty(p)*(Number(p.buy)||0),0);
+ $('invTotalUnits').textContent=money(units);
+ $('invOutCount').textContent=money(out.length);
+ $('invLowCount').textContent=money(low.length);
+ $('invCostValue').textContent=money(cost)+' تومان';
+ const q=($('inventoryOverviewSearch')?.value||'').trim().toLowerCase();
+ const filter=$('inventoryOverviewFilter')?.value||'all';
+ let rows=active.filter(p=>{
+  const n=qty(p),isOut=n===0,isLow=n>0&&n<=min(p);
+  if(filter==='out'&&!isOut)return false;
+  if(filter==='low'&&!isLow)return false;
+  return !q||[p.name,p.barcode,p.color,p.size,p.brand,p.category,p.fit].join(' ').toLowerCase().includes(q);
+ });
+ rows.sort((a,b)=>{
+  const rank=p=>qty(p)===0?0:qty(p)<=min(p)?1:2;
+  return rank(a)-rank(b)||qty(a)-qty(b)||String(a.name).localeCompare(String(b.name),'fa');
+ });
+ host.innerHTML=rows.slice(0,300).map(p=>{
+  const n=qty(p),m=min(p),status=n===0?'ناموجود':n<=m?'کم‌موجود':'موجود';
+  const cls=n===0?'bad':n<=m?'warn':'good';
+  return '<div class="item"><b>'+escapeHTML(p.name||'بدون نام')+'</b> | '+escapeHTML(p.color||'بدون رنگ')+' / '+escapeHTML(p.size||'بدون سایز')+
+   '<div class="muted">بارکد: '+escapeHTML(p.barcode||'-')+' | برند: '+escapeHTML(p.brand||'-')+'</div>'+
+   '<div>وضعیت: <b class="'+cls+'">'+status+'</b> | موجودی: <b>'+money(n)+'</b> | حد هشدار: '+money(m)+'</div>'+
+   '<div class="muted">ارزش خرید این تنوع: '+money(n*(Number(p.buy)||0))+' تومان</div>'+
+   '<button class="action gray" onclick="editProduct(\''+p.id+'\')">ویرایش تنوع</button></div>';
+ }).join('')||'تنوعی با این فیلتر پیدا نشد';
+ if(rows.length>300)host.innerHTML+='<div class="notice">۳۰۰ مورد نخست نمایش داده شده‌اند؛ برای محدودکردن نتایج جستجو را دقیق‌تر کن.</div>';
 }
 function renderProducts(){
  let q=($('pSearch').value||'').trim().toLowerCase();
