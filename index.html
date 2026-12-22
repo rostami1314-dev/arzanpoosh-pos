@@ -2557,7 +2557,7 @@ function formatStorageBytes(bytes){
  while(value>=1024&&index<units.length-1){value/=1024;index++;}
  return (value>=100?value.toFixed(0):value>=10?value.toFixed(1):value.toFixed(2))+' '+units[index];
 }
-async async function updateStorageStatus(){
+async function updateStorageStatus(){
  const status=$('storageStatus'),dataEl=$('appDataSize'),usedEl=$('originStorageSize'),quotaEl=$('originStorageQuota'),details=$('storageDetails'),backupBtn=$('storageWarningBackup');
  if(status)status.textContent='در حال محاسبه حجم اطلاعات...';
  let appBytes=0,localKeys=0;
