@@ -12,6 +12,7 @@ on:
       - 'package.json'
       - 'capacitor.config.ts'
       - 'scripts/**'
+      - 'ANDROID_BUILD.md'
       - '.github/workflows/build-android.yml'
 
 permissions:
