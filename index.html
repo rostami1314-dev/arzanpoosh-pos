@@ -986,6 +986,28 @@ function takeInventoryCost(product,qty){
  if(remaining>0){const cost=Math.max(0,Number(product.buy)||0);costTotal+=remaining*cost;allocations.push({lotId:'fallback',qty:remaining,unitCost:cost});}
  return {costTotal,unitCost:qty?costTotal/qty:0,allocations};
 }
+function takeInventoryCostForUnits(product,units){
+ ensureInventoryLots(product);
+ let costTotal=0;const allocations=[],unitCosts=[];
+ const layers=db.inventoryLots.filter(l=>l.productId===product.id&&Number(l.qty)>0).sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
+ for(const unit of units){
+  let lot=unit.purchaseLotId?layers.find(l=>l.id===unit.purchaseLotId&&Number(l.qty)>0):null;
+  if(!lot)lot=layers.find(l=>Number(l.qty)>0);
+  let cost;
+  if(lot){
+   lot.qty=Math.max(0,Number(lot.qty)-1);cost=Math.max(0,Number(lot.unitCost)||0);
+   unit.purchaseLotId=lot.id;
+   const existing=allocations.find(a=>a.lotId===lot.id);
+   if(existing)existing.qty++;else allocations.push({lotId:lot.id,qty:1,unitCost:cost});
+  }else{
+   cost=Math.max(0,Number(unit.unitCost??product.buy)||0);
+   const existing=allocations.find(a=>a.lotId==='fallback');
+   if(existing)existing.qty++;else allocations.push({lotId:'fallback',qty:1,unitCost:cost});
+  }
+  unit.unitCost=cost;unitCosts.push(cost);costTotal+=cost;
+ }
+ return {costTotal,unitCost:units.length?costTotal/units.length:0,allocations,unitCosts};
+}
 function addStockMovement(product,delta,type,reason,reference=''){
  if(!product||!Number.isInteger(delta)||delta===0)return;
  // لغو صف بازیافت فقط با شناسه واحد انجام می‌شود؛ افزایش موجودی نباید صف سایر واحدهای فروخته‌شده را لغو کند.
@@ -1851,11 +1873,11 @@ async function completeSale(fromVoice=false){
 
  let items=cart.map((x,index)=>{
   let p=db.products.find(p=>p.id===x.id);
-  const cost=takeInventoryCost(p,x.qty);
   const available=availableUnits(p.id);
   const chosen=(x.unitIds||[]).map(id=>available.find(u=>u.id===id)).filter(Boolean).slice(0,x.qty);
   for(const u of available){if(chosen.length>=x.qty)break;if(!chosen.some(v=>v.id===u.id))chosen.push(u);}
   if(chosen.length!==x.qty)throw Error('تعداد بارکدهای آماده برای '+p.name+' کافی نیست.');
+  const cost=takeInventoryCostForUnits(p,chosen);
   chosen.forEach(u=>{u.status='sold';u.soldAt=Date.now();u.saleId=null;});
   p.stock-=x.qty;
   addStockMovement(p,-x.qty,'فروش','خروج بابت فروش فاکتور '+invoiceNo,invoiceNo);
@@ -1864,7 +1886,7 @@ async function completeSale(fromVoice=false){
   const lineProfit=(x.price*x.qty-lineDiscount)-cost.costTotal;
   profit+=lineProfit;
   chosen.forEach(u=>{u.saleId=invoiceNo;});
-  return {...x,unitIds:chosen.map(u=>u.id),unitBarcodes:chosen.map(u=>u.barcode),barcode:chosen[0]?.barcode||normalizeBarcode(p.barcode||x.barcode||''),category:x.category||p.category||'',brand:x.brand||p.brand||'',buy:cost.unitCost,unitCost:cost.unitCost,costTotal:cost.costTotal,costAllocations:cost.allocations,price:x.price,discount:lineDiscount,originalCost:cost.unitCost};
+  return {...x,unitIds:chosen.map(u=>u.id),unitBarcodes:chosen.map(u=>u.barcode),unitCosts:cost.unitCosts,barcode:chosen[0]?.barcode||normalizeBarcode(p.barcode||x.barcode||''),category:x.category||p.category||'',brand:x.brand||p.brand||'',buy:cost.unitCost,unitCost:cost.unitCost,costTotal:cost.costTotal,costAllocations:cost.allocations,price:x.price,discount:lineDiscount,originalCost:cost.unitCost};
  });
 
  let s={
@@ -2176,10 +2198,10 @@ async function processReturn(sid,pid){
  let unitDiscount=(item.discount||0)/Math.max(1,item.qty);
  let unitRefund=Math.max(0,item.price-unitDiscount);
  let refund=Math.round(unitRefund*qty);
- let unitCost=Number(item.unitCost??item.buy??item.originalCost)||0;
-
+ const unitCosts=returnedUnitIds.map(id=>{const u=db.stockUnits.find(x=>x.id===id);return Math.max(0,Number(u?.unitCost??item.unitCosts?.[(item.unitIds||[]).indexOf(id)]??item.unitCost??item.buy??item.originalCost)||0);});
+ const unitCost=unitCosts.length?unitCosts.reduce((a,b)=>a+b,0)/unitCosts.length:Number(item.unitCost??item.buy??item.originalCost)||0;
  let profitImpact=condition==='good'
-  ?(unitRefund-unitCost)*qty
+  ?unitCosts.reduce((sum,cost)=>sum+unitRefund-cost,0)
   :unitRefund*qty;
 
  const returnedUnitIds=unitIdsForReturn(item,sid,qty);
@@ -2192,7 +2214,10 @@ async function processReturn(sid,pid){
  if(p&&condition==='good'){
   returnedUnitIds.forEach(unitId=>{const unit=db.stockUnits.find(u=>u.id===unitId);if(unit){unit.status='available';unit.saleId=null;unit.soldAt=null;}});
   p.stock+=qty;
-  r.returnLotId=uid();addInventoryLot(p,qty,unitCost,'مرجوعی سالم از فاکتور '+s.invoiceNo,r.returnLotId);
+  const groupedCosts=new Map();unitCosts.forEach(cost=>groupedCosts.set(cost,(groupedCosts.get(cost)||0)+1));
+  r.returnLotIds=[];
+  groupedCosts.forEach((count,cost)=>{const lotId=uid();addInventoryLot(p,count,cost,'مرجوعی سالم از فاکتور '+s.invoiceNo,lotId);r.returnLotIds.push(lotId);});
+  r.returnLotId=r.returnLotIds[0]||null;
   addStockMovement(p,qty,'مرجوعی سالم','بازگشت کالای سالم از فاکتور '+s.invoiceNo,s.invoiceNo);
  }
 
@@ -2278,7 +2303,7 @@ async function cancelReturn(returnId){
    const unit=db.stockUnits.find(u=>u.id===unitId);
    if(unit){unit.status='sold';unit.saleId=s?.id||r.saleId;unit.soldAt=Date.now();queueBarcodeRecycle(unit,s,'شروع مجدد مهلت پس از ابطال مرجوعی',true);}
   });
-  if(r.returnLotId){const lot=db.inventoryLots.find(x=>x.id===r.returnLotId);if(lot)lot.qty=Math.max(0,(Number(lot.qty)||0)-qty);}
+  (r.returnLotIds||[r.returnLotId]).filter(Boolean).forEach(lotId=>{const lot=db.inventoryLots.find(x=>x.id===lotId);if(lot)lot.qty=Math.max(0,(Number(lot.qty)||0)-((r.unitIds||[]).filter(id=>{const u=db.stockUnits.find(v=>v.id===id);return u&&Math.abs((Number(u.unitCost)||0)-(Number(lot.unitCost)||0))<0.0001;}).length||qty));});
   addStockMovement(p,-qty,'ابطال مرجوعی','ابطال مرجوعی فاکتور '+r.invoiceNo,r.invoiceNo);
  }
  if(s){
