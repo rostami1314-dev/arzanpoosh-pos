@@ -314,7 +314,7 @@ hr{border-top-color:var(--line)}
 <div><label>سایز</label><select id="pSize"><option value="">ابتدا دسته‌بندی و نوع کالا را انتخاب کنید</option></select></div>
 <div><label>قیمت خرید (تومان)</label><input id="pBuy" type="number" min="0"></div>
 <div><label>قیمت فروش (تومان)</label><input id="pPrice" type="number" min="0"></div>
-<div><label>موجودی اولیه / اصلاح موجودی</label><input id="pStock" type="number" min="0"></div>
+<div><label>موجودی اولیه / اصلاح موجودی</label><input id="pStock" type="number" min="0" step="1" list="stockPresets" placeholder="انتخاب تعداد یا ورود دستی"><datalist id="stockPresets"><option value="6"><option value="8"><option value="12"><option value="18"><option value="24"><option value="30"><option value="36"><option value="42"><option value="48"></datalist></div>
 <div><label>حد هشدار موجودی</label><input id="pMin" type="number" min="0" value="2"></div>
 </div>
 <label>بارکد (خالی باشد خودکار ساخته می‌شود)</label>
