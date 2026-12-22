@@ -2837,8 +2837,9 @@ function voiceHandleBusinessCommand(q){
   const c=db.customers.find(x=>normalizeVoiceText(x.name)===normalizeVoiceText(name));
   if(!c){voiceSay('مشتری با این نام پیدا نشد. ابتدا یک فروش نسیه برای او ثبت کنید.');return true;}
   if(!Number.isSafeInteger(value)||value<1||value>Number(c.debt||0)){voiceSay('مبلغ تسویه معتبر نیست یا از بدهی مشتری بیشتر است. بدهی فعلی '+money(c.debt)+' تومان است.');return true;}
-  $('settleCustomer').value=c.id;$('settleAmount').value=value;$('settleMethod').value=method;settleDebt();
-  voiceSay('تسویه '+money(value)+' تومان برای '+c.name+' ثبت شد. مانده بدهی '+money(c.debt)+' تومان است.');return true;
+  $('settleCustomer').value=c.id;$('settleAmount').value=value;$('settleMethod').value=method;
+  const before=db.settlements.length;settleDebt();
+  voiceSay(db.settlements.length>before?'تسویه '+money(value)+' تومان برای '+c.name+' ثبت شد. مانده بدهی '+money(c.debt)+' تومان است.':'ثبت تسویه انجام نشد؛ اطلاعات را بررسی کنید.');return true;
  }
  if((m=q.match(/^(?:بدهی|مانده بدهی)\s+(.+)$/))){
   const c=db.customers.find(x=>normalizeVoiceText(x.name)===normalizeVoiceText(m[1]));
@@ -2848,7 +2849,8 @@ function voiceHandleBusinessCommand(q){
   const title=m[1].trim(),value=Number(m[2]);
   if(!title||!Number.isSafeInteger(value)||value<1){voiceSay('عنوان و مبلغ هزینه معتبر نیست.');return true;}
   $('expenseTitle').value=title;$('expenseAmount').value=value;$('expenseMethod').value=/کارت/.test(m[3]||'')?'کارت‌خوان':'نقدی';
-  addExpense();voiceSay('هزینه '+title+' به مبلغ '+money(value)+' تومان ثبت شد.');return true;
+  const before=db.expenses.length;addExpense();
+  voiceSay(db.expenses.length>before?'هزینه '+title+' به مبلغ '+money(value)+' تومان ثبت شد.':'ثبت هزینه انجام نشد؛ اطلاعات را بررسی کنید.');return true;
  }
  if((m=q.match(/^خرید\s+(.+?)\s+تعداد\s+([0-9]+)\s+(?:قیمت خرید|خرید)\s+([0-9]+)\s+از\s+(.+?)(?:\s+پرداخت\s+([0-9]+))?$/))){
   const productTerms=m[1].trim(),qty=Number(m[2]),cost=Number(m[3]),supplier=m[4].trim(),paid=Number(m[5]||0);
@@ -2856,7 +2858,8 @@ function voiceHandleBusinessCommand(q){
   if(matches.length!==1){voiceSay(matches.length?'چند کالا با این مشخصات پیدا شد؛ رنگ و سایز را دقیق‌تر بگویید.':'کالا پیدا نشد. ابتدا کالا را ثبت کنید.');return true;}
   if(!Number.isSafeInteger(qty)||qty<1||!Number.isSafeInteger(cost)||cost<1||!Number.isSafeInteger(paid)||paid<0||paid>qty*cost){voiceSay('تعداد، قیمت خرید یا مبلغ پرداخت معتبر نیست.');return true;}
   $('buySupplier').value=supplier;$('buyProduct').value=matches[0].id;$('buyQty').value=qty;$('buyCost').value=cost;$('buyPaid').value=paid;
-  recordPurchase();voiceSay('خرید '+matches[0].name+' به تعداد '+qty+' از '+supplier+' ثبت شد.');return true;
+  const before=db.purchases.length;recordPurchase();
+  voiceSay(db.purchases.length>before?'خرید '+matches[0].name+' به تعداد '+qty+' از '+supplier+' ثبت شد.':'ثبت خرید انجام نشد؛ اطلاعات را بررسی کنید.');return true;
  }
  if((m=q.match(/^(?:مرجوعی|برگشت کالا)\s+فاکتور\s+([0-9]+)\s+کالا\s+(.+?)\s+تعداد\s+([0-9]+)\s+(سالم|معیوب)\s+(نقدی|کارتخوان|کارت خوان)\s+علت\s+(.+)$/))){
   const invoice=db.sales.find(x=>String(x.invoiceNo)===m[1]&&!x.voided);
@@ -2869,13 +2872,14 @@ function voiceHandleBusinessCommand(q){
   $('rq_'+item.id).value=qty;$('rs_'+item.id).value=m[4]==='سالم'?'good':'defective';
   $('rr_'+item.id).value=m[6];$('rm_'+item.id).value=/کارت/.test(m[5])?'card':'cash';
   if(!confirm('مرجوعی فاکتور '+invoice.invoiceNo+'، '+item.name+' به تعداد '+qty+' ثبت شود؟'))return true;
-  processReturn(invoice.id,item.id);voiceSay('مرجوعی فاکتور '+invoice.invoiceNo+' ثبت شد.');return true;
+  const before=db.returns.length;processReturn(invoice.id,item.id);
+  voiceSay(db.returns.length>before?'مرجوعی فاکتور '+invoice.invoiceNo+' ثبت شد.':'ثبت مرجوعی انجام نشد؛ اطلاعات را بررسی کنید.');return true;
  }
  if((m=q.match(/^(?:ابطال|باطل کن)\s+فاکتور\s+([0-9]+)$/))){
   const invoice=db.sales.find(x=>String(x.invoiceNo)===m[1]);
   if(!invoice){voiceSay('فاکتور پیدا نشد.');return true;}
   voiceOpenTab('home');
-  if(!invoice.voided&&confirm('فاکتور '+invoice.invoiceNo+' باطل شود؟')){voidSale(invoice.id);voiceSay('درخواست ابطال فاکتور انجام شد.');}
+  if(!invoice.voided&&confirm('فاکتور '+invoice.invoiceNo+' باطل شود؟')){voidSale(invoice.id);voiceSay(invoice.voided?'فاکتور '+invoice.invoiceNo+' با موفقیت باطل شد.':'ابطال فاکتور انجام نشد.');}
   else voiceSay(invoice.voided?'این فاکتور قبلاً باطل شده است.':'ابطال لغو شد.');
   return true;
  }
