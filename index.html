@@ -2972,6 +2972,20 @@ function voiceField(text,labels){
 function voiceProductIntent(q,raw){
  return /ثبت (جنس|کالا)|جنس جدید|کالای جدید|ثبت کالا|ثبت کن (جنس|کالا)|اضافه کن (کالا|جنس)|اضافه کردن (کالا|جنس)|افزودن (کالا|جنس)|کالای تازه/.test(q);
 }
+let pendingVoiceProduct=null;
+function resolvePendingVoiceProduct(command){
+ const q=normalizeVoiceText(command);
+ if(['لغو ثبت کالا','لغو کالا','لغو','انصراف','نه','خیر'].includes(q)){
+  pendingVoiceProduct=null;clearProduct();voiceSay('ثبت کالا لغو شد؛ هیچ کالایی ذخیره نشد.');return true;
+ }
+ if(['تأیید ثبت کالا','تایید ثبت کالا','ثبتش کن','تأیید','تایید','بله','آره','درسته'].includes(q)){
+  const saved=saveProduct(true);
+  if(saved)pendingVoiceProduct=null;
+  return true;
+ }
+ voiceSay('مشخصات کالا در انتظار تأیید است. برای ذخیره بگویید تأیید ثبت کالا؛ برای لغو بگویید لغو ثبت کالا.');
+ return true;
+}
 function voiceRegisterProduct(raw,q){
  const name=voiceField(q,['نام کالا','نام جنس','اسم کالا','اسم جنس','نام','اسم']);
  const color=voiceField(q,['رنگ']);
@@ -2999,7 +3013,9 @@ function voiceRegisterProduct(raw,q){
  $('pColor').value=color;$('pSize').value=size;
  $('pBuy').value=buy;$('pPrice').value=price;$('pStock').value=stock;
  $('pMin').value=2;
- saveProduct(true);
+ const preview='پیش‌نمایش ثبت کالا: '+name+'، دسته '+(category||'سایر')+'، برند '+(brand||'ثبت‌نشده')+'، رنگ '+(color||'ثبت‌نشده')+'، سایز '+(size||'ثبت‌نشده')+'، قیمت خرید '+money(buy)+' تومان، قیمت فروش '+money(price)+' تومان، موجودی اولیه '+money(stock)+' عدد و حد هشدار دو عدد. بارکد اختصاصی به‌صورت خودکار ساخته می‌شود.';
+ pendingVoiceProduct={name,category,brand,color,size,buy,price,stock};
+ voiceSay(preview+' اگر درست است بگویید تأیید ثبت کالا؛ برای انصراف بگویید لغو ثبت کالا.');
  return true;
 }
 let pendingVoiceSale=null;
@@ -3277,6 +3293,7 @@ function runVoiceCommand(rawOverride){
  const raw=String(rawOverride??'').trim();
  if(!raw){voiceSay('لطفاً فرمان را بگویید یا بنویسید.');return;}
  const q=voiceNaturalCommand(raw);
+ if(pendingVoiceProduct){resolvePendingVoiceProduct(q);return;}
  if(pendingVoiceSale){resolvePendingVoiceSale(q);return;}
  if(/^(?:رنگهای همین مدل|رنگ های همین مدل|چه رنگ هایی دارد)$/.test(q)&&voiceContext.lastProductIds.length){
   const found=db.products.filter(p=>voiceContext.lastProductIds.includes(p.id));
@@ -3360,7 +3377,7 @@ function runVoiceCommand(rawOverride){
   }
  }
  if(/^(?:تو چه کارهایی بلدی|چه کارهایی میتونی انجام بدی|چه کارهایی می توانی انجام بدهی|قابلیت هات چیه|راهنمای دستیار)$/.test(q)){
-  voiceSay('من در حالت آفلاین می‌توانم اطلاعات کالا و موجودی را جست‌وجو کنم، رنگ و سایز مدل‌ها را پیدا کنم، فروش و سود را گزارش بدهم، مشتریان بدهکار و کالاهای کم‌موجود را معرفی کنم، و برای ثبت فروش، خرید، هزینه، تسویه، مرجوعی و پشتیبان‌گیری راهنمایی یا فرمان‌های پشتیبانی‌شده را اجرا کنم. عملیات حساس با تأیید شما انجام می‌شود. گفت‌وگوی هوشمند ابری پس از راه‌اندازی اتصال امن فعال خواهد شد.');return;
+  voiceSay('من می‌توانم کالا ثبت و جست‌وجو کنم، موجودی و رنگ و سایز را بررسی کنم، پیش‌فاکتور فروش بسازم و پس از تأیید شما ثبت کنم، خرید و هزینه و تسویه و مرجوعی را طبق فرمان‌های پشتیبانی‌شده انجام دهم، مشتریان و تأمین‌کنندگان بدهکار و کالاهای کم‌موجود را گزارش کنم، بخش‌های برنامه را باز کنم و پشتیبان بگیرم. ثبت کالا و فروش صوتی نیازمند تأیید نهایی شماست. برای درخواست‌های پیچیده‌تر، اتصال هوش مصنوعی ابری هنوز باید راه‌اندازی شود.');return;
  }
  if(/^(?:چه کالاهایی داریم|لیست کالاها|همه کالاها|کالاهای ثبت شده)$/.test(q)){
   const active=db.products.filter(p=>p.active!==false);
