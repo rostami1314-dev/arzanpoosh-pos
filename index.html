@@ -237,7 +237,8 @@ hr{border-top-color:var(--line)}
   <button class="action purple" id="voiceStartBtn" type="button" onclick="startVoiceListening()">🎤 فرمان شنیدن</button>
  </div>
  <div id="voiceTranscript" class="voice-transcript" aria-live="polite">فرمان‌ها را پشت سر هم بگویید و در پایان بگویید «پایان» تا دستیار پردازش را شروع کند.</div>
- <div class="muted">برای تمام‌کردن ضبط، بگویید «پایان». تشخیص گفتار به پشتیبانی مرورگر و مجوز میکروفون وابسته است.</div>
+ <div class="row" style="gap:8px;margin-top:8px"><input id="voiceManualCommand" placeholder="اگر میکروفون کار نکرد، فرمان را اینجا بنویسید" onkeydown="if(event.key==='Enter'){event.preventDefault();runVoiceManualCommand()}"><button class="action gray" type="button" onclick="runVoiceManualCommand()">اجرای فرمان</button></div>
+ <div class="muted">برای تمام‌کردن ضبط، بگویید «پایان»؛ برای لغو بگویید «لغو فرمان». تشخیص گفتار مرورگر ممکن است به اینترنت و مجوز میکروفون نیاز داشته باشد.</div>
 </section>
 
 <section class="card no-print" id="devicePermissionPanel" style="margin:10px auto;max-width:1100px">
@@ -2635,6 +2636,12 @@ function voiceSay(message){
   window.speechSynthesis.speak(utterance);
  }catch(e){}
 }
+function runVoiceManualCommand(){
+ const input=$('voiceManualCommand'),command=(input?.value||'').trim();
+ if(!command){voiceSay('فرمان را بنویسید.');return;}
+ if(input)input.value='';
+ runVoiceCommand(command);
+}
 function startVoiceListening(){
  if(voiceListening)return;
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -2694,7 +2701,10 @@ function startVoiceListening(){
    voiceListening=false;voiceRecognition=null;voiceAutoListen=false;
    const command=voiceCapturedText.split(/\s+/).filter(t=>!['پایان','تموم','تمام','خلاص'].includes(normalizeVoiceText(t))).join(' ').trim();
    resetVoiceButton();
-   if(command){
+   if(command&&/^(لغو|انصراف|بیخیال|بی خیال)(?:\\s|$)/.test(normalizeVoiceText(command))){
+    $('voiceState').textContent='فرمان لغو شد';
+    voiceSay('فرمان لغو شد؛ هیچ تغییری در اطلاعات ایجاد نشد.');
+   }else if(command){
     $('voiceState').textContent='فرمان دریافت شد؛ در حال اجرا...';
     runVoiceCommand(command);
    }else if(voiceFinishRequested){
@@ -2769,6 +2779,7 @@ function voiceRegisterProduct(raw,q){
  return true;
 }
 function voiceSellIntent(q){
+ if(/^(فروش امروز|فروش خالص امروز|فروش روزانه|فروش این ماه|فروش ماهانه)/.test(q))return false;
  return /^(فروش|بفروش|ثبت فروش|فاکتور فروش)/.test(q);
 }
 function voiceSellProduct(raw,q){
@@ -2856,7 +2867,7 @@ function voiceHandleBusinessCommand(q){
   if(!Number.isInteger(qty)||qty<1||qty>item.qty-returned){voiceSay('تعداد مرجوعی از تعداد باقی‌مانده بیشتر است.');return true;}
   voiceOpenTab('returns');openReturnInvoice(invoice.id);
   $('rq_'+item.id).value=qty;$('rs_'+item.id).value=m[4]==='سالم'?'good':'defective';
-  $('rr_'+item.id).value=m[7];$('rm_'+item.id).value=/کارت/.test(m[5])?'card':'cash';
+  $('rr_'+item.id).value=m[6];$('rm_'+item.id).value=/کارت/.test(m[5])?'card':'cash';
   if(!confirm('مرجوعی فاکتور '+invoice.invoiceNo+'، '+item.name+' به تعداد '+qty+' ثبت شود؟'))return true;
   processReturn(invoice.id,item.id);voiceSay('مرجوعی فاکتور '+invoice.invoiceNo+' ثبت شد.');return true;
  }
@@ -2923,7 +2934,7 @@ function runVoiceCommand(rawOverride){
   .trim();
  for(const item of navCommands){
   const aliases=item.words.map(normalizeVoiceText);
-  if(aliases.some(w=>navText===w||navText.includes(w)||q===w||q.includes('برو به '+w)||q.includes('برو '+w)||q.includes('بخش '+w)||q.includes('صفحه '+w))){
+  if(aliases.some(w=>navText===w||q===w||q==='برو به '+w||q==='برو '+w||q==='بخش '+w||q==='صفحه '+w)){
    if(voiceOpenTab(item.id)){
     voiceSay('انجام شد. بخش '+item.words[0]+' باز شد.');
    }else{
