@@ -1,0 +1,17 @@
+{
+  "name": "arzanpoosh-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android wrapper for Arzanpoosh offline retail app",
+  "scripts": {
+    "android:prepare": "npx cap add android",
+    "android:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.1.2",
+    "@capacitor/core": "6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.1.2"
+  }
+}
