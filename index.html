@@ -295,7 +295,18 @@ hr{border-top-color:var(--line)}
 <input type="hidden" id="pId">
 <input type="hidden" id="pModelId">
 <label>نام مدل کالا</label>
-<input id="pName" placeholder="مثلاً تی‌شرت یقه‌دار">
+<input id="pName" list="productNameOptions" placeholder="انتخاب یا تایپ نام کالا">
+<datalist id="productNameOptions">
+<option value="بلوز"></option><option value="تیشرت"></option><option value="شلوار لی"></option><option value="شلوار"></option>
+<option value="کاپشن"></option><option value="سارافون"></option><option value="پیراهن"></option><option value="مانتو"></option>
+<option value="هودی"></option><option value="سویشرت"></option><option value="بافت"></option><option value="پلیور"></option>
+<option value="ژاکت"></option><option value="جلیقه"></option><option value="کت"></option><option value="پالتو"></option>
+<option value="بارانی"></option><option value="تونیک"></option><option value="دامن"></option><option value="لگ"></option>
+<option value="شلوارک"></option><option value="تاپ"></option><option value="زیرپوش"></option><option value="لباس راحتی"></option>
+<option value="لباس خواب"></option><option value="ست لباس"></option><option value="لباس مجلسی"></option><option value="لباس نوزادی"></option>
+<option value="بادی"></option><option value="سرهمی"></option><option value="جوراب"></option><option value="کلاه"></option>
+<option value="شال"></option><option value="روسری"></option><option value="لباس ورزشی"></option><option value="مایو"></option>
+</datalist>
 <div class="grid">
 <div><label>دسته‌بندی</label><select id="pCategory"><option value="">انتخاب دسته‌بندی</option><option value="بچگانه">بچگانه</option><option value="زنانه">زنانه</option><option value="مردانه">مردانه</option><option value="سایر">سایر</option></select></div>
 <div><label>برند / تولیدی</label><input id="pBrand"></div>
