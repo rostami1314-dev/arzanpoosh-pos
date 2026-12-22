@@ -3370,7 +3370,7 @@ async function startFieldBarcodeScan(targetId){
   status.textContent='دوربین وصل شد؛ در حال آماده‌سازی بارکدخوان...';
   try{
    const ZX=await loadZXingScanner();if(!fieldBarcodeStream)return;
-   fieldBarcodeZXingReader=new ZX.BrowserMultiFormatReader(undefined,120);
+   fieldBarcodeZXingReader=new ZX.BrowserMultiFormatReader(undefined,80);
    status.textContent='آماده اسکن؛ بارکد را داخل کادر سبز قرار بده.';
    fieldBarcodeZXingReader.decodeFromVideoElement(video,(result,error)=>{
     if(result?.getText){handleFieldBarcodeValue(result.getText());return;}
