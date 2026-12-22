@@ -2827,8 +2827,8 @@ function voiceSellProduct(raw,q){
   .replace(/(?:تعداد|عدد|دانه)\\s+.+$/,' ')
   .replace(/\\s+(?:مشتری|به نام)\\s+.+?(?=\\s+(?:تخفیف|نقدی|کارتخوان|نسیه|ترکیبی)|$)/,' ')
   .replace(/\\s+تخفیف\\s+.+?(?=\\s+(?:نقدی|کارتخوان|نسیه|ترکیبی)|$)/,' ')
-  .replace(/\\b(?:سایز|اندازه|رنگ)\\b/g,' ')
-  .replace(/\\b(?:نقدی|با کارت|کارتخوان|نسیه|ترکیبی)\\b.*$/,' ')
+  .replace(/(?:^|\\s)(?:سایز|اندازه|رنگ)(?=\\s|$)/g,' ')
+  .replace(/(?:^|\\s)(?:نقدی|با کارت|کارتخوان|نسیه|ترکیبی)(?=\\s|$).*$/,' ')
   .replace(/\\b(?:تومان|عدد|دانه|تعداد)\\b/g,' ')
   .replace(/\\s+/g,' ').trim();
  const words=terms.split(' ').filter(Boolean);
@@ -2843,7 +2843,7 @@ function voiceSellProduct(raw,q){
  }
  const p=candidates[0];
  if(Number(p.stock)<qty){voiceSay('موجودی کافی نیست. موجودی فعلی '+money(p.stock)+' عدد است. فروش ثبت نشد.');return true;}
- const credit=/\\bنسیه\\b/.test(q),mixed=/\\bترکیبی\\b/.test(q),cash=/\\bنقدی\\b/.test(q);
+ const credit=/(?:^|\\s)نسیه(?=\\s|$)/.test(q),mixed=/(?:^|\\s)ترکیبی(?=\\s|$)/.test(q),cash=/(?:^|\\s)نقدی(?=\\s|$)/.test(q);
  if(credit&&!customer){voiceSay('برای فروش نسیه نام مشتری را هم بگویید.');return true;}
  if(credit&&!db.customers.some(c=>voiceCanonicalText(c.name)===voiceCanonicalText(customer))){
   if(!confirm('مشتری «'+customer+'» در فهرست نیست. هنگام ثبت فاکتور، مشتری جدید ساخته شود؟'))return true;
