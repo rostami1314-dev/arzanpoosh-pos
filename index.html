@@ -3032,7 +3032,7 @@ function voiceRegisterProduct(raw,q){
  $('pColor').value=color;$('pSize').value=size;$('pFit').value=fit;
  $('pBuy').value=buy;$('pPrice').value=price;$('pStock').value=stock;
  $('pMin').value=2;
- const preview='پیش‌نمایش ثبت کالا: '+name+'، دسته '+(category||'سایر')+'، مدل شلوار '+(fit||'ثبت‌نشده')+'، برند '+(brand||'ثبت‌نشده')+'، رنگ '+(color||'ثبت‌نشده')+'، سایز '+(size||'ثبت‌نشده')+'، قیمت خرید +money(buy)+' تومان، قیمت فروش '+money(price)+' تومان، موجودی اولیه '+money(stock)+' عدد و حد هشدار دو عدد. بارکد اختصاصی به‌صورت خودکار ساخته می‌شود.';
+ const preview='پیش‌نمایش ثبت کالا: '+name+'، دسته '+(category||'سایر')+'، مدل شلوار '+(fit||'ثبت‌نشده')+'، برند '+(brand||'ثبت‌نشده')+'، رنگ '+(color||'ثبت‌نشده')+'، سایز '+(size||'ثبت‌نشده')+'، قیمت خرید '+money(buy)+' تومان، قیمت فروش '+money(price)+' تومان، موجودی اولیه '+money(stock)+' عدد و حد هشدار دو عدد. بارکد اختصاصی به‌صورت خودکار ساخته می‌شود.';
  pendingVoiceProduct={name,category,fit,brand,color,size,buy,price,stock};
  voiceSay(preview+' اگر درست است بگویید تأیید ثبت کالا؛ برای انصراف بگویید لغو ثبت کالا.');
  return true;
