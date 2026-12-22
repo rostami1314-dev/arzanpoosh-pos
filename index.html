@@ -1602,7 +1602,7 @@ function renderCustomerLedger(){
  db.sales.filter(x=>x.customer===c.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'فروش فاکتور '+x.invoiceNo,debit:Number(x.total)||0,credit:0}));
  db.settlements.filter(x=>x.customer===c.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'دریافت وجه ('+(x.method||'')+')',debit:0,credit:Number(x.amount)||0}));
  db.returns.filter(x=>{const sale=db.sales.find(s=>s.id===x.saleId);return sale&&sale.customer===c.name;}).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'کسر بدهی بابت مرجوعی فاکتور '+x.invoiceNo,debit:0,credit:Number(x.debtReduction)||0}));
- (db.voids||[]).forEach(v=>{const sale=db.sales.find(s=>s.id===v.saleId);if(sale&&sale.customer===c.name){rows.push({date:v.day||'',time:v.timeText||'',label:'ابطال فاکتور '+v.invoiceNo,debit:0,credit:Number(sale.total)||0});if((Number(v.refundTotal)||0)>0)rows.push({date:v.day||'',time:v.timeText||'',label:'بازپرداخت وجه فاکتور '+v.invoiceNo,debit:Number(v.refundTotal)||0,credit:0});}});
+ (db.voids||[]).forEach(v=>{const sale=db.sales.find(s=>s.id===v.saleId);if(sale&&sale.customer===c.name){rows.push({date:v.day||'',time:v.timeText||'',label:'ابطال فاکتور '+v.invoiceNo,debit:0,credit:Number(sale.total)||0});}});
  rows.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
  const movement=rows.reduce((n,x)=>n+x.debit-x.credit,0);
  const opening=(Number(c.debt)||0)-movement;
@@ -1938,9 +1938,9 @@ function renderHome(){
  const profit=ss.reduce((a,x)=>a+(Number(x.profit)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.profitImpact)||0),0);
  const sales=ss.reduce((a,x)=>a+(Number(x.total)||0),0)-refund;
  const todayVoids=(db.voids||[]).filter(v=>v.day===day);
- const paid=ss.reduce((a,x)=>a+(Number(x.paid)||0),0)+db.settlements.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundTotal)||0),0);
- const cash=ss.reduce((a,x)=>a+(Number(x.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCash)||0),0);
- const card=ss.reduce((a,x)=>a+(Number(x.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCard)||0),0);
+ const paid=db.sales.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.paid)||0),0)+db.settlements.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundTotal)||0),0);
+ const cash=db.sales.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCash)||0),0);
+ const card=db.sales.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCard)||0),0);
  const stockItems=db.products.filter(p=>p.active!==false);
  const low=stockItems.filter(p=>(Number(p.stock)||0)<=(Number(p.min)||0));
  $('dSales').textContent=money(Math.max(0,sales));
