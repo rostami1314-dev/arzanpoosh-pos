@@ -300,7 +300,7 @@ hr{border-top-color:var(--line)}
 <div><label>دسته‌بندی</label><select id="pCategory"><option value="">انتخاب دسته‌بندی</option><option value="بچگانه">بچگانه</option><option value="زنانه">زنانه</option><option value="مردانه">مردانه</option><option value="سایر">سایر</option></select></div>
 <div><label>برند / تولیدی</label><input id="pBrand"></div>
 <div><label>رنگ</label><input id="pColor"></div>
-<div><label>سایز</label><input id="pSize"></div>
+<div><label>سایز</label><select id="pSize"><option value="">ابتدا دسته‌بندی و نوع کالا را انتخاب کنید</option></select></div>
 <div><label>قیمت خرید (تومان)</label><input id="pBuy" type="number" min="0"></div>
 <div><label>قیمت فروش (تومان)</label><input id="pPrice" type="number" min="0"></div>
 <div><label>موجودی اولیه / اصلاح موجودی</label><input id="pStock" type="number" min="0"></div>
@@ -867,6 +867,28 @@ function makeEAN(){
 }
 function makeBarcode(){
  $('pBarcode').value=makeEAN();
+}
+function productSizeOptions(){
+ const category=$('pCategory').value.trim();
+ const name=$('pName').value.trim();
+ const isPants=/شلوار/.test(name);
+ if(isPants)return Array.from({length:13},(_,i)=>String(45+i*5));
+ if(category==='بچگانه')return ['30','35','40','45','50','55','60','65','70'];
+ if(category==='زنانه'||category==='مردانه')return ['L','XL','XXL','XXXL','فری‌سایز'];
+ return [];
+}
+function updateProductSizeOptions(preserveCurrent=true){
+ const select=$('pSize');if(!select)return;
+ const current=preserveCurrent?select.value:'';
+ const options=productSizeOptions();
+ select.innerHTML='';
+ const placeholder=document.createElement('option');
+ placeholder.value='';placeholder.textContent=options.length?'انتخاب سایز':'ابتدا دسته‌بندی را انتخاب کنید';
+ select.appendChild(placeholder);
+ options.forEach(size=>select.add(new Option(size,size)));
+ // سایزهای قدیمی یا مقادیر ثبت‌شده با فرمان صوتی بدون تغییر حفظ می‌شوند.
+ if(current&&!options.includes(current))select.add(new Option(current,current));
+ select.value=current||'';
 }
 function clearProduct(){
  ['pId','pModelId','pName','pCategory','pBrand','pColor','pSize','pBuy','pPrice','pStock','pBarcode'].forEach(x=>$(x).value='');
@@ -2808,6 +2830,10 @@ window.addEventListener('beforeunload',()=>{
  stopPurchaseReturnCamera();
  save();
 });
+
+$('pCategory').addEventListener('change',()=>updateProductSizeOptions(false));
+$('pName').addEventListener('input',()=>updateProductSizeOptions(true));
+updateProductSizeOptions(false);
 
 migrate();
 checkPin();
