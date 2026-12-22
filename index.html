@@ -2068,7 +2068,7 @@ async function processReturn(sid,pid){
  let unitDiscount=(item.discount||0)/Math.max(1,item.qty);
  let unitRefund=Math.max(0,item.price-unitDiscount);
  let refund=Math.round(unitRefund*qty);
- let unitCost=Number(item.buy)||0;
+ let unitCost=Number(item.unitCost??item.buy??item.originalCost)||0;
 
  let profitImpact=condition==='good'
   ?(unitRefund-unitCost)*qty
