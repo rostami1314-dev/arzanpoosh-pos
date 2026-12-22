@@ -1,0 +1,9 @@
+{
+  "appId": "ir.arzanpoosh.store",
+  "appName": "ارزان‌پوش",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}
