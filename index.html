@@ -2747,20 +2747,23 @@ function parseVoiceNumberPhrase(value){
  return used?{value:total+current,used}:null;
 }
 function voiceNumberAfter(text,labels){
- const source=normalizeVoiceText(text);
+ const words=normalizeVoiceText(text).split(/\s+/).filter(Boolean);
  for(const label of labels){
-  const escaped=label.replace(/[.*+?^${}()|[\]\\]/g,'\\function voiceNumberAfter(text,labels){
- const source=normalizeVoiceText(text);
- for(const label of labels){
-  const escaped=label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-  const after=source.match(new RegExp('(?:^|\\s)'+escaped+'\\s+([0-9]+)(?=\\s|$)'));
-  if(after)return Number(after[1]);
-  const before=source.match(new RegExp('(?:^|\\s)([0-9]+)\\s+'+escaped+'(?=\\s|$)'));
-  if(before)return Number(before[1]);
+  const labelWords=normalizeVoiceText(label).split(/\s+/).filter(Boolean);
+  if(!labelWords.length)continue;
+  for(let i=0;i<=words.length-labelWords.length;i++){
+   if(!labelWords.every((w,j)=>words[i+j]===w))continue;
+   const after=parseVoiceNumberPhrase(words.slice(i+labelWords.length).join(' '));
+   if(after)return after.value;
+   for(let start=Math.max(0,i-5);start<i;start++){
+    const phrase=words.slice(start,i).join(' ');
+    const parsed=parseVoiceNumberPhrase(phrase);
+    if(parsed&&parsed.used===words.slice(start,i).filter(w=>w!=='و').length)return parsed.value;
+   }
+  }
  }
  return null;
-}');
-  const after=source.match(new RegExp('(?:^|\\s)'+escaped+'\\s+(.+)
+}
 function voiceField(text,labels){
  const source=normalizeVoiceText(text);
  for(const label of labels){
