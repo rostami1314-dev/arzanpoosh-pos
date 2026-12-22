@@ -627,12 +627,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <p class="muted">بارکد کالای برگشتی را اسکن کن؛ اگر کالا در چند فاکتور فروخته شده باشد، فاکتور درست را انتخاب کن. هر اسکن یک عدد ثبت می‌کند.</p>
 <label>اسکن بارکد کالای برگشتی</label>
 <div class="row"><input id="returnBarcodeScan" placeholder="بارکد را اسکن کن و Enter بزن" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();scanReturnBarcode()}"><button class="action gray" type="button" onclick="startFieldBarcodeScan('returnBarcodeScan')">📷 دوربین</button></div>
-<div class="row no-print">
-<button class="action gray" type="button" onclick="startReturnCamera()">📷 اسکن با دوربین</button>
-<button class="action red" type="button" onclick="stopReturnCamera()">بستن دوربین</button>
-</div>
-<video id="returnCamera" class="hidden" autoplay playsinline muted style="width:100%;max-height:280px;background:#111;border-radius:10px"></video>
-<div id="returnCameraMsg" class="muted"></div>
+
 <div class="grid">
 <div><label>وضعیت کالا</label><select id="scanReturnCondition"><option value="good">سالم؛ بازگشت به موجودی</option><option value="defective">معیوب؛ عدم بازگشت به موجودی</option></select></div>
 <div><label>روش بازپرداخت</label><select id="scanReturnMethod"><option value="cash">نقدی</option><option value="card">کارت‌خوان</option></select></div>
@@ -670,12 +665,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <h3>برگشت کالا به تأمین‌کننده</h3>
 <p class="muted">بارکد تنوع را وارد یا اسکن کن؛ فقط خریدهای همان بارکد نمایش داده می‌شوند. برگشت، موجودی را کم و بدهی تأمین‌کننده را اصلاح می‌کند.</p>
 <div class="row"><input id="purchaseReturnBarcode" placeholder="بارکد را وارد یا اسکن کن" onkeydown="if(event.key==='Enter'){event.preventDefault();findPurchaseForReturn()}"><button class="action gray" type="button" onclick="startFieldBarcodeScan('purchaseReturnBarcode')">📷 دوربین</button><button class="action" onclick="findPurchaseForReturn()">جستجوی خرید</button></div>
-<div class="row no-print">
-<button class="action gray" type="button" onclick="startPurchaseReturnCamera()">📷 اسکن با دوربین</button>
-<button class="action red" type="button" onclick="stopPurchaseReturnCamera()">بستن دوربین</button>
-</div>
-<video id="purchaseReturnCamera" class="hidden" autoplay playsinline muted style="width:100%;max-height:280px;background:#111;border-radius:10px"></video>
-<div id="purchaseReturnCameraMsg" class="muted"></div>
+
 <div id="purchaseReturnMatches"></div>
 </div>
 <div class="card">
@@ -1988,11 +1978,13 @@ async function startReturnCamera(){
 }
 let returnZXingReader=null,returnZXingControls=null;
 function stopReturnCamera(){
+ if(returnZXingControls){try{returnZXingControls.stop();}catch(e){console.warn(e);}returnZXingControls=null;}
+ if(returnZXingReader){try{returnZXingReader.reset();}catch(e){console.warn(e);}returnZXingReader=null;}
  if(returnCameraTimer){clearInterval(returnCameraTimer);returnCameraTimer=null;}
  if(returnCameraStream){returnCameraStream.getTracks().forEach(t=>t.stop());returnCameraStream=null;}
  const video=$('returnCamera');
  if(video){video.pause();video.srcObject=null;video.classList.add('hidden');}
- returnDetector=null;
+ returnDetector=null;returnScanBusy=false;
 }
 function inputFocusReturnScanner(){const x=$('returnBarcodeScan');if(x){x.value='';x.focus();}}
 function findReturn(){
