@@ -2226,56 +2226,86 @@ function exportData(){
  setTimeout(()=>URL.revokeObjectURL(url),2000);
  return true;
 }
-function importData(){
- let f=$('importFile').files[0];
+async function importData(){
+ const f=$('importFile').files[0];
  if(!f)return alert('فایل را انتخاب کنید');
 
- if(!confirm('اطلاعات فعلی با فایل پشتیبان جایگزین شود؟ ابتدا پشتیبان فعلی را ذخیره کنید.'))return;
+ let raw;
+ try{
+  raw=await f.text();
+ }catch(e){
+  return alert('خواندن فایل پشتیبان ناموفق بود.');
+ }
 
- let r=new FileReader();
+ let x;
+ try{
+  x=JSON.parse(raw);
+ }catch(e){
+  return alert('فایل انتخاب‌شده JSON معتبر نیست.');
+ }
 
- r.onload=()=>{
-  try{
-   let x=JSON.parse(r.result);
+ if(!x||typeof x!=='object'||Array.isArray(x)||
+ !Array.isArray(x.products)||!Array.isArray(x.sales))
+  return alert('ساختار فایل پشتیبان معتبر نیست.');
 
-   if(!x||typeof x!=='object'||
-   !Array.isArray(x.products)||!Array.isArray(x.sales))
-    throw Error('invalid');
+ const required=['products','sales','customers','settlements','returns','purchases','suppliers','expenses','inventoryMovements','audit','stocktakes','cashClosings'];
+ for(const k of required){
+  if(x[k]!==undefined&&!Array.isArray(x[k]))
+   return alert('ساختار بخش «'+k+'» در فایل پشتیبان معتبر نیست؛ اطلاعات فعلی دست‌نخورده باقی ماند.');
+ }
+ if(x.purchaseReturns!==undefined&&!Array.isArray(x.purchaseReturns))
+  return alert('ساختار مرجوعی خرید در فایل پشتیبان معتبر نیست.');
 
-   let required=['products','sales','customers','settlements','returns','purchases','suppliers','expenses','inventoryMovements','audit'];
-
-   required.forEach(k=>{
-    if(x[k]!==undefined&&!Array.isArray(x[k]))throw Error('invalid');
-   });
-   if(x.purchaseReturns!==undefined&&!Array.isArray(x.purchaseReturns))throw Error('invalid');
-
-   let newDB={...db,...x};
-   if(Array.isArray(x.inventoryMovements)&&x.inventoryLedgerInitialized==null)newDB.inventoryLedgerInitialized=true;
-   let arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryMovements','audit'];
-
-   arrays.forEach(k=>{
-    if(!Array.isArray(newDB[k]))newDB[k]=[];
-   });
-
-   let previous=db;
-   db=newDB;
-   normalizeDB();
-
-   if(!save()){
-    db=previous;
-    return;
-   }
-
-   refresh();
-   alert('بازیابی انجام شد');
-  }catch(e){
-   alert('فایل پشتیبان معتبر نیست یا ساختار آن مشکل دارد');
+ for(let i=0;i<x.products.length;i++){
+  const p=x.products[i];
+  if(!p||typeof p!=='object'||typeof p.name!=='string'||
+   (p.stock!=null&&(!Number.isFinite(Number(p.stock))||Number(p.stock)<0))||
+   (p.buy!=null&&(!Number.isFinite(Number(p.buy))||Number(p.buy)<0))||
+   (p.price!=null&&(!Number.isFinite(Number(p.price))||Number(p.price)<0))){
+   return alert('اطلاعات کالا در ردیف '+(i+1)+' معتبر نیست؛ بازیابی لغو شد.');
   }
- };
+ }
 
- r.readAsText(f);
+ const counts=[
+  'کالا: '+x.products.length,
+  'فاکتور فروش: '+x.sales.length,
+  'مشتری: '+(x.customers||[]).length,
+  'خرید: '+(x.purchases||[]).length,
+  'مرجوعی: '+(x.returns||[]).length
+ ].join('\n');
+ if(!confirm('محتویات فایل پشتیبان:\n'+counts+'\n\nبا تأیید، اطلاعات فعلی جایگزین می‌شود. قبل از جایگزینی یک نسخه پشتیبان داخلی از اطلاعات فعلی ساخته خواهد شد. ادامه می‌دهید؟'))return;
+
+ try{
+  await createLocalBackup(true);
+ }catch(e){
+  return alert('برای جلوگیری از ازدست‌رفتن اطلاعات، بازیابی انجام نشد؛ تهیه نسخه پشتیبان از اطلاعات فعلی ناموفق بود. ابتدا فایل JSON فعلی را دانلود کنید.');
+ }
+
+ const previous=db;
+ const newDB={...db,...x};
+ if(Array.isArray(x.inventoryMovements)&&x.inventoryLedgerInitialized==null)newDB.inventoryLedgerInitialized=true;
+ ['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryMovements','audit','stocktakes','cashClosings'].forEach(k=>{
+  if(!Array.isArray(newDB[k]))newDB[k]=[];
+ });
+
+ db=newDB;
+ try{
+  normalizeDB();
+  if(!save()){
+   db=previous;
+   normalizeDB();
+   return;
+  }
+  refresh();
+  alert('بازیابی با موفقیت انجام شد. نسخه قبلی اطلاعات نیز در پشتیبان داخلی نگهداری شد.');
+ }catch(e){
+  db=previous;
+  normalizeDB();
+  save();
+  refresh();
+  alert('بازیابی کامل نشد؛ اطلاعات قبلی بازگردانده شد.');
+ }
 }
-
 /* قفل برنامه */
 
 function setPin(){
