@@ -1,10 +1,14 @@
-const CACHE_NAME = "arzanpoosh-offline-v3";
+const CACHE_NAME = "arzanpoosh-offline-v4";
 
 const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.json"
 ];
+
+self.addEventListener("message", event => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
+});
 
 self.addEventListener("install", event => {
   event.waitUntil(
