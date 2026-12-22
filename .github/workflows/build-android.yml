@@ -28,7 +28,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -61,8 +61,9 @@ jobs:
           marker = '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
           if marker not in s:
               raise SystemExit("Unexpected Android manifest template; refusing unsafe edit")
-          perms = '''\n    <uses-permission android:name="android.permission.CAMERA" />
-              <uses-permission android:name="android.permission.RECORD_AUDIO" />'''
+          perms = """
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />"""
           if 'android.permission.CAMERA' not in s:
               s = s.replace(marker, marker + perms, 1)
           p.write_text(s)
