@@ -499,6 +499,15 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <button class="action green" onclick="saveProduct()">ذخیره کالا</button>
 <button class="action" onclick="clearProduct()">پاک‌کردن فرم</button>
 </div>
+<div class="card" id="bulkVariantCard" style="border:1px solid #c7d2fe;background:#f8faff">
+<h4>ثبت گروهی رنگ و سایز یک مدل</h4>
+<p class="muted">مشخصات مدل، دسته، برند و قیمت‌ها را یک‌بار در فرم بالا وارد کن؛ رنگ‌ها و سایزها را با ویرگول جدا کن. برای هر ترکیب، موجودی جداگانه وارد می‌شود و بارکد مستقل ساخته خواهد شد.</p>
+<label>رنگ‌ها (مثلاً مشکی، سفید، کرم، قرمز)</label><input id="bulkColors" placeholder="مشکی، سفید، کرم، قرمز">
+<label>سایزها (مثلاً ۳۵، ۴۰، ۴۵)</label><input id="bulkSizes" placeholder="۳۵، ۴۰، ۴۵">
+<button class="action gray" type="button" onclick="buildBulkVariantMatrix()">ساخت جدول ترکیب‌ها</button>
+<div id="bulkVariantMatrix" class="tablewrap"></div>
+<button class="action green" type="button" onclick="saveBulkVariants()">ثبت همه رنگ‌ها و سایزها</button>
+</div>
 <p class="muted">هر ترکیب رنگ و سایز یک تنوع مستقل با بارکد جداگانه دارد. بارکد کالا پس از ثبت، هنگام ویرایش ثابت می‌ماند مگر اینکه خودت آن را تغییر بدهی.</p>
 </div>
 
@@ -1257,6 +1266,45 @@ function saveProduct(fromVoice=false){
  }
  return true;
 }
+function splitBulkValues(value){
+ return [...new Set(String(value||'').split(/[،,;؛\\n]+/).map(x=>x.trim()).filter(Boolean))];
+}
+function buildBulkVariantMatrix(){
+ const colors=splitBulkValues($('bulkColors').value),sizes=splitBulkValues($('bulkSizes').value);
+ if(!colors.length||!sizes.length)return alert('حداقل یک رنگ و یک سایز وارد کن.');
+ if(colors.length*sizes.length>200)return alert('تعداد ترکیب‌ها بیشتر از ۲۰۰ است؛ رنگ‌ها یا سایزها را محدودتر کن.');
+ const rows=[];colors.forEach(color=>sizes.forEach(size=>rows.push({color,size})));
+ $('bulkVariantMatrix').innerHTML='<table><thead><tr><th>رنگ</th><th>سایز</th><th>موجودی</th></tr></thead><tbody>'+rows.map((x,i)=>'<tr><td>'+escapeHTML(x.color)+'</td><td>'+escapeHTML(x.size)+'</td><td><input class="qty-input bulkVariantQty" data-index="'+i+'" type="number" min="0" step="1" value="0" aria-label="موجودی '+escapeHTML(x.color)+' '+escapeHTML(x.size)+'"></td></tr>').join('')+'</tbody></table><div class="muted">تعداد کل ترکیب‌ها: '+rows.length+'</div>';
+ $('bulkVariantMatrix').dataset.rows=JSON.stringify(rows);
+}
+function saveBulkVariants(){
+ const name=$('pName').value.trim(),category=$('pCategory').value.trim(),brand=$('pBrand').value.trim();
+ const colors=splitBulkValues($('bulkColors').value),sizes=splitBulkValues($('bulkSizes').value);
+ if(!name)return alert('ابتدا نام مدل را در فرم اصلی وارد کن.');
+ if(!category)return alert('ابتدا دسته‌بندی کالا را انتخاب کن.');
+ if(!colors.length||!sizes.length)return alert('رنگ‌ها و سایزها را وارد کن.');
+ if(!$('bulkVariantMatrix').dataset.rows)buildBulkVariantMatrix();
+ let rows=[];try{rows=JSON.parse($('bulkVariantMatrix').dataset.rows||'[]')}catch(e){}
+ if(!rows.length)return alert('ابتدا جدول ترکیب‌ها را بساز.');
+ const buy=Number($('pBuy').value||0),price=Number($('pPrice').value||0),minStock=num($('pMin').value);
+ if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(price)||price<0)return alert('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشند.');
+ const modelId=$('pModelId').value||findModelId(name,category,brand);
+ const quantities=[...document.querySelectorAll('.bulkVariantQty')].map(x=>Number(x.value));
+ if(quantities.length!==rows.length||quantities.some(x=>!Number.isInteger(x)||x<0))return alert('موجودی هر ترکیب باید عدد صحیح و غیرمنفی باشد.');
+ const duplicates=rows.filter(x=>db.products.some(p=>p.active!==false&&(p.modelId||p.id)===modelId&&String(p.color||'').trim()===x.color&&String(p.size||'').trim()===x.size));
+ if(duplicates.length)return alert('این ترکیب‌ها قبلاً برای همین مدل ثبت شده‌اند: '+duplicates.map(x=>x.color+' / '+x.size).join('، ')+'. ابتدا آن‌ها را بررسی کن.');
+ const created=[];
+ rows.forEach((v,i)=>{
+  const barcode=makeEAN();
+  const p={id:uid(),modelId,name,category,fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),brand,color:v.color,size:v.size,buy,price,stock:quantities[i],min:minStock,barcode,active:true,createdAt:Date.now(),updatedAt:Date.now()};
+  db.products.push(p);if(p.stock)addStockMovement(p,p.stock,'موجودی اولیه','ثبت گروهی رنگ و سایز');created.push(p);
+  log('ثبت گروهی کالا',name+' / '+v.color+' / '+v.size+' / '+barcode);
+ });
+ if(!save())return;
+ clearProduct();$('bulkColors').value='';$('bulkSizes').value='';$('bulkVariantMatrix').innerHTML='';delete $('bulkVariantMatrix').dataset.rows;
+ refresh();alert(created.length+' تنوع با موفقیت ثبت شد. برای هر رنگ و سایز بارکد جداگانه ساخته شد.');
+}
+
 function editProduct(id){
  let p=db.products.find(x=>x.id===id);
  if(!p)return;
@@ -2632,7 +2680,7 @@ function printByIds(ids){
  ids.forEach(item=>{let p=db.products.find(x=>x.id===item.id);let count=Math.max(1,Math.min(500,Math.floor(num(item.qty)||1)));if(p)for(let i=0;i<count;i++)html+=labelHTML(p,d);});
  if(!html)return alert('کالایی انتخاب نشده');
  let w=window.open('','_blank');if(!w)return alert('پنجره چاپ مسدود است');
- w.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="UTF-8"><title>چاپ لیبل ارزان‌پوش</title><style>@page{size:auto;margin:'+d.margin+'mm}*{box-sizing:border-box}body{margin:0;padding:0;font-family:Tahoma,Arial}.label{display:inline-block;vertical-align:top;margin:0;page-break-inside:avoid;break-inside:avoid}.label-el{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;overflow:hidden;white-space:normal;word-break:break-word}.label-el svg{width:100%;height:100%;display:block}.label-el svg text{font-family:Arial,sans-serif}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style><body>'+html+'<script>window.onload=()=>window.print()<\/script></body></html>');w.document.close();
+ w.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>چاپ لیبل ارزان‌پوش</title><style>@page{size:auto;margin:'+d.margin+'mm}*{box-sizing:border-box}body{margin:0;padding:58px 0 0;font-family:Tahoma,Arial}.print-toolbar{position:fixed;z-index:9999;top:0;right:0;left:0;display:flex;gap:8px;justify-content:center;align-items:center;padding:9px;background:#172554;color:#fff;box-shadow:0 2px 8px #0003}.print-toolbar button{border:0;border-radius:8px;padding:10px 14px;font:bold 13px Tahoma;cursor:pointer}.print-now{background:#16a34a;color:#fff}.back-app{background:#fff;color:#172554}.label{display:inline-block;vertical-align:top;margin:0;page-break-inside:avoid;break-inside:avoid}.label-el{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;overflow:hidden;white-space:normal;word-break:break-word}.label-el svg{width:100%;height:100%;display:block}.label-el svg text{font-family:Arial,sans-serif}@media print{body{padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-toolbar{display:none!important}}</style><body><div class="print-toolbar"><button class="print-now" onclick="window.print()">چاپ لیبل‌ها</button><button class="back-app" onclick="if(window.opener){window.close()}else if(history.length>1){history.back()}else{location.href=\'https://rostami1314-dev.github.io/arzanpoosh-pos/\'}">بازگشت به ارزان‌پوش</button></div>'+html+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>');w.document.close();
 }
 function printSingleLabel(id){printByIds([{id,qty:1}]);}
 function printLabels(){
