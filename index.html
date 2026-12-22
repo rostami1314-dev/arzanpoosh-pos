@@ -3328,17 +3328,17 @@ async function startCamera(){
    if(!cameraStream)return;
    cameraZXingReader=new ZX.BrowserMultiFormatReader();
    msg.textContent='بارکدخوان آماده است؛ بارکد را صاف و با نور کافی مقابل دوربین بگیر.';
-   // این API باید از نسخه پیوسته استفاده کند؛ decodeFromVideoElement فقط یک نتیجه Promise برمی‌گرداند.
-   cameraZXingReader.decodeFromVideoElementContinuously(video,(result,error)=>{
+   // در ZXing نسخه library اسکن پیوسته با decodeFromStream انجام می‌شود.
+   const scanStream=cameraStream;
+   cameraZXingReader.decodeFromStream(scanStream,video,(result,error)=>{
     if(result?.getText){acceptSaleCameraCode(result.getText());return;}
-    // خطای NotFound در هر فریم طبیعی است؛ خطاهای دیگر برای کاربر نمایش داده می‌شوند.
     if(error&&error.name!=='NotFoundException'&&error.name!=='ChecksumException'&&error.name!=='FormatException'){
      console.warn('ZXing scan:',error);
-     msg.textContent='اسکن فعال است، اما در خواندن تصویر خطا رخ داد: '+(error.message||error.name||'خطای نامشخص');
+     msg.textContent='خطای موتور اسکن: '+(error.message||error.name||'خطای نامشخص');
     }
    }).catch(error=>{
-    console.error('ZXing continuous scan failed:',error);
-    if(cameraStream)msg.textContent='موتور اسکن متوقف شد: '+(error?.message||'خطای نامشخص');
+    console.error('ZXing stream scan failed:',error);
+    if(cameraStream)msg.textContent='شروع اسکن ناموفق بود: '+(error?.message||'خطای نامشخص');
    });
    return;
   }catch(zxingError){
