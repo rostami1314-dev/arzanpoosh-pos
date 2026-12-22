@@ -1880,7 +1880,7 @@ async function voidSale(id){
  const voidSnapshot=JSON.stringify(db);
  for(const item of (sale.items||[])){
   const p=db.products.find(x=>x.id===item.id);
-  if(p){p.stock=(Number(p.stock)||0)+(Number(item.qty)||0);addStockMovement(p,Number(item.qty)||0,'ابطال فروش','بازگشت موجودی بابت ابطال فاکتور '+sale.invoiceNo,sale.invoiceNo);}
+  if(p){p.stock=(Number(p.stock)||0)+(Number(item.qty)||0);const allocations=Array.isArray(item.costAllocations)?item.costAllocations:[];if(allocations.length){for(const a of allocations){let lot=db.inventoryLots.find(x=>x.id===a.lotId);if(lot)lot.qty=(Number(lot.qty)||0)+Number(a.qty||0);else addInventoryLot(p,Number(a.qty)||0,Number(a.unitCost)||0,'بازیابی ابطال فروش');}}else addInventoryLot(p,Number(item.qty)||0,Number(item.unitCost??item.buy??p.buy)||0,'بازیابی ابطال فروش');addStockMovement(p,Number(item.qty)||0,'ابطال فروش','بازگشت موجودی بابت ابطال فاکتور '+sale.invoiceNo,sale.invoiceNo);}
  }
  if(remaining>0&&sale.customer){
   const c=db.customers.find(x=>x.name===sale.customer);
@@ -2085,6 +2085,7 @@ async function processReturn(sid,pid){
  let p=db.products.find(x=>x.id===pid);
  if(p&&condition==='good'){
   p.stock+=qty;
+  r.returnLotId=uid();addInventoryLot(p,qty,unitCost,'مرجوعی سالم از فاکتور '+s.invoiceNo,r.returnLotId);
   addStockMovement(p,qty,'مرجوعی سالم','بازگشت کالای سالم از فاکتور '+s.invoiceNo,s.invoiceNo);
  }
 
@@ -2166,6 +2167,7 @@ async function cancelReturn(returnId){
  if(r.condition==='good'&&p){
   if(Number(p.stock)<qty)return alert('موجودی فعلی برای ابطال این مرجوعی کافی نیست؛ ابتدا موجودی را بررسی کن.');
   p.stock-=qty;
+  if(r.returnLotId){const lot=db.inventoryLots.find(x=>x.id===r.returnLotId);if(lot)lot.qty=Math.max(0,(Number(lot.qty)||0)-qty);}
   addStockMovement(p,-qty,'ابطال مرجوعی','ابطال مرجوعی فاکتور '+r.invoiceNo,r.invoiceNo);
  }
  if(s){
