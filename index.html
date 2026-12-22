@@ -2913,10 +2913,24 @@ function voiceCanonicalText(value){
  return normalizeVoiceText(value)
   .replace(/تی\s*شرت/g,'تیشرت')
   .replace(/کارت\s*خوان/g,'کارتخوان')
-  .replace(/ایکس\s*ایکس\s*ال/g,'xxl')
+  .replace(/ایکس\s*ایکس\s*ایکس\s*ال|سه\s*ایکس\s*ال/g,'xxxl')
+  .replace(/ایکس\s*ایکس\s*ال|دو\s*ایکس\s*ال/g,'xxl')
   .replace(/ایکس\s*ال/g,'xl')
   .replace(/ایکس\s*اس/g,'xs')
-  .replace(/فری\s*سایز/g,'فریسایز');
+  .replace(/فری\s*سایز|فریسایز|آزاد/g,'فریسایز')
+  .replace(/بچگانه|بچه گانه|کودکانه/g,'بچگانه')
+  .replace(/زنونه|خانمانه/g,'زنانه')
+  .replace(/مردونه|آقایان/g,'مردانه')
+  .replace(/تی شرت/g,'تیشرت')
+  .replace(/شلوار جین/g,'شلوار لی')
+  .replace(/دورس/g,'سویشرت');
+}
+function voiceCatalogHelp(kind){
+ const models='بلوز، تیشرت، شلوار لی، شلوار، کاپشن، سارافون، پیراهن، مانتو، هودی، سویشرت، بافت، پلیور، ژاکت، جلیقه، کت، پالتو، بارانی، تونیک، دامن، لگ، شلوارک، تاپ، زیرپوش، لباس راحتی، لباس خواب، ست لباس، لباس مجلسی، لباس نوزادی، بادی، سرهمی، جوراب، کلاه، شال، روسری، لباس ورزشی و مایو.';
+ const sizes='سایز بچگانه از ۳۰ تا ۷۰ با فاصله پنج؛ سایز شلوار از ۴۵ تا ۱۰۵ با فاصله پنج؛ سایز زنانه و مردانه شامل ال، ایکس ال، دو ایکس ال، سه ایکس ال و فری سایز است. اگر سایزی در کالاهای ثبت‌شده متفاوت باشد، همان سایز ثبت‌شده ملاک جست‌وجو است.';
+ if(kind==='سایز'||kind==='اندازه')voiceSay(sizes);
+ else if(kind==='دسته'||kind==='دسته بندی')voiceSay('دسته‌بندی‌های کالا شامل بچگانه، زنانه، مردانه و سایر است. '+sizes);
+ else voiceSay('مدل‌های پوشاک شناخته‌شده: '+models+' دسته‌بندی‌ها بچگانه، زنانه، مردانه و سایر هستند. '+sizes+' رنگ و برند نیز بر اساس اطلاعات ثبت‌شده هر کالا جست‌وجو می‌شود.');
 }
 function voiceSellProduct(raw,q){
  const qty=voiceNumberAfter(q,['تعداد','عدد','دانه']);
@@ -2936,7 +2950,7 @@ function voiceSellProduct(raw,q){
  const words=terms.split(' ').filter(Boolean);
  const candidates=db.products.filter(p=>{
   if(p.active===false)return false;
-  const hay=voiceCanonicalText([p.name,p.color,p.size,p.barcode].join(' '));
+  const hay=voiceCanonicalText([p.name,p.category,p.brand,p.color,p.size,p.barcode].join(' '));
   return words.length>0&&words.every(w=>hay.includes(w));
  });
  if(candidates.length!==1){
@@ -3084,6 +3098,9 @@ function runVoiceCommand(rawOverride){
  if(!raw){voiceSay('لطفاً فرمان را بگویید یا بنویسید.');return;}
  const q=normalizeVoiceText(raw);
  if(pendingVoiceSale){resolvePendingVoiceSale(q);return;}
+ if(/^(?:راهنمای )?(?:همه مدل ها|مدل های لباس|مدل لباس|انواع لباس|لیست مدل ها)$/.test(q)){voiceCatalogHelp('مدل');return;}
+ if(/^(?:راهنمای )?(?:سایزها|همه سایزها|سایز|اندازه ها)$/.test(q)){voiceCatalogHelp('سایز');return;}
+ if(/^(?:راهنمای )?(?:دسته ها|دسته بندی|دسته بندی ها)$/.test(q)){voiceCatalogHelp('دسته');return;}
  const guideMatch=q.match(/^(?:راهنمای|توضیح)\s+(.+)$/);
  if(guideMatch){
   const aliases=[
