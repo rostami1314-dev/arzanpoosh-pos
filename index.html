@@ -1006,12 +1006,21 @@ async function flushPrimarySaves(){
  if(primaryStorageFailed)throw Error('ذخیره‌سازی اصلی با خطا روبه‌رو است');
  return true;
 }
+async function commitCriticalMutation(snapshot,context){
+ try{await flushPrimarySaves();return true;}
+ catch(error){
+  try{db=JSON.parse(snapshot);normalizeDB();save();await flushPrimarySaves();refresh();}
+  catch(restoreError){showPrimaryStorageError(restoreError);}
+  alert('ثبت '+context+' تأیید نشد؛ تغییرات برگشت داده شد. علت: '+(error.message||'خطای ذخیره‌سازی'));
+  return false;
+ }
+}
 function save(){
  if(!primaryStorageReady||primaryStorageFailed)return false;
  let serialized;
  try{serialized=JSON.stringify(db);}catch(e){showPrimaryStorageError(e);return false;}
  lastSavedDB=serialized;primarySavePending++;
- primarySaveQueue=primarySaveQueue.then(()=>primaryPut(serialized)).catch(e=>{showPrimaryStorageError(e);throw e;}).finally(()=>{primarySavePending=Math.max(0,primarySavePending-1);});
+ primarySaveQueue=primarySaveQueue.catch(()=>{}).then(()=>primaryPut(serialized)).catch(e=>{showPrimaryStorageError(e);throw e;}).finally(()=>{primarySavePending=Math.max(0,primarySavePending-1);});
  primarySaveQueue.catch(()=>{});
  if(typeof autoBackupAfterSave==='function'&&backupReady)autoBackupAfterSave();
  if($('backup')&&$('backup').getClientRects().length)updateStorageStatus();
@@ -1586,7 +1595,7 @@ function getCustomer(name){
  return c;
 }
 let saleProcessing=false;
-function completeSale(fromVoice=false){
+async function completeSale(fromVoice=false){
  if(saleProcessing)return alert('در حال ثبت فاکتور هستیم؛ لطفاً صبر کنید.');
  if(!cart.length)return alert('سبد خرید خالی است');
 
@@ -1629,6 +1638,7 @@ function completeSale(fromVoice=false){
  }
  if(db.sales.some(s=>s.idempotencyKey===saleAttemptKey))return alert('این فروش قبلاً ثبت شده است.');
  saleProcessing=true;
+ const saleSnapshot=JSON.stringify(db);
  let maxNo=db.sales.reduce((m,s)=>Math.max(m,Number(s.invoiceNo)||0),0);
  let invoiceNo=String(maxNo+1).padStart(6,'0');
  let profit=0,allocatedDiscount=0;
@@ -1668,6 +1678,7 @@ function completeSale(fromVoice=false){
 
  log('ثبت فروش','فاکتور '+invoiceNo+'؛ '+total);
  if(!save()){saleProcessing=false;return;}
+ if(!await commitCriticalMutation(saleSnapshot,'فروش')){saleProcessing=false;return;}
 
  saleAttemptKey=uid();
  saleProcessing=false;
@@ -2009,7 +2020,7 @@ function getSupplier(name){
  }
  return s;
 }
-function recordPurchase(){
+async function recordPurchase(){
  let supplier=$('buySupplier').value.trim();
  let p=db.products.find(x=>x.id===$('buyProduct').value);
  let qty=Number($('buyQty').value);
@@ -2021,22 +2032,27 @@ function recordPurchase(){
 
  let total=qty*cost;
  let sp=getSupplier(supplier);
+ const purchaseSnapshot=JSON.stringify(db);
+ const creditApplied=Math.min(Number(sp.creditBalance)||0,total-paid);
+ const remainingDebt=total-paid-creditApplied;
 
  p.stock+=qty;
  addStockMovement(p,qty,'خرید','ورود از تأمین‌کننده '+supplier);
  p.buy=cost;
- sp.debt+=total-paid;
+ sp.creditBalance=Math.max(0,(Number(sp.creditBalance)||0)-creditApplied);
+ sp.debt+=remainingDebt;
 
  db.purchases.push({
   id:uid(),supplier,productId:p.id,
   productName:p.name,qty,cost,total,paid,
-  debt:total-paid,...stamp()
+  debt:remainingDebt,creditApplied,...stamp()
  });
 
  log('ثبت خرید',supplier+'؛ '+p.name+'؛ '+qty);
  if(!save())return;
+ if(!await commitCriticalMutation(purchaseSnapshot,'خرید'))return;
  refresh();
- alert('خرید ثبت شد');
+ alert('خرید ثبت شد'+(creditApplied?'؛ اعتبار قبلی '+money(creditApplied)+' تومان اعمال شد':''));
 }
 function renderPurchases(){
  $('purchaseList').innerHTML=db.purchases.slice().reverse().map(p=>
@@ -2173,13 +2189,14 @@ function renderCustomers(){
  const ledger=$('customerLedgerSelect'),selected=ledger?.value;
  if(ledger){ledger.innerHTML=db.customers.map(c=>`<option value="${c.id}">${escapeHTML(c.name)}</option>`).join('');if(db.customers.some(c=>c.id===selected))ledger.value=selected;renderCustomerLedger();}
 }
-function settleDebt(){
+async function settleDebt(){
  let c=db.customers.find(x=>x.id===$('settleCustomer').value);
  let amount=Number($('settleAmount').value);
 
  if(!c||!Number.isSafeInteger(amount)||amount<=0||amount>c.debt)
   return alert('مبلغ تسویه باید عدد صحیح، مثبت و حداکثر برابر بدهی باشد');
 
+ const settlementSnapshot=JSON.stringify(db);
  c.debt-=amount;
  let remaining=amount;
  const allocations=[];
@@ -2199,6 +2216,7 @@ function settleDebt(){
 
  log('تسویه مشتری',c.name+'؛ '+amount);
  if(!save())return;
+ if(!await commitCriticalMutation(settlementSnapshot,'تسویه مشتری'))return;
 
  $('settleAmount').value='';
  refresh();
@@ -2212,13 +2230,13 @@ function renderSuppliers(){
  const ledger=$('supplierLedgerSelect'),selected=ledger?.value;
  if(ledger){ledger.innerHTML=db.suppliers.map(s=>`<option value="${s.id}">${escapeHTML(s.name)}</option>`).join('');if(db.suppliers.some(s=>s.id===selected))ledger.value=selected;renderSupplierLedger();}
 }
-function paySupplier(){
+async function paySupplier(){
  let s=db.suppliers.find(x=>x.id===$('supplierPayName').value);
  let a=Number($('supplierPayAmount').value);
 
  if(!s||!Number.isSafeInteger(a)||a<=0||a>s.debt)
   return alert('مبلغ پرداخت باید عدد صحیح، مثبت و حداکثر برابر بدهی باشد');
-
+ const supplierPaySnapshot=JSON.stringify(db);
  s.debt-=a;
  db.expenses.push({
   id:uid(),title:'پرداخت به '+s.name,
@@ -2228,6 +2246,7 @@ function paySupplier(){
 
  log('پرداخت تأمین‌کننده',s.name+'؛ '+a);
  if(!save())return;
+ if(!await commitCriticalMutation(supplierPaySnapshot,'پرداخت تأمین‌کننده'))return;
 
  $('supplierPayAmount').value='';
  refresh();
@@ -2236,12 +2255,12 @@ function paySupplier(){
 
 /* هزینه‌ها و صندوق */
 
-function addExpense(){
+async function addExpense(){
  let title=$('expenseTitle').value.trim();
  let amount=Number($('expenseAmount').value);
 
  if(!title||!Number.isSafeInteger(amount)||amount<=0)return alert('عنوان و مبلغ صحیح و معتبر را وارد کنید');
-
+ const expenseSnapshot=JSON.stringify(db);
  db.expenses.push({
   id:uid(),title,amount,
   method:$('expenseMethod').value,
@@ -2250,6 +2269,7 @@ function addExpense(){
 
  log('ثبت هزینه',title+'؛ '+amount);
  if(!save())return;
+ if(!await commitCriticalMutation(expenseSnapshot,'هزینه'))return;
 
  $('expenseTitle').value='';
  $('expenseAmount').value='';
@@ -3821,8 +3841,12 @@ function runVoiceCommand(rawOverride){
   voiceSay('نام بخش را متوجه نشدم. بگویید راهنمای فروش، راهنمای کالا و انبار، راهنمای مشتریان یا راهنمای گزارش‌ها.');return;
  }
  if(q.includes('بکاپ')||q.includes('بک آپ')||q.includes('پشتیبان بگیر')||q.includes('نسخه پشتیبان')||q.includes('پشتیبان‌گیری کن')||q.includes('از اطلاعاتم نسخه بگیر')){
-  const downloaded=exportData();
-  createLocalBackup(true).then(()=>voiceSay(downloaded?'انجام شد. فایل پشتیبان JSON برای ذخیره در دستگاه آماده شد و نسخه داخلی هم ذخیره شد.':'نسخه داخلی پشتیبان ذخیره شد؛ دانلود فایل JSON آغاز نشد.')).catch(()=>voiceSay(downloaded?'دانلود فایل JSON آغاز شد، اما ذخیره نسخه داخلی ناموفق بود.':'پشتیبان‌گیری انجام نشد.'));
+  (async()=>{
+   let downloaded=false,internal=false;
+   try{downloaded=await exportData();}catch(e){}
+   try{await createLocalBackup(true);internal=true;}catch(e){}
+   voiceSay(downloaded&&internal?'درخواست دانلود فایل JSON اجرا شد و نسخه داخلی پشتیبان هم ذخیره شد. وضعیت ذخیره فایل را در پوشه دانلودها بررسی کنید.':downloaded?'درخواست دانلود فایل JSON اجرا شد، اما پشتیبان داخلی ذخیره نشد.':internal?'نسخه داخلی پشتیبان ذخیره شد؛ دانلود فایل JSON موفقیت‌آمیز تأیید نشد.':'پشتیبان‌گیری انجام نشد؛ خطای ذخیره‌سازی را بررسی کنید.');
+  })();
   return;
  }
  if(voiceProductIntent(q,raw)){voiceRegisterProduct(raw,q);return;}
