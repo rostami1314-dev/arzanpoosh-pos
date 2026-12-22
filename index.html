@@ -208,6 +208,14 @@ hr{border-top-color:var(--line)}
 @media(max-width:650px){.dash-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.dash-two{grid-template-columns:1fr}.dash-hero{padding:18px 15px}.dash-hero h2{font-size:18px}.dash-trend{gap:4px}.dash-bar-col>b{font-size:8px}}
 @media(min-width:900px){.dash-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
+/* وضعیت آنلاین و آفلاین دستیار هوشمند */
+.assistant-connection{display:flex;align-items:center;gap:8px;margin:8px 0;padding:9px 11px;border:1px solid #dbeafe;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:11px;line-height:1.7}
+.assistant-connection-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#94a3b8;box-shadow:0 0 0 3px #94a3b822}
+.assistant-connection.is-online{background:#ecfdf5;border-color:#bbf7d0;color:#166534}
+.assistant-connection.is-online .assistant-connection-dot{background:#16a34a;box-shadow:0 0 0 3px #16a34a22}
+.assistant-connection.is-offline{background:#fff7ed;border-color:#fed7aa;color:#9a3412}
+.assistant-connection.is-offline .assistant-connection-dot{background:#ea580c;box-shadow:0 0 0 3px #ea580c22}
+#voiceStartBtn:disabled{opacity:.48;cursor:not-allowed}
 /* بهینه‌سازی دسترسی و فضای دستیار صوتی */
 .voice-panel{display:block!important;max-width:1100px;margin:6px auto;padding:5px 9px;border:1px solid #dbe3f5;border-radius:10px;box-shadow:none;background:#fff}
 .voice-details>summary{display:flex;align-items:center;gap:10px;min-height:36px;cursor:pointer;list-style:none;user-select:none}
@@ -352,6 +360,10 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <section id="voiceAssistant" class="voice-panel no-print" aria-label="دستیار صوتی ارزان‌پوش">
  <details class="voice-details">
   <summary><span class="voice-summary-title">🎙 دستیار صوتی</span><span id="voiceState" class="voice-state">آماده شنیدن</span><span class="voice-summary-hint">برای بازکردن لمس کنید</span></summary>
+  <div id="assistantConnection" class="assistant-connection" role="status" aria-live="polite">
+   <span id="assistantConnectionDot" class="assistant-connection-dot"></span>
+   <span id="assistantConnectionText">در حال بررسی اتصال...</span>
+  </div>
   <div class="voice-controls">
    <button class="action purple" id="voiceStartBtn" type="button" onclick="startVoiceListening()">🎤 شروع شنیدن</button>
    <button class="action gray" id="voiceStopBtn" type="button" onclick="stopVoiceListening()" disabled>⏹ پایان و اجرای فرمان</button>
@@ -2761,6 +2773,31 @@ function voiceNaturalCommand(value){
   .replace(/چه رنگهایی داره|چه رنگ هایی داره|چه رنگهایی داریم/g,'رنگهای همین مدل')
   .replace(/\s+/g,' ').trim();
 }
+function updateAssistantConnectivity(){
+ const online=navigator.onLine===true;
+ const panel=$('assistantConnection'),label=$('assistantConnectionText'),dot=$('assistantConnectionDot'),start=$('voiceStartBtn');
+ if(panel){
+  panel.classList.toggle('is-online',online);
+  panel.classList.toggle('is-offline',!online);
+ }
+ if(dot)dot.textContent='';
+ if(label)label.textContent=online
+  ?'اینترنت وصل است؛ قابلیت‌های آنلاین پس از اتصال سرویس هوش مصنوعی فعال می‌شوند. امکانات محلی هم در دسترس‌اند.'
+  :'اینترنت قطع است؛ حالت دستی فعال است. از کادر نوشتن فرمان و بخش‌های برنامه استفاده کنید.';
+ if(start){
+  start.disabled=!online||!((window.SpeechRecognition||window.webkitSpeechRecognition));
+  start.title=!online?'برای تشخیص گفتار آنلاین، اینترنت لازم است.': 'شروع تشخیص گفتار';
+  if(!online)start.textContent='🎤 گفتار آنلاین خاموش';
+  else start.textContent='🎤 شروع شنیدن';
+ }
+}
+window.addEventListener('online',updateAssistantConnectivity);
+window.addEventListener('offline',()=>{
+ if(voiceListening&&voiceRecognition){try{voiceRecognition.stop();}catch(e){}}
+ updateAssistantConnectivity();
+ const state=$('voiceState');
+ if(state)state.textContent='اینترنت قطع شد؛ فرمان را در کادر دستی بنویسید.';
+});
 function voiceSay(message){
  const box=$('voiceTranscript');if(box)box.textContent=message;
  if(!('speechSynthesis' in window))return;
@@ -2790,6 +2827,11 @@ function stopVoiceListening(){
  }
 }
 function startVoiceListening(){
+ if(!navigator.onLine){
+  updateAssistantConnectivity();
+  voiceSay('اینترنت قطع است. برای ادامه، فرمان را در کادر نوشتن فرمان وارد کنید؛ تمام بخش‌های فروشگاه همچنان قابل استفاده‌اند.');
+  return;
+ }
  if(voiceListening)return;
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SpeechRecognition){
@@ -3405,6 +3447,7 @@ startLiveClock();
 refresh();
 paymentFields();
 initializeDailyBackup();
+updateAssistantConnectivity();
 
 
 </script>
