@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
  <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#312e81">
+<meta name="theme-color" content="#28236f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>ارزان‌پوش | مدیریت فروشگاه</title>
@@ -233,6 +233,98 @@ input,select,textarea{min-height:42px;padding:10px;font-size:14px}
 .action,button{touch-action:manipulation}
 @media(max-width:600px){header{padding:8px 10px}header h2{font-size:17px}#liveClock .clock-time{font-size:19px}nav{position:sticky;top:0}nav button{min-height:42px;padding:8px 10px}main{padding:6px}.voice-panel{margin:5px 0;padding:4px 8px}.voice-summary-hint{font-size:9px}.voice-controls .action{flex:1 1 42%;min-height:42px}.voice-manual-row{display:flex}.voice-manual-row input{min-width:0}}
 @media(min-width:700px){.voice-panel{margin:8px auto}.voice-details:not([open])>summary{min-height:34px}}
+
+/* بازطراحی یکپارچه و مدرن رابط کاربری ارزان‌پوش */
+:root{
+ --app-bg:#f3f5fa;--surface:#fff;--ink:#172033;--muted:#69758b;
+ --brand:#4338ca;--brand-deep:#28236f;--accent:#0f8b78;
+ --line:#e7eaf1;--shadow:0 10px 28px rgba(23,32,51,.055);
+}
+body{background:linear-gradient(180deg,#eef1fb 0,#f6f7fb 260px,#f5f6fa 100%);color:var(--ink);padding-bottom:28px}
+header{
+ position:relative;isolation:isolate;overflow:hidden;text-align:right;
+ display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+ padding:17px clamp(14px,3vw,30px);min-height:84px;
+ background:linear-gradient(115deg,#171743 0%,#302b83 58%,#5146ce 100%);
+ border:0;border-radius:0 0 22px 22px;box-shadow:0 10px 28px rgba(36,33,105,.17)
+}
+header:after{content:"";position:absolute;z-index:-1;width:230px;height:230px;border:1px solid #ffffff18;border-radius:50%;left:-55px;top:-145px;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff06}
+header h2{font-size:clamp(19px,2.4vw,25px);margin:0;color:#fff;letter-spacing:-.5px}
+header small{display:block;color:#d9dcff;font-size:11px;margin-top:3px}
+#liveClock{margin:0 0 0 auto;align-items:flex-end;gap:0;color:#e0e7ff}
+#liveClock .clock-time{font-size:clamp(20px,2.5vw,26px);font-weight:800}
+#liveClock .clock-date{font-size:11px;color:#e0e7ff}
+#liveClock .clock-zone{font-size:9px;color:#c7d2fe}
+nav{
+ top:0;z-index:20;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;
+ padding:9px clamp(8px,2vw,22px);background:rgba(255,255,255,.9);
+ border-bottom:1px solid #e8eaf2;backdrop-filter:blur(16px);
+ box-shadow:0 5px 16px rgba(25,34,58,.045);scrollbar-width:thin
+}
+nav button{
+ flex:0 0 auto;min-height:40px;padding:9px 14px;border:1px solid transparent;
+ border-radius:12px;background:transparent;color:#59647b;font-size:12px;font-weight:700
+}
+nav button.active{background:#eeefff;color:#3730a3;border-color:#dfe1ff;box-shadow:inset 0 0 0 1px #ffffff}
+nav button:focus-visible,.action:focus-visible,button:focus-visible{outline:3px solid #a5b4fc;outline-offset:2px}
+main{width:100%;max-width:1240px;padding:16px clamp(9px,2vw,22px) 36px}
+section.card,.card{
+ background:rgba(255,255,255,.97);border:1px solid #e9ecf3;border-radius:17px;
+ box-shadow:0 7px 22px rgba(28,37, sixty,0);box-shadow:var(--shadow)
+}
+section.active{animation:sectionEnter .18s ease-out}
+@keyframes sectionEnter{from{opacity:.72;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+h3{color:#29265f;font-size:16px;letter-spacing:-.2px}
+h4{color:#38435b}
+input,select,textarea{
+ background:#fbfcff;border:1px solid #dfe4ee;border-radius:11px;color:#182238;
+ min-height:44px;padding:11px 13px
+}
+input:focus,select:focus,textarea:focus{border-color:#818cf8;box-shadow:0 0 0 3px #6366f11c;background:#fff}
+label{color:#536078;font-weight:700}
+.action{
+ min-height:39px;border-radius:11px;padding:10px 14px;font-weight:700;
+ background:linear-gradient(135deg,#5146d8,#3730a3);box-shadow:0 4px 10px #4338ca1c
+}
+.action.green{background:linear-gradient(135deg,#12a58a,#087963);box-shadow:0 4px 10px #0f766e1c}
+.action.red{background:linear-gradient(135deg,#ef626c,#c83242)}
+.action.gray{background:linear-gradient(135deg,#78859a,#526176);box-shadow:none}
+.action.orange{background:linear-gradient(135deg,#f5a623,#d97706)}
+.action.purple{background:linear-gradient(135deg,#8b70ed,#6545c4)}
+.grid,.grid3{gap:11px}
+.stat{border:1px solid #e6e9ff;border-radius:14px;background:linear-gradient(145deg,#f7f8ff,#eff1ff)}
+.notice{border-radius:13px;line-height:1.85}
+.tablewrap{border:1px solid #e9edf4;border-radius:13px;background:#fff}
+table{font-size:12px}
+th{background:#f0f2ff;color:#34316f}
+th,td{border-bottom:1px solid #edf0f5;padding:10px}
+.item{border-bottom:1px solid #edf0f5}
+.voice-panel{border-radius:13px;background:#fff;border-color:#e5e7f6}
+.voice-details>summary{min-height:38px}
+.dash-hero{border-radius:20px;box-shadow:0 14px 30px #312e811c}
+.dash-metric{transition:transform .16s ease,box-shadow .16s ease}
+.dash-metric:active{transform:scale(.99)}
+#invoiceOverlay{backdrop-filter:blur(5px)}
+.invoice-dialog{border:1px solid #e7eaf2;box-shadow:0 24px 70px #11182735}
+@media(max-width:600px){
+ header{min-height:72px;padding:12px 13px;border-radius:0 0 16px 16px;gap:6px}
+ header h2{font-size:18px}
+ header small{font-size:9px}
+ #liveClock .clock-time{font-size:19px}
+ #liveClock .clock-date{font-size:9px}
+ nav{padding:7px 6px;gap:4px}
+ nav button{min-height:39px;padding:8px 11px;font-size:11px;border-radius:10px}
+ main{padding:9px 7px 26px}
+ .card{padding:12px;margin:9px 0;border-radius:14px}
+ .action{min-height:40px;padding:9px 11px}
+ input,select,textarea{min-height:43px}
+}
+@media(min-width:900px){
+ main{padding-top:20px}
+ nav{justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){section.active{animation:none}.dash-metric{transition:none}}
+
 </style>
 </head>
 <body>
