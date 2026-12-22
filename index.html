@@ -585,7 +585,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <div class="card">
 <h3>ثبت فروش</h3>
 <label>نام یا بارکد کالا</label>
-<div class="row"><input id="sellSearch" placeholder="نام، مدل، رنگ، سایز یا بارکد را جستجو کن" autocomplete="off" oninput="searchSell()" onkeydown="if(event.key==='Enter')quickAdd()"><button class="action gray" type="button" onclick="startCamera()">📷 اسکن بارکد</button></div>
+<div class="row"><input id="sellSearch" placeholder="نام، مدل، رنگ، سایز یا بارکد را جستجو کن" autocomplete="off" oninput="searchSell()" onkeydown="if(event.key==='Enter')quickAdd()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('sellSearch')">📷 اسکن بارکد</button></div>
 <div class="sale-add-qty-row"><label for="saleAddQty">تعداد برای افزودن</label><input id="saleAddQty" type="number" min="1" step="1" value="1" inputmode="numeric"></div>
 <div id="sellSuggest" class="suggest"></div>
 <video id="camera" class="hidden" autoplay playsinline muted></video>
