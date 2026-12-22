@@ -2895,6 +2895,14 @@ function voiceHandleBusinessCommand(q){
   const debtors=db.customers.filter(c=>Number(c.debt)>0).sort((a,b)=>b.debt-a.debt);
   voiceSay(debtors.length?'مشتریان بدهکار: '+debtors.slice(0,8).map(c=>c.name+'، '+money(c.debt)+' تومان').join('؛ '):'مشتری بدهکاری ثبت نشده است.');return true;
  }
+ if(q.includes('بدهی تامین کننده')||q.includes('بدهی تامین کنندگان')||q.includes('مانده عمده فروش')){
+  const list=db.suppliers.filter(x=>Number(x.debt)>0).sort((a,b)=>b.debt-a.debt);
+  voiceSay(list.length?'بدهی تأمین‌کنندگان: '+list.slice(0,8).map(x=>x.name+'، '+money(x.debt)+' تومان').join('؛ '):'بدهی تأمین‌کننده ثبت نشده است.');return true;
+ }
+ if(q.includes('موجودی کم')||q.includes('کالاهای کم موجود')||q.includes('لیست کمبود')){
+  const low=db.products.filter(p=>p.active!==false&&(Number(p.stock)||0)<=(Number(p.min)||0));
+  voiceSay(low.length?'کالاهای کم‌موجود: '+low.slice(0,10).map(p=>p.name+' '+(p.color||'')+' سایز '+(p.size||'')+'، '+money(p.stock)+' عدد').join('؛ '):'کالای کم‌موجودی وجود ندارد.');return true;
+ }
  return false;
 }
 function speakVoiceHelp(){
@@ -2948,6 +2956,13 @@ function runVoiceCommand(rawOverride){
   }
  }
  if(q.includes('راهنما')||q.includes('چی بگم')||q.includes('چۆن')){speakVoiceHelp();return;}
+ const monthKey=today().slice(0,7);
+ if(q.includes('فروش این ماه')||q.includes('فروش ماهانه')){
+  const monthSales=db.sales.filter(s=>(s.day||'').slice(0,7)===monthKey&&!s.voided);
+  const monthReturns=db.returns.filter(r=>(r.day||'').slice(0,7)===monthKey);
+  const total=monthSales.reduce((a,s)=>a+(Number(s.total)||0),0)-monthReturns.reduce((a,r)=>a+(Number(r.refund)||0),0);
+  voiceSay('فروش خالص این ماه '+money(total)+' تومان در '+monthSales.length+' فاکتور است.');return;
+ }
  const salesToday=db.sales.filter(s=>s.day===today()&&!s.voided);
  const todayReturns=db.returns.filter(r=>r.day===today());
  if(q.includes('فروش امروز')||q.includes('فرۆشتنی ئەمڕۆ')||q.includes('امروز چقدر فروخت')){
@@ -2966,7 +2981,7 @@ function runVoiceCommand(rawOverride){
   voiceSay(low.length?('تعداد '+money(low.length)+' کالا به حد هشدار رسیده است: '+low.slice(0,5).map(p=>p.name+' '+(p.color||'')+' '+(p.size||'')).join('، ')):'کالای کم‌موجودی وجود ندارد.');return;
  }
  if(q.includes('موجودی')||q.includes('هەیە')||q.includes('چەند دانە')){
-  const terms=q.replace(/موجودی|انبار|چند تا|چند عدد|چند دانە|چەند دانە|کالای|کالا|داریم|دارە|هەیە|رو بگو|را بگو|بگو|چقدره|چقدر است/g,' ').trim();
+  const terms=q.replace(/موجودی|انبار|چند تا|چند عدد|چند دانە|چەند دانە|کالای|کالا|داریم|دارە|هەیە|رو بگو|را بگو|بگو|چقدره|چقدر است|سایز|اندازه/g,' ').trim();
   if(!terms){
    const count=db.products.filter(p=>p.active!==false).reduce((a,p)=>a+(Number(p.stock)||0),0);
    voiceSay('مجموع موجودی همه تنوع‌های فعال '+money(count)+' عدد است.');return;
