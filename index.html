@@ -3282,60 +3282,60 @@ function closeFieldBarcodePanel(){stopFieldBarcodeScan();$('fieldBarcodePanel')?
 
 async function startCamera(){
  try{
-  if(!navigator.mediaDevices?.getUserMedia||!('BarcodeDetector' in window)){
-   alert('اسکن بارکد در این دستگاه یا مرورگر پشتیبانی نمی‌شود. می‌توانید از بارکدخوان USB یا بلوتوث استفاده کنید.');
+  if(!navigator.mediaDevices?.getUserMedia){
+   $('cameraMsg').textContent='دسترسی دوربین در این مرورگر فعال نیست؛ سایت را با HTTPS و مرورگر به‌روز باز کنید.';
    return;
   }
-
+  if(!('BarcodeDetector' in window)){
+   $('cameraMsg').textContent='موتور تشخیص بارکد این مرورگر پشتیبانی نمی‌شود. Chrome به‌روز را امتحان کنید یا از بارکدخوان USB/بلوتوث استفاده کنید.';
+   return;
+  }
   stopCamera();
-
-  let formats=await BarcodeDetector.getSupportedFormats();
-  let wanted=['ean_13','code_39','code_128','ean_8','upc_a'];
-  let supported=wanted.filter(x=>formats.includes(x));
-
-  if(!supported.length)return alert('فرمت بارکد پشتیبانی نمی‌شود');
-
+  const formats=await BarcodeDetector.getSupportedFormats();
+  const wanted=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','codabar','qr_code','data_matrix'];
+  const supported=wanted.filter(x=>formats.includes(x));
+  if(!supported.length){
+   $('cameraMsg').textContent='هیچ قالب بارکدی توسط مرورگر پشتیبانی نمی‌شود.';
+   return;
+  }
   detector=new BarcodeDetector({formats:supported});
-
   cameraStream=await navigator.mediaDevices.getUserMedia({
-   video:{facingMode:{ideal:'environment'}},
-   audio:false
+   audio:false,
+   video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}
   });
-
-  $('camera').srcObject=cameraStream;
-  $('camera').classList.remove('hidden');
-
-  await $('camera').play();
-
-  $('cameraMsg').textContent='بارکد را مقابل دوربین قرار دهید';
-
+  const video=$('camera');
+  video.setAttribute('playsinline','');
+  video.setAttribute('autoplay','');
+  video.muted=true;
+  video.srcObject=cameraStream;
+  video.classList.remove('hidden');
+  await video.play();
+  $('cameraMsg').textContent='دوربین فعال است؛ بارکد را نزدیک دوربین، صاف و با نور کافی نگه دارید.';
   cameraTimer=setInterval(async()=>{
-   if(scanBusy||!cameraStream||$('camera').readyState<2)return;
-
+   if(scanBusy||!cameraStream||video.readyState<2)return;
    scanBusy=true;
-
    try{
-    let results=await detector.detect($('camera'));
-
-    if(results.length){
-     let code=results[0].rawValue;
+    const results=await detector.detect(video);
+    if(results.length&&results[0].rawValue){
+     const code=normalizeBarcode(results[0].rawValue);
      stopCamera();
-
      $('sellSearch').value=code;
-
-     let p=db.products.find(x=>x.barcode===code);
-
+     const p=db.products.find(x=>x.active!==false&&normalizeBarcode(x.barcode)===code);
      searchSell();
-     $('cameraMsg').textContent=p?'کالا پیدا شد؛ مشخصات و موجودی را بررسی کن و تعداد را وارد کن، سپس «افزودن» را بزن.':'بارکد ثبت نشده: '+code;
+     $('cameraMsg').textContent=p
+      ?'بارکد خوانده شد؛ کالا پیدا شد. تعداد را بررسی و سپس افزودن را بزن.'
+      :'بارکد خوانده شد ('+code+') اما کالای فعالی با این بارکد ثبت نشده است.';
     }
-   }catch(e){}
-
-   scanBusy=false;
-  },450);
-
+   }catch(e){
+    console.error('Barcode detection error:',e);
+    $('cameraMsg').textContent='خطا در خواندن تصویر دوربین: '+(e?.message||'خطای نامشخص');
+   }finally{
+    scanBusy=false;
+   }
+  },300);
  }catch(e){
   stopCamera();
-  alert('دسترسی دوربین ممکن نشد. مجوز دوربین و اتصال امن را بررسی کنید.');
+  $('cameraMsg').textContent='دوربین باز نشد: '+(e?.message||'مجوز دوربین یا HTTPS را بررسی کنید.');
  }
 }
 function stopCamera(){
