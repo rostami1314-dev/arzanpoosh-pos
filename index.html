@@ -431,6 +431,22 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <input type="hidden" id="pModelId">
 <label>نام مدل کالا</label>
 <input id="pName" list="productNameOptions" placeholder="انتخاب یا تایپ نام کالا">
+<div id="pantsFitWrap" style="margin:10px 0">
+<label for="pFit">مدل شلوار (برای شلوار لی و شلوار)</label>
+<select id="pFit">
+<option value="">انتخاب مدل شلوار</option>
+<option value="بگ">بگ</option><option value="نیم‌بگ">نیم‌بگ</option><option value="فول‌بگ">فول‌بگ</option>
+<option value="مام‌فیت">مام‌فیت</option><option value="مام‌استایل">مام‌استایل</option>
+<option value="شافل">شافل</option><option value="چاکدار">چاکدار</option>
+<option value="اسکینی">اسکینی</option><option value="اسلیم‌فیت">اسلیم‌فیت</option>
+<option value="راسته">راسته</option><option value="بوت‌کات">بوت‌کات</option>
+<option value="وایدلگ">وایدلگ</option><option value="دمپاگشاد">دمپاگشاد</option>
+<option value="کارگو">کارگو</option><option value="جاگر">جاگر</option>
+<option value="اسلش">اسلش</option><option value="کلاسیک">کلاسیک</option>
+<option value="جذب">جذب</option><option value="آزاد">آزاد</option><option value="سایر">سایر</option>
+</select>
+<small class="muted">این مشخصه فقط برای مدل‌های شلوار استفاده می‌شود و اختیاری است.</small>
+</div>
 <datalist id="productNameOptions">
 <option value="بلوز"></option><option value="تیشرت"></option><option value="شلوار لی"></option><option value="شلوار"></option>
 <option value="کاپشن"></option><option value="سارافون"></option><option value="پیراهن"></option><option value="مانتو"></option>
@@ -1042,7 +1058,7 @@ function updateProductSizeOptions(preserveCurrent=true){
  select.value=current||'';
 }
 function clearProduct(){
- ['pId','pModelId','pName','pCategory','pBrand','pColor','pSize','pBuy','pPrice','pStock','pBarcode'].forEach(x=>$(x).value='');
+ ['pId','pModelId','pName','pCategory','pBrand','pColor','pSize','pFit','pBuy','pPrice','pStock','pBarcode'].forEach(x=>$(x).value='');
  $('pMin').value=2;
  $('pTitle').textContent='ثبت کالا / تنوع جدید';
 }
@@ -1062,7 +1078,7 @@ function addVariantFrom(id){
  const p=db.products.find(x=>x.id===id);if(!p)return;
  clearProduct();
  $('pModelId').value=p.modelId||findModelId(p.name,p.category,p.brand);
- $('pName').value=p.name;$('pCategory').value=p.category||'';$('pBrand').value=p.brand||'';
+ $('pName').value=p.name;$('pCategory').value=p.category||'';$('pBrand').value=p.brand||'';$('pFit').value=p.fit||'';
  $('pBuy').value=p.buy;$('pPrice').value=p.price;$('pMin').value=p.min??2;$('pStock').value=0;
  $('pTitle').textContent='افزودن تنوع برای '+p.name;
  $('products').scrollIntoView({behavior:'smooth'});
@@ -1093,6 +1109,7 @@ function saveProduct(fromVoice=false){
  let p={
   id:id||uid(),modelId:old?.modelId||$('pModelId').value||findModelId(name,$('pCategory').value.trim(),$('pBrand').value.trim()),name,
   category:$('pCategory').value.trim(),
+  fit:$('pFit').value.trim(),
   brand:$('pBrand').value.trim(),
   color:$('pColor').value.trim(),
   size:$('pSize').value.trim(),
@@ -1132,6 +1149,7 @@ function editProduct(id){
  if(p.category&&!Array.from($('pCategory').options).some(o=>o.value===p.category))$('pCategory').add(new Option(p.category,p.category));
  $('pCategory').value=p.category||'';
  $('pBrand').value=p.brand||'';
+ $('pFit').value=p.fit||'';
  $('pColor').value=p.color||'';
  $('pSize').value=p.size||'';
  $('pBuy').value=p.buy;
@@ -1153,7 +1171,7 @@ function deleteProduct(id){
 function renderProducts(){
  let q=($('pSearch').value||'').trim().toLowerCase();
  let arr=db.products.filter(p=>p.active!==false&&
- [p.name,p.barcode,p.category,p.color,p.size,p.brand].join(' ').toLowerCase().includes(q)).slice(0,400);
+ [p.name,p.barcode,p.category,p.fit,p.color,p.size,p.brand].join(' ').toLowerCase().includes(q)).slice(0,400);
  const groups=new Map();
  arr.forEach(p=>{const k=p.modelId||p.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);});
  $('pList').innerHTML=[...groups.entries()].map(([modelId,items])=>{
@@ -1162,7 +1180,7 @@ function renderProducts(){
    <div class="row"><b>${escapeHTML(first.name)}</b><span class="muted">${items.length} تنوع | مجموع موجودی ${money(stock)}</span></div>
    <div class="muted">${escapeHTML(first.category||'')} | ${escapeHTML(first.brand||'')}</div>
    ${items.map(p=>`<div class="item">
-    <b>${escapeHTML(p.color||'بدون رنگ')} / ${escapeHTML(p.size||'بدون سایز')}</b>
+    <b>${escapeHTML(p.color||'بدون رنگ')} / ${escapeHTML(p.size||'بدون سایز')}${p.fit?' / مدل '+escapeHTML(p.fit):''}</b>
     <div class="muted">بارکد: ${escapeHTML(p.barcode)} | شناسه تنوع: ${escapeHTML(p.id)}</div>
     <div>موجودی: <b class="${p.stock<=(p.min||0)?'bad':'good'}">${money(p.stock)}</b> | خرید ${money(p.buy)} | فروش ${money(p.price)} تومان</div>
     <button class="action" onclick="editProduct('${p.id}')">ویرایش تنوع</button>
@@ -2957,7 +2975,7 @@ function voiceNumberAfter(text,labels){
 }
 function voiceField(text,labels){
  const source=normalizeVoiceText(text);
- const markers=['رنگ','سایز','اندازه','قیمت خرید','خرید','قیمت فروش','فروش','تعداد','موجودی','حد هشدار','دسته','برند','تولیدی'];
+ const markers=['رنگ','سایز','اندازه','قیمت خرید','خرید','قیمت فروش','فروش','تعداد','موجودی','حد هشدار','دسته','برند','تولیدی','مدل شلوار','مدل'];
  for(const label of labels){
   const at=source.indexOf(label+' ');
   if(at<0)continue;
@@ -2992,6 +3010,7 @@ function voiceRegisterProduct(raw,q){
  const size=voiceField(q,['سایز','اندازه']);
  const category=voiceField(q,['دسته']);
  const brand=voiceField(q,['برند','تولیدی']);
+ const fit=voiceField(q,['مدل شلوار','مدل']);
  const buy=voiceNumberAfter(q,['قیمت خرید','خرید']);
  const price=voiceNumberAfter(q,['قیمت فروش','فروش']);
  const stock=voiceNumberAfter(q,['تعداد','موجودی','موجودی اولیه']);
@@ -3010,11 +3029,11 @@ function voiceRegisterProduct(raw,q){
  }
  clearProduct();
  $('pName').value=name;if(category&&!Array.from($('pCategory').options).some(o=>o.value===category))$('pCategory').add(new Option(category,category));$('pCategory').value=category;$('pBrand').value=brand;
- $('pColor').value=color;$('pSize').value=size;
+ $('pColor').value=color;$('pSize').value=size;$('pFit').value=fit;
  $('pBuy').value=buy;$('pPrice').value=price;$('pStock').value=stock;
  $('pMin').value=2;
- const preview='پیش‌نمایش ثبت کالا: '+name+'، دسته '+(category||'سایر')+'، برند '+(brand||'ثبت‌نشده')+'، رنگ '+(color||'ثبت‌نشده')+'، سایز '+(size||'ثبت‌نشده')+'، قیمت خرید '+money(buy)+' تومان، قیمت فروش '+money(price)+' تومان، موجودی اولیه '+money(stock)+' عدد و حد هشدار دو عدد. بارکد اختصاصی به‌صورت خودکار ساخته می‌شود.';
- pendingVoiceProduct={name,category,brand,color,size,buy,price,stock};
+ const preview='پیش‌نمایش ثبت کالا: '+name+'، دسته '+(category||'سایر')+'، مدل شلوار '+(fit||'ثبت‌نشده')+'، برند '+(brand||'ثبت‌نشده')+'، رنگ '+(color||'ثبت‌نشده')+'، سایز '+(size||'ثبت‌نشده')+'، قیمت خرید +money(buy)+' تومان، قیمت فروش '+money(price)+' تومان، موجودی اولیه '+money(stock)+' عدد و حد هشدار دو عدد. بارکد اختصاصی به‌صورت خودکار ساخته می‌شود.';
+ pendingVoiceProduct={name,category,fit,brand,color,size,buy,price,stock};
  voiceSay(preview+' اگر درست است بگویید تأیید ثبت کالا؛ برای انصراف بگویید لغو ثبت کالا.');
  return true;
 }
@@ -3038,7 +3057,7 @@ function voiceAppendPendingItem(command){
   .replace(/\b(?:یک|یه|دو|سه|چهار|پنج|شش|هفت|هشت|نه|ده)\b/g,' ')
   .replace(/\s+/g,' ').trim();
  const words=terms.split(' ').filter(Boolean);
- const matches=db.products.filter(p=>p.active!==false&&words.length&&words.every(w=>voiceCanonicalText([p.name,p.color,p.size,p.barcode].join(' ')).includes(w)));
+ const matches=db.products.filter(p=>p.active!==false&&words.length&&words.every(w=>voiceCanonicalText([p.name,p.fit,p.color,p.size,p.barcode].join(' ')).includes(w)));
  if(matches.length!==1){
   voiceSay(matches.length?'چند کالا پیدا شد؛ رنگ و سایز را دقیق‌تر بگویید.':'کالای جدید پیدا نشد؛ نام، رنگ و سایز را واضح‌تر بگویید.');
   return true;
@@ -3146,7 +3165,7 @@ function voiceSellProduct(raw,q){
  const words=terms.split(' ').filter(Boolean);
  const candidates=db.products.filter(p=>{
   if(p.active===false)return false;
-  const hay=voiceCanonicalText([p.name,p.category,p.brand,p.color,p.size,p.barcode].join(' '));
+  const hay=voiceCanonicalText([p.name,p.category,p.fit,p.brand,p.color,p.size,p.barcode].join(' '));
   return words.length>0&&words.every(w=>hay.includes(w));
  });
  if(candidates.length!==1){
