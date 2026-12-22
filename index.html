@@ -920,22 +920,75 @@ function addStockMovement(product,delta,type,reason,reference=''){
  });
  db.inventoryMovements=db.inventoryMovements.slice(0,10000);
 }
-function save(){
- try{
-  const serialized=JSON.stringify(db);
-  localStorage.setItem(KEY,serialized);
-  lastSavedDB=serialized;
-  if(typeof autoBackupAfterSave==='function'&&backupReady)autoBackupAfterSave();
-  if($('backup')&&$('backup').getClientRects().length)updateStorageStatus();
-  return true;
- }catch(e){
-  if(lastSavedDB){
-   try{db=JSON.parse(lastSavedDB);normalizeDB();}catch(ignore){}
-  }
-  alert('ذخیره اطلاعات انجام نشد. تغییرات ذخیره‌نشده برگردانده شد؛ فضای دستگاه را بررسی و فوراً پشتیبان تهیه کنید.');
-  if(typeof refresh==='function')refresh();
-  return false;
+let primaryStorageReady=false,primaryStorageFailed=false,primarySaveQueue=Promise.resolve(),primarySavePending=0;
+const PRIMARY_DB_NAME='arzanpoosh_primary_v1',PRIMARY_STORE='appdata',PRIMARY_RECORD_ID='main';
+function openPrimaryDB(){
+ return new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(Error('این مرورگر از IndexedDB پشتیبانی نمی‌کند'));return;}
+  const req=indexedDB.open(PRIMARY_DB_NAME,1);
+  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(PRIMARY_STORE))d.createObjectStore(PRIMARY_STORE,{keyPath:'id'});};
+  req.onsuccess=()=>resolve(req.result);
+  req.onerror=()=>reject(req.error||Error('بازکردن پایگاه داده اصلی ناموفق بود'));
+  req.onblocked=()=>reject(Error('پایگاه داده در برگه دیگری باز است؛ برگه‌های دیگر ارزان‌پوش را ببندید'));
+ });
+}
+function primaryGet(){
+ return openPrimaryDB().then(d=>new Promise((resolve,reject)=>{
+  const tx=d.transaction(PRIMARY_STORE,'readonly'),req=tx.objectStore(PRIMARY_STORE).get(PRIMARY_RECORD_ID);
+  req.onsuccess=()=>{const value=req.result||null;d.close();resolve(value);};
+  req.onerror=()=>{d.close();reject(req.error||Error('خواندن اطلاعات اصلی ناموفق بود'));};
+ }));
+}
+function primaryPut(serialized){
+ return openPrimaryDB().then(d=>new Promise((resolve,reject)=>{
+  const tx=d.transaction(PRIMARY_STORE,'readwrite');
+  tx.objectStore(PRIMARY_STORE).put({id:PRIMARY_RECORD_ID,serialized,updatedAt:new Date().toISOString(),bytes:new Blob([serialized]).size});
+  tx.oncomplete=()=>{d.close();resolve(true);};
+  tx.onerror=()=>{const e=tx.error||Error('ذخیره اطلاعات اصلی ناموفق بود');d.close();reject(e);};
+  tx.onabort=()=>{const e=tx.error||Error('ذخیره اطلاعات اصلی لغو شد');d.close();reject(e);};
+ }));
+}
+function showPrimaryStorageError(error){
+ primaryStorageFailed=true;
+ let box=$('primaryStorageNotice');
+ if(!box){box=document.createElement('div');box.id='primaryStorageNotice';box.style.cssText='position:sticky;top:0;z-index:20000;margin:8px;padding:14px;border:2px solid #b91c1c;border-radius:12px;background:#fff1f2;color:#991b1b;font:13px/2 Tahoma;text-align:center';document.body.insertBefore(box,document.body.firstChild);}
+ box.textContent='هشدار مهم: ذخیره‌سازی اصلی ارزان‌پوش با خطا روبه‌رو شده است. فعلاً عملیات ثبت، فروش و ویرایش را متوقف کنید و از بخش پشتیبان‌گیری فایل JSON بگیرید. خطا: '+(error&&error.message?error.message:'نامشخص');
+}
+async function initializePrimaryStorage(){
+ const row=await primaryGet();
+ if(row&&typeof row.serialized==='string'){
+  const parsed=JSON.parse(row.serialized);
+  if(!backupDataShapeValid(parsed))throw Error('ساختار اطلاعات ذخیره‌شده در IndexedDB معتبر نیست؛ نسخه قبلی حفظ شد');
+  db={...db,...parsed};normalizeDB();lastSavedDB=JSON.stringify(db);
+  primaryStorageReady=true;
+  return {migrated:false,bytes:row.bytes||new Blob([row.serialized]).size};
  }
+ // اولین اجرا یا مهاجرت: منبع فعلی localStorage تا زمان تأیید کامل دست‌نخورده می‌ماند.
+ migrate();
+ const serialized=JSON.stringify(db);
+ await primaryPut(serialized);
+ const verify=await primaryGet();
+ if(!verify||verify.serialized!==serialized)throw Error('تأیید صحت انتقال اطلاعات به IndexedDB ناموفق بود؛ نسخه localStorage حفظ شد');
+ lastSavedDB=serialized;
+ primaryStorageReady=true;
+ try{localStorage.removeItem(KEY);OLDKEYS.forEach(k=>localStorage.removeItem(k));}catch(e){}
+ return {migrated:true,bytes:new Blob([serialized]).size};
+}
+async function flushPrimarySaves(){
+ await primarySaveQueue;
+ if(primaryStorageFailed)throw Error('ذخیره‌سازی اصلی با خطا روبه‌رو است');
+ return true;
+}
+function save(){
+ if(!primaryStorageReady||primaryStorageFailed)return false;
+ let serialized;
+ try{serialized=JSON.stringify(db);}catch(e){showPrimaryStorageError(e);return false;}
+ lastSavedDB=serialized;primarySavePending++;
+ primarySaveQueue=primarySaveQueue.then(()=>primaryPut(serialized)).catch(e=>{showPrimaryStorageError(e);throw e;}).finally(()=>{primarySavePending=Math.max(0,primarySavePending-1);});
+ primarySaveQueue.catch(()=>{});
+ if(typeof autoBackupAfterSave==='function'&&backupReady)autoBackupAfterSave();
+ if($('backup')&&$('backup').getClientRects().length)updateStorageStatus();
+ return true;
 }
 function normalizeDB(){
  const arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryMovements','audit','stocktakes','cashClosings','voids'];
@@ -2573,6 +2626,7 @@ async function updateStorageStatus(){
   if(status)status.textContent='مرورگر اجازه خواندن آمار حافظه محلی را نداد.';
   return;
  }
+ try{const primary=await primaryGet();if(primary&&primary.serialized)appBytes=new Blob([primary.serialized]).size;}catch(e){}
  if(dataEl)dataEl.textContent=formatStorageBytes(appBytes);
  let estimate=null;
  try{
@@ -2583,7 +2637,7 @@ async function updateStorageStatus(){
  if(usedEl)usedEl.textContent=usage==null?'در دسترس نیست':formatStorageBytes(usage);
  if(quotaEl)quotaEl.textContent=quota==null?'در دسترس نیست':formatStorageBytes(quota);
  const percent=usage!=null&&quota>0?Math.min(100,usage/quota*100):null;
- if(details)details.textContent='اطلاعات اصلی در حافظه محلی مرورگر ذخیره می‌شود؛ تعداد کلیدهای محلی این مبدأ: '+localKeys+'. مصرف و ظرفیت مرورگر، در صورت پشتیبانی، شامل داده‌های دیگر همین سایت نیز می‌شود.';
+ if(details)details.textContent='اطلاعات اصلی ارزان‌پوش در IndexedDB ذخیره می‌شود؛ حجم داده اصلی: '+formatStorageBytes(appBytes)+'. فضای localStorage فقط برای سازگاری و داده‌های جانبی مرورگر است. مصرف و ظرفیت گزارش‌شده شامل داده‌های دیگر همین سایت نیز می‌شود.';
  if(status){
   status.style.borderColor=percent!=null&&percent>=80?'#dc8b22':'';
   status.style.background=percent!=null&&percent>=90?'#fff0ed':percent!=null&&percent>=80?'#fff8e8':'';
@@ -2649,6 +2703,7 @@ async function createLocalBackup(force=false){
  if(backupRunPromise)return backupRunPromise;
  backupRunPromise=(async()=>{
   if(!save())throw Error('ذخیره اطلاعات اصلی ناموفق بود');
+  await flushPrimarySaves();
   const d=await openBackupDB();
   const day=today(),backupData=JSON.stringify(db),record={day,createdAt:new Date().toISOString(),data:backupData,checksum:await backupSha256(backupData),checksumAlgorithm:'SHA-256'};
   await new Promise((resolve,reject)=>{
@@ -2702,6 +2757,7 @@ async function initializeDailyBackup(){
 
 async function exportData(){
  if(!save())return;
+ try{await flushPrimarySaves();}catch(e){return alert('ذخیره اطلاعات کامل نشد؛ فایل پشتیبان ساخته نشد. '+e.message);}
 
  const backupCopy=JSON.parse(JSON.stringify(db));
  const canonical=JSON.stringify(backupCopy);
@@ -2803,6 +2859,7 @@ async function importData(){
    normalizeDB();
    return;
   }
+  await flushPrimarySaves();
   refresh();
   alert('بازیابی با موفقیت انجام شد. نسخه قبلی اطلاعات نیز در پشتیبان داخلی نگهداری شد.');
  }catch(e){
@@ -3737,31 +3794,39 @@ function runVoiceCommand(rawOverride){
 }
 
 
-/* راه‌اندازی اولیه */
-
-window.addEventListener('beforeunload',()=>{
- stopCamera();
- stopReturnCamera();
- stopPurchaseReturnCamera();
- save();
+/* راه‌اندازی اولیه با بارگذاری کامل پایگاه داده قبل از فعال‌کردن برنامه */
+const storageBoot=document.createElement('div');
+storageBoot.id='storageBoot';
+storageBoot.style.cssText='position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:24px;background:#f5f7fb;color:#29256f;font: bold 15px/2 Tahoma;text-align:center';
+storageBoot.textContent='در حال بررسی و آماده‌سازی امن اطلاعات ارزان‌پوش...';
+document.body.appendChild(storageBoot);
+window.addEventListener('beforeunload',(event)=>{
+ stopCamera();stopReturnCamera();stopPurchaseReturnCamera();
+ if(primarySavePending>0){event.preventDefault();event.returnValue='ذخیره اطلاعات هنوز کامل نشده است.';}
 });
-
 $('pCategory').addEventListener('change',()=>updateProductSizeOptions(false));
 $('pName').addEventListener('input',()=>updateProductSizeOptions(true));
 updateProductSizeOptions(false);
-
-migrate();
-checkPin();
-save();
-// راه‌اندازی ساعت مستقل از رندر داشبورد تا خطای احتمالی یک بخش، ساعت را متوقف نکند.
-startLiveClock();
-refresh();
-paymentFields();
-initializeDailyBackup();
-updateStorageStatus();
-verifyStoredBackups();
-window.addEventListener('focus',updateStorageStatus);
-updateAssistantConnectivity();
+(async()=>{
+ try{
+  const result=await initializePrimaryStorage();
+  checkPin();
+  save();
+  startLiveClock();refresh();paymentFields();
+  initializeDailyBackup();updateStorageStatus();verifyStoredBackups();
+  window.addEventListener('focus',updateStorageStatus);
+  updateAssistantConnectivity();
+  if(result.migrated){
+   storageBoot.textContent='انتقال اطلاعات با موفقیت تأیید شد. فضای ذخیره‌سازی جدید آماده است.';
+   await flushPrimarySaves();
+   setTimeout(()=>storageBoot.remove(),1200);
+  }else storageBoot.remove();
+ }catch(error){
+  storageBoot.style.background='#fff1f2';storageBoot.style.color='#991b1b';
+  storageBoot.textContent='برنامه برای محافظت از اطلاعات متوقف شد: '+(error&&error.message?error.message:'خطای ناشناخته')+' . اطلاعات قبلی حذف نشده است. اینترنت یا فضای دستگاه را بررسی کنید و صفحه را دوباره بارگذاری کنید. اگر مشکل باقی ماند، فایل پشتیبان JSON قبلی را نگه دارید.';
+  console.error('ArzanPoosh storage initialization failed:',error);
+ }
+})();
 
 
 </script>
