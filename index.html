@@ -1247,7 +1247,7 @@ function renderSalesMini(){
  $('salesMini').innerHTML=db.sales.slice(-10).reverse().map(s=>`
  <div class="item">فاکتور ${s.invoiceNo} | ${s.dateText} ${s.timeText||''} | ${money(s.total)}
  <button class="action" onclick="showInvoice('${s.id}')">جزئیات</button>
- <button class="action gray" onclick="showInvoice('${s.id}',true)">چاپ</button>
+ <button class="action gray" onclick="printInvoice('${s.id}')">چاپ</button>
  </div>`).join('')||'فروشی ثبت نشده';
 }
 /* مرجوعی کالا */
