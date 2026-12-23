@@ -2005,7 +2005,7 @@ async function saveSingleVariantRows(){
  if(!await commitCriticalMutation(snapshot,'ثبت تنوع‌های تکی کالا'))return;
  const singleRowsHost=$('singleVariantRows');if(singleRowsHost)singleRowsHost.innerHTML='';addSingleVariantRow();clearProduct();refresh();alert(created.length+' تنوع با موفقیت ثبت شد؛ تعداد هر ردیف جداگانه ذخیره شد.');
 }
-function saveBulkVariants(){
+async function saveBulkVariants(){
  if($('pId').value)return saveEditedVariantFromGroups();
  const name=$('pName').value.trim(),category=$('pCategory').value.trim(),brand=$('pBrand').value.trim();if(!name)return alert('ابتدا نام مدل را در فرم اصلی وارد کن.');if(!category)return alert('ابتدا دسته‌بندی کالا را انتخاب کن.');
  let groups;try{groups=readBulkSizeGroups()}catch(e){return alert(e.message)}if(!groups.length)return alert('اطلاعات حداقل یک گروه را وارد کن.');
