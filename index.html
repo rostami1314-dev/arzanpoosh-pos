@@ -2151,7 +2151,7 @@ function renderProducts(){
     <div class="muted">${[p.fabric?'پارچه '+p.fabric:'',p.detail?'ویژگی '+p.detail:''].filter(Boolean).map(escapeHTML).join(' | ')}</div>
     <div class="muted">بارکد: ${escapeHTML(p.barcode)} | شناسه تنوع: ${escapeHTML(p.id)}</div>
     <div>موجودی: <b class="${p.stock<=(p.min||0)?'bad':'good'}">${money(p.stock)}</b> | خرید ${money(p.buy)} | فروش ${money(p.price)} تومان</div>
-    <button class="action" onclick="editProduct('${p.id}')">ویرایش تنوع</button>
+    <button class="action" onclick="editProduct('${p.id}')">ویرایش</button>
     <button class="action green" onclick="assignBarcodesForProduct('${p.id}')">اختصاص از بانک به همه موجودی</button>
     <button class="action" onclick="toggleProductBarcodeList('${p.id}')">مشاهده بارکدهای این جنس</button>
     <div id="unitBarcodes_${p.id}" class="card" style="display:none;margin:8px 0;background:#f8fafc"></div>
