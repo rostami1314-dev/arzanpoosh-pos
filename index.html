@@ -2498,7 +2498,7 @@ function openReturnInvoice(id,preferredUnitId=null){
   return `<div class="item">
   ${i.name} | ${i.color||''} ${i.size||''} | قابل مرجوعی: ${left}
   <div class="grid">
-  <input id="rq_${i.id}" type="number" min="1" max="${left}" placeholder="تعداد">
+  <input id="rq_${i.id}" type="number" min="1" max="${preferredUnitId?1:left}" value="${preferredUnitId?1:''}" placeholder="تعداد">
   <select id="rs_${i.id}">
   <option value="good">سالم</option>
   <option value="defective">معیوب</option>
@@ -2527,6 +2527,7 @@ async function processReturn(sid,pid,preferredUnitId=null){
 
  if(!Number.isInteger(qty)||qty<1||qty>item.qty-already||!reason||!['cash','card'].includes(refundMethod))
   return alert('تعداد صحیح، علت مرجوعی و روش بازپرداخت معتبر را وارد کنید');
+ if(preferredUnitId&&qty!==1)return alert('بارکد به یک واحد مشخص تعلق دارد؛ برای این اسکن تعداد مرجوعی باید یک عدد باشد.');
 
  returnProcessingKeys.add(returnKey);
  const returnSnapshot=JSON.stringify(db);
@@ -2592,8 +2593,11 @@ function renderProductCardex(){
  const q=($('productCardexSearch')?.value||'').trim().toLowerCase();
  $('productCardexOptions').innerHTML=db.products.filter(p=>p.active!==false).map(p=>'<option value="'+escapeHTML(p.barcode)+'">'+escapeHTML(p.name+' '+(p.color||'')+' '+(p.size||''))+'</option>').join('');
  if(!q){host.innerHTML='<div class="muted">برای مشاهده کاردکس، نام یا بارکد یک تنوع کالا را وارد کن.</div>';return;}
- const exact=db.products.find(p=>p.active!==false&&p.barcode===q);
- const matches=exact?[exact]:db.products.filter(p=>p.active!==false&&[p.name,p.color,p.size,p.brand,p.category,p.barcode].join(' ').toLowerCase().includes(q)).slice(0,30);
+ const scannedUnit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===normalizeBarcode(q));
+ const exact=scannedUnit?db.products.find(p=>p.id===scannedUnit.productId&&p.active!==false):db.products.find(p=>p.active!==false&&normalizeBarcode(p.barcode)===normalizeBarcode(q));
+ const unitCodesByProduct=new Map();
+ (db.stockUnits||[]).forEach(u=>{const code=normalizeBarcode(u.barcode);if(code){if(!unitCodesByProduct.has(u.productId))unitCodesByProduct.set(u.productId,[]);unitCodesByProduct.get(u.productId).push(code);}});
+ const matches=exact?[exact]:db.products.filter(p=>p.active!==false&&[p.name,p.color,p.size,p.brand,p.category,p.barcode,...(unitCodesByProduct.get(p.id)||[])].join(' ').toLowerCase().includes(q)).slice(0,30);
  if(matches.length===1){host.innerHTML=productCardexHTML(matches[0]);return;}
  if(matches.length>1){host.innerHTML='<div class="notice">چند کالا پیدا شد؛ تنوع موردنظر را انتخاب کن.</div>'+matches.map(p=>'<button class="action gray" style="margin:4px" onclick="showProductCardex(\''+p.id+'\')">'+escapeHTML(p.name+' | '+(p.color||'بدون رنگ')+' | '+(p.size||'بدون سایز')+' | '+p.barcode)+'</button>').join('');return;}
  host.innerHTML='<div class="muted">کالایی با این مشخصات پیدا نشد.</div>';
