@@ -63,14 +63,13 @@ const checks = [
   ['خرید و ثبت گروهی بدون بارکد خودکار', /db\.stockUnits\.push\(unit\);unitIds\.push\(unit\.id\)/.test(html) && /barcode='';/.test(html) && /function saveBulkVariants\(/.test(html)],
   ['گروه‌بندی قیمت سایزها در ثبت انبار', /function saveBulkVariants\(/.test(html) && /function readBulkSizeGroups\(/.test(html) && ['Sizes','Colors','Buy','Sell'].every(suffix => [1,2,3].every(n => html.includes('id="bulkGroup'+n+suffix+'"')))],
   ['افزودن گروه سایز هم‌قیمت به فاکتور خرید', /function addPurchaseSizePriceGroup\(/.test(html) && /buyPriceGroupTarget/.test(html)],
-  ['نبود تولید تصادفی بارکد', !/function makeEAN\(/.test(html) && /function makeBarcode\(\)[\s\S]{0,180}freeBarcodeBankEntries\(\)/.test(html)]
-
-  ['انتخابگر لمسی چندانتخابی رنگ و سایز', /function initializeBulkPickers\\(/.test(html) && /function renderBulkChoicePicker\\(/.test(html) && /data-bulk-choice/.test(html) && /renderAllBulkPickers\\(\\)/.test(html)],
-  ['ساخت جدول ترکیب‌ها و ورود دستی رنگ و سایز', /function buildBulkVariantMatrix\\(/.test(html) && /bulkGroup[123]ColorsPicker/.test(html) && /bulkGroup[123]SizesPicker/.test(html) && /data-bulk-add/.test(html)],
-  ['تعداد مستقل برای هر ترکیب و عدم تقسیم خودکار', /data-bulk-field="qty"/.test(html) && /function readBulkMatrixRows\\(/.test(html) && /تعداد پیش‌فرض هر ترکیب/.test(html) && !/distributeBulkGroupQuantity\\(g\\.qty/.test(html)],
-  ['قیمت خرید و فروش مستقل برای هر ترکیب', /data-bulk-field="buy"/.test(html) && /data-bulk-field="sell"/.test(html) && /const targetQty=item\\.qty,buy=item\\.buy,sell=item\\.sell/.test(html)],
-  ['حفظ گردش انبار در ویرایش جدول', /addStockMovement\\(variant,delta/.test(html) && /commitCriticalMutation\\(snapshot,'ویرایش گروه سایزی'\\)/.test(html)],
-  ['ثبت گروهی با لایه بهای تمام‌شده FIFO', /addInventoryLot\\(p,p\\.stock,p\\.buy,'موجودی اولیه ثبت گروهی'\\)/.test(html)]
+  ['نبود تولید تصادفی بارکد', !/function makeEAN\(/.test(html) && /function makeBarcode\(\)[\s\S]{0,180}freeBarcodeBankEntries\(\)/.test(html)],
+  ['انتخابگر لمسی چندانتخابی رنگ و سایز', /function initializeBulkPickers\(/.test(html) && /function renderBulkChoicePicker\(/.test(html) && /data-bulk-choice/.test(html) && /renderAllBulkPickers\(\)/.test(html)],
+  ['ساخت جدول ترکیب‌ها و ورود دستی رنگ و سایز', /function buildBulkVariantMatrix\(/.test(html) && /host.id='bulkGroup'\\+group\\+kind\\+'Picker'/.test(html) && /data-bulk-add/.test(html)],
+  ['تعداد مستقل برای هر ترکیب و عدم تقسیم خودکار', /data-bulk-field="qty"/.test(html) && /function readBulkMatrixRows\(/.test(html) && /تعداد پیش‌فرض هر ترکیب/.test(html) && !/distributeBulkGroupQuantity\\(g\\.qty/.test(html)],
+  ['قیمت خرید و فروش مستقل برای هر ترکیب', /data-bulk-field="buy"/.test(html) && /data-bulk-field="sell"/.test(html) && /const targetQty=item\.qty,buy=item\.buy,sell=item\.sell/.test(html)],
+  ['حفظ گردش انبار در ویرایش جدول', /addStockMovement\(variant,delta/.test(html) && /commitCriticalMutation\(snapshot,'ویرایش گروه سایزی'\)/.test(html)],
+  ['ثبت گروهی با لایه بهای تمام‌شده FIFO', /addInventoryLot\(p,p\.stock,p\.buy,'موجودی اولیه ثبت گروهی'\)/.test(html)]
 
 ];
 
