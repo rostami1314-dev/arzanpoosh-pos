@@ -1719,7 +1719,7 @@ async function saveProduct(fromVoice=false){
  return true;
 }
 function splitBulkValues(value){
- return [...new Set(String(value||'').split(/[،,;؛\\n]+/).map(x=>x.trim()).filter(Boolean))];
+ return [...new Set(String(value||'').split(/[\u060c,;؛\n]+/).map(x=>x.trim()).filter(Boolean))];
 }
 function normalizeSizeGroupValue(value){
  return String(value??'').trim().replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).toLowerCase();
@@ -2029,8 +2029,8 @@ function positionAutocomplete(){
 function isBulkMultiInput(input){return !!input&&/^bulkGroup[123](?:Colors|Sizes)$/.test(input.id);}
 function showAutocomplete(input){
  if(!input||!input.matches('input[list]')||input.id==='voiceManualCommand'){closeAutocomplete();return;}
- const multiValue=isBulkMultiInput(input),raw=String(input.value||''),query=autocompleteNormalize(multiValue?raw.split(/[،,;؛\\n]/).pop():raw);
- if(!query&&!multiColor){closeAutocomplete();return;}
+ const multiValue=isBulkMultiInput(input),raw=String(input.value||''),query=autocompleteNormalize(multiValue?raw.split(/[\u060c,;؛\n]/).pop():raw);
+ if(!query&&!multiValue){closeAutocomplete();return;}
  const list=input.getAttribute('list')?$(input.getAttribute('list')):null,products=(db?.products||[]).filter(p=>p.active!==false);
  const productValues=products.flatMap(p=>[p.name,p.barcode,p.color,p.size,p.brand,p.category,p.fit,p.print,p.fabric,p.detail]);
  const searchSources={pName:products.map(p=>p.name),pSearch:productValues,inventoryOverviewSearch:productValues,inventoryMovementSearch:productValues,productCardexSearch:productValues,adjustSearch:productValues,sellSearch:productValues,saleCustomer:(db?.customers||[]).map(c=>c.name),buySupplier:(db?.suppliers||[]).map(x=>x.name),recycleBarcode:products.map(p=>p.barcode),returnSearch:[...(db?.sales||[]).flatMap(x=>[x.invoiceNo,x.number,x.id]),...products.map(p=>p.barcode)]};
@@ -2039,7 +2039,7 @@ function showAutocomplete(input){
  const already=multiValue?new Set(splitBulkValues(input.value).map(autocompleteNormalize)):new Set();
  const priorityNames=['بلوز تک دخترانه','بلوز تک پسرانه','بلوز و شلوار دخترانه','بلوز و شلوار پسرانه','تیشرت دخترانه','تیشرت پسرانه','تیشرت و شلوارک دخترانه','تیشرت و شلوارک پسرانه','شلوارک لی','شلوارک راحتی','شلوار لی','شلوار راحتی','شلوار'],priorityRank=new Map(priorityNames.map((name,index)=>[autocompleteNormalize(name),index]));
  const matches=values.filter(v=>(!multiValue||!already.has(autocompleteNormalize(v)))&&(!query||autocompleteNormalize(v).startsWith(query))).sort((x,y)=>input.id==='pName'?((priorityRank.get(autocompleteNormalize(x))??999)-(priorityRank.get(autocompleteNormalize(y))??999)||x.localeCompare(y,'fa')):x.localeCompare(y,'fa')).slice(0,30);
- if(!matches.length){if(!multiValue){closeAutocomplete();return;}activeAutocompleteInput=input;autocompletePopup.innerHTML='<div class="autocomplete-option" style="cursor:default">رنگ دیگری پیدا نشد؛ نام رنگ را دستی وارد کن.</div>';autocompletePopup.style.display='block';positionAutocomplete();return;}
+ if(!matches.length){if(!multiValue){closeAutocomplete();return;}activeAutocompleteInput=input;autocompletePopup.innerHTML='<div class="autocomplete-option" style="cursor:default">مورد دیگری پیدا نشد؛ مقدار را دستی وارد کن.</div>';autocompletePopup.style.display='block';positionAutocomplete();return;}
  activeAutocompleteInput=input;activeAutocompleteIndex=-1;autocompletePopup.innerHTML=matches.map((v,i)=>'<button type="button" class="autocomplete-option" role="option" aria-selected="false" data-autocomplete-index="'+i+'">'+escapeHTML(v)+'</button>').join('');autocompletePopup.style.display='block';positionAutocomplete();
 }
 function chooseAutocomplete(index){
