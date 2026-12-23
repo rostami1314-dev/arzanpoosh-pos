@@ -3622,7 +3622,7 @@ async function toggleFieldBarcodeTorch(){
  }catch(e){console.warn('Torch toggle failed:',e);const status=$('fieldBarcodeStatus');if(status)status.textContent='امکان تغییر چراغ‌قوه وجود ندارد.';}
 }
 function handleFieldBarcodeValue(raw){
- if(!raw||!fieldBarcodeStream)return;
+ if(!raw||(!fieldBarcodeStream&&!window.Capacitor?.isNativePlatform?.()))return;
  const value=String(raw).trim(),id=fieldBarcodeTarget;
  fieldBarcodeSuccessFeedback();
  stopFieldBarcodeScan();$('fieldBarcodePanel')?.remove();
@@ -3769,7 +3769,7 @@ async function loadZXingScanner(){
  try{return await cameraZXingLoading;}finally{cameraZXingLoading=null;}
 }
 function acceptSaleCameraCode(raw){
- if(!raw||!cameraStream)return;
+ if(!raw||(!cameraStream&&!window.Capacitor?.isNativePlatform?.()))return;
  const code=normalizeBarcode(raw);stopCamera();
  const input=$('sellSearch');if(input)input.value=code;
  const unit=(db.stockUnits||[]).find(u=>u.status==='available'&&normalizeBarcode(u.barcode)===code);
