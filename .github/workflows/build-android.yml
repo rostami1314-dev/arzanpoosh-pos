@@ -163,7 +163,7 @@ jobs:
               s = s.replace("    buildTypes {", signing + "    buildTypes {", 1)
           if "signingConfig signingConfigs.release" not in s:
               import re
-              s, count = re.subn(r"(buildTypes\\s*\\{\\s*release\\s*\\{)", r"\\1\\n            signingConfig signingConfigs.release", s, count=1)
+              s, count = re.subn(r"(buildTypes\s*\{\s*release\s*\{)", r"\1\n            signingConfig signingConfigs.release", s, count=1)
               if count != 1:
                   raise SystemExit("Could not locate buildTypes.release block for signing configuration")
           p.write_text(s)
