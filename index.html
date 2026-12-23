@@ -902,6 +902,12 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <input type="file" id="importFile" accept=".json,application/json">
 <button class="action orange" onclick="importData()">بازیابی پشتیبان</button>
 </div>
+<div class="card" style="border:2px solid #dc2626">
+<h3>آماده‌سازی شروع کار فروشگاه</h3>
+<p class="muted">این عملیات فقط برای شروع واقعی فروشگاه است: کالاهای آزمایشی، فاکتورهای فروش (حتی باطل‌شده)، خریدها، مرجوعی‌ها، مشتریان، تأمین‌کنندگان، بدهی‌ها، هزینه‌ها، گردش صندوق، سوابق آزمایش و تخصیص‌های آزمایشی بارکد را پاک می‌کند. بانک ۵۰۰۰تایی بارکد و تنظیمات برنامه حفظ می‌شوند و بارکدهای داخلی دوباره آزاد می‌شوند.</p>
+<button class="action red" type="button" onclick="prepareFreshStart()">پاک‌سازی اطلاعات آزمایشی و آماده‌سازی شروع</button>
+<div class="muted">این کار برگشت‌ناپذیر است. پیش از اجرا، برنامه دو بار تأیید می‌گیرد. فقط وقتی انجام بده که مطمئنی اطلاعات فعلی همگی آزمایشی‌اند.</div>
+</div>
 <div class="card">
 <h3>قفل برنامه با رمز</h3>
 <label>رمز جدید</label>
@@ -3758,6 +3764,57 @@ async function initializeDailyBackup(){
  }
 }
 
+async function prepareFreshStart(){
+ if(!primaryStorageReady)return alert('ذخیره‌سازی اصلی هنوز آماده نیست؛ پاک‌سازی انجام نشد.');
+ if(primaryStorageFailed)return alert('ذخیره‌سازی خطا دارد؛ ابتدا مشکل را برطرف کنید.');
+ const summary=[
+  'کالاها: '+(db.products||[]).length,
+  'فاکتورهای فروش: '+(db.sales||[]).length+' (شامل فاکتورهای باطل‌شده)',
+  'خریدها: '+(db.purchases||[]).length,
+  'مرجوعی فروش/خرید: '+(db.returns||[]).length+'/'+(db.purchaseReturns||[]).length,
+  'مشتریان/تأمین‌کنندگان: '+(db.customers||[]).length+'/'+(db.suppliers||[]).length,
+  'هزینه‌ها: '+(db.expenses||[]).length
+ ].join('\n');
+ if(!confirm('آماده‌سازی شروع کار ارزان‌پوش\n\n'+summary+'\n\nتمام این اطلاعات آزمایشی و سوابق وابسته پاک می‌شوند. بانک بارکد و تنظیمات حفظ می‌شوند. ادامه می‌دهید؟'))return;
+ if(prompt('برای تأیید نهایی، عبارت شروع تازه را دقیقاً وارد کنید:')!=='شروع تازه')return alert('پاک‌سازی لغو شد؛ هیچ اطلاعاتی تغییر نکرد.');
+ let snapshot;
+ try{
+  await flushPrimarySaves();
+  snapshot=JSON.stringify(db);
+  const settings={...(db.settings||{})};
+  const bank=(db.barcodeBank||[]).map(entry=>{
+   const clean={...entry,status:'free'};
+   ['unitId','productId','assignedAt','retiredAt','retireReason','lastUnitId','lastProductId'].forEach(k=>delete clean[k]);
+   return clean;
+  });
+  db={
+   products:[],sales:[],customers:[],settlements:[],returns:[],purchases:[],purchaseReturns:[],suppliers:[],expenses:[],
+   inventoryLots:[],inventoryMovements:[],barcodeRecycling:[],barcodeRecycleQueue:[],stockUnits:[],barcodeAssignments:[],barcodeBank:bank,
+   inventoryLedgerInitialized:true,stocktakes:[],cashClosings:[],audit:[],voids:[],
+   cash:{opening:0,day:today()},settings,version:4
+  };
+  normalizeDB();
+  if(!save())throw Error('ذخیره‌سازی پاک‌سازی آغاز نشد');
+  await flushPrimarySaves();
+  const verify=await primaryGet();
+  const expected=JSON.stringify(db);
+  if(!verify||verify.serialized!==expected)throw Error('تأیید نهایی اطلاعات پاک‌سازی‌شده ناموفق بود');
+  lastSavedDB=expected;
+  cart=[];
+  refresh();
+  alert('ارزان‌پوش برای شروع کار آماده شد. همه ثبت‌های آزمایشی و فاکتورهای باطل‌شده پاک شدند؛ بانک بارکد و تنظیمات حفظ شدند.');
+ }catch(error){
+  if(snapshot){
+   try{
+    db=JSON.parse(snapshot);normalizeDB();
+    primaryStorageFailed=false;
+    if(save())await flushPrimarySaves();
+    refresh();
+   }catch(restoreError){showPrimaryStorageError(restoreError);}
+  }
+  alert('پاک‌سازی کامل نشد؛ برنامه تلاش کرد اطلاعات قبلی را برگرداند. علت: '+(error.message||'خطای نامشخص'));
+ }
+}
 /* پشتیبان‌گیری و بازیابی */
 
 async function exportData(){
