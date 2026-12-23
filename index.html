@@ -664,7 +664,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <input type="hidden" id="pId">
 <input type="hidden" id="pModelId">
 <label>نام مدل کالا</label>
-<input id="pName" list="productNameOptions" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن">\n<script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("pName");if(n)n.addEventListener("input",()=>{if(document.getElementById("singleVariantRows")?.dataset.layout==="child-grid"||document.getElementById("pCategory")?.value==="بچگانه")renderSingleEntryLayout();});});</script>
+<input id="pName" list="productNameOptions" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن">\n<script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("pName");if(n)n.addEventListener("input",()=>{const host=document.getElementById("singleVariantRows");if(!host)return;const shouldUseChildGrid=typeof isChildClothingSizeGrid==="function"&&isChildClothingSizeGrid();const isChildGrid=host.dataset.layout==="child-grid";if(shouldUseChildGrid!==isChildGrid)renderSingleEntryLayout();});});</script>
 <div id="pantsFitWrap" style="margin:10px 0">
 <label for="pFit">مدل شلوار (برای شلوار لی و شلوار)</label>
 <input id="pFit" list="pFitOptions" placeholder="مدل شلوار را بنویس یا از پیشنهادها انتخاب کن" autocomplete="off">
