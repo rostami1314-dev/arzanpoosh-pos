@@ -67,7 +67,7 @@ jobs:
           needle = "dependencies {"
           if needle not in s:
               raise SystemExit("Gradle dependencies block not found")
-          s = s.replace(needle, needle + "\\n    implementation 'com.google.android.gms:play-services-auth:21.6.0'", 1)
+          s = s.replace(needle, needle + "\n    implementation 'com.google.android.gms:play-services-auth:21.6.0'", 1)
           p.write_text(s)
           print("Google Play services authorization dependency added.")
           PY
@@ -135,7 +135,7 @@ jobs:
           """
               s = s.replace("    buildTypes {", signing + "    buildTypes {", 1)
           if "signingConfig signingConfigs.release" not in s:
-              s = s.replace("        release {", "        release {\\n            signingConfig signingConfigs.release", 1)
+              s = s.replace("        release {", "        release {\n            signingConfig signingConfigs.release", 1)
           p.write_text(s)
           PY
 
