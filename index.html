@@ -1635,16 +1635,16 @@ function editProduct(id){
  $('pTitle').textContent='ویرایش تنوع کالا';
  $('products').scrollIntoView();
 }
-function deleteProduct(id){
- let p=db.products.find(x=>x.id===id);
+async function deleteProduct(id){
+ const p=db.products.find(x=>x.id===id);
  if(!p||!confirm('کالا غیرفعال شود؟ سوابق آن حفظ می‌شود.'))return;
+ const snapshot=JSON.stringify(db);
  p.active=false;
  log('غیرفعال‌سازی کالا',p.name);
- if(!save())return;
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
+ if(!await commitCriticalMutation(snapshot,'غیرفعال‌سازی کالا'))return;
  refresh();
 }
-
-let quickKeyboardActiveField='';
 function toggleQuickKeyboard(id){
  const box=$(id);if(!box)return;
  box.classList.toggle('hidden');
@@ -1923,32 +1923,24 @@ function renderProducts(){
  $('productOptions').innerHTML=db.products.filter(p=>p.active!==false).map(p=>
  `<option value="${escapeHTML(p.barcode)}">${escapeHTML(p.name)} ${escapeHTML(p.color)} ${escapeHTML(p.size)}</option>`).join('');
 }
-function adjustStock(){
- let q=$('adjustSearch').value.trim();
+async function adjustStock(){
+ const q=$('adjustSearch').value.trim();
  const scannedUnit=(db.stockUnits||[]).find(u=>u.status==='available'&&normalizeBarcode(u.barcode)===normalizeBarcode(q));
- let p=(scannedUnit&&db.products.find(x=>x.id===scannedUnit.productId&&x.active!==false))||
- db.products.find(x=>x.active!==false&&normalizeBarcode(x.barcode)===normalizeBarcode(q))||
- db.products.find(x=>x.active!==false&&x.name===q);
- let delta=Number($('adjustQty').value);
- let reason=$('adjustReason').value.trim();
+ const p=(scannedUnit&&db.products.find(x=>x.id===scannedUnit.productId&&x.active!==false))||
+  db.products.find(x=>x.active!==false&&normalizeBarcode(x.barcode)===normalizeBarcode(q))||
+  db.products.find(x=>x.active!==false&&x.name===q);
+ const delta=Number($('adjustQty').value),reason=$('adjustReason').value.trim();
  if(!p||!Number.isInteger(delta)||delta===0||!reason)return alert('کالا، مقدار و علت را وارد کنید');
  if(p.stock+delta<0)return alert('موجودی نمی‌تواند منفی شود');
+ const snapshot=JSON.stringify(db);
  if(delta>0)addInventoryLot(p,delta,Number(p.buy)||0,'افزایش موجودی دستی: '+reason);
  else takeInventoryCost(p,Math.abs(delta));
- p.stock+=delta;
- addStockMovement(p,delta,'اصلاح دستی',reason);
- log('اصلاح موجودی',p.name+'؛ '+delta+'؛ '+reason);
- if(!save())return;
- $('adjustQty').value='';
- $('adjustReason').value='';
- $('adjustSearch').value='';
- refresh();
- alert('موجودی اصلاح شد');
+ p.stock+=delta;addStockMovement(p,delta,'اصلاح دستی',reason);log('اصلاح موجودی',p.name+'؛ '+delta+'؛ '+reason);
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
+ if(!await commitCriticalMutation(snapshot,'اصلاح موجودی'))return;
+ $('adjustQty').value='';$('adjustReason').value='';$('adjustSearch').value='';
+ refresh();alert('موجودی اصلاح شد');
 }
-
-/* جستجو و سبد فروش */
-
-let saleReplaceTargetId=null;
 function searchSell(){
  const q=$('sellSearch').value.trim().toLowerCase();
  if(!q){$('sellSuggest').innerHTML='';return;}
@@ -2915,16 +2907,14 @@ async function addExpense(){
  $('expenseAmount').value='';
  refresh();
 }
-function setOpeningCash(){
+async function setOpeningCash(){
  const openingInput=Number($('openingCash').value);
  if(!Number.isSafeInteger(openingInput)||openingInput<0)return alert('موجودی اولیه باید عدد صحیح و غیرمنفی باشد');
- db.cash.opening=openingInput;
- db.cash.day=today();
-
- log('تنظیم موجودی اولیه صندوق',db.cash.opening);
- if(!save())return;
- renderCash();
- alert('موجودی اولیه ذخیره شد');
+ const snapshot=JSON.stringify(db);
+ db.cash.opening=openingInput;db.cash.day=today();log('تنظیم موجودی اولیه صندوق',db.cash.opening);
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();renderCash();return;}
+ if(!await commitCriticalMutation(snapshot,'تنظیم موجودی اولیه صندوق'))return;
+ renderCash();alert('موجودی اولیه ذخیره شد');
 }
 function renderCash(){
  if(!$('cashSummary'))return;
