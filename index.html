@@ -57,6 +57,9 @@ th{background:#eff6ff}
 hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 #camera{width:100%;max-height:280px;background:#111;border-radius:10px}
 .suggest{max-height:220px;overflow:auto}
+.autocomplete-pop{position:fixed;z-index:25000;max-height:250px;overflow:auto;background:#fff;border:1px solid #c7d2fe;border-radius:12px;box-shadow:0 12px 30px #17255426;padding:5px;direction:rtl}
+.autocomplete-option{display:block;width:100%;border:0;border-radius:8px;background:#fff;color:#1e293b;text-align:right;padding:10px 12px;font:13px Tahoma;min-height:40px}
+.autocomplete-option[aria-selected="true"],.autocomplete-option:active{background:#eef2ff;color:#312e81}
 .suggest .item{cursor:pointer}
 .clockbox{background:#1e40af;color:white;padding:12px;border-radius:10px;text-align:center;margin-top:10px}
 .qty-input{max-width:90px;min-height:36px;padding:6px;margin:0;text-align:center}
@@ -464,10 +467,6 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <section id="products">
 <div class="card">
 <h3 id="pTitle">ثبت کالا / تنوع جدید</h3>
-<div class="quick-keyboard no-print" id="productQuickKeyboard">
- <button class="action gray quick-toggle" type="button" onclick="toggleQuickKeyboard('productQuickSuggestions')">⌨ پیشنهادهای سریع ثبت کالا</button>
- <div id="productQuickSuggestions" class="quick-suggestions hidden" aria-live="polite"><span class="muted">برای دیدن پیشنهادها، یکی از فیلدهای ثبت کالا را لمس کنید.</span></div>
-</div>
 <input type="hidden" id="pId">
 <input type="hidden" id="pModelId">
 <label>نام مدل کالا</label>
@@ -1617,6 +1616,56 @@ function refreshVoiceSuggestions(){
  put('detailOptions',products.map(p=>p.detail));
  put('voiceCommandOptions',[...models,...products.flatMap(p=>[p.name,p.brand,p.fit,p.print,p.fabric,p.detail,p.color,p.size,p.barcode]),...(db.customers||[]).map(c=>c.name),...(db.suppliers||[]).map(x=>x.name),'فروش امروز','فروش این ماه','گزارش فروش','گزارش سود','موجودی کالا','کالاهای کم‌موجود','ثبت کالا','فروش','خرید','ثبت هزینه','بدهی مشتریان','بدهی تأمین‌کنندگان','مرجوعی','تسویه']);
 }
+/* پیشنهاد هوشمند حین تایپ برای تمام فیلدهای متصل به فهرست */
+let activeAutocompleteInput=null,activeAutocompleteIndex=-1;
+const autocompletePopup=document.createElement('div');
+autocompletePopup.className='autocomplete-pop hidden';autocompletePopup.setAttribute('role','listbox');autocompletePopup.style.display='none';
+document.body.appendChild(autocompletePopup);
+function autocompleteNormalize(value){
+ return String(value||'').normalize('NFKC').toLocaleLowerCase('fa').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[\u200c\s]+/g,' ').trim();
+}
+function closeAutocomplete(){autocompletePopup.style.display='none';autocompletePopup.innerHTML='';activeAutocompleteInput=null;activeAutocompleteIndex=-1;}
+function positionAutocomplete(){
+ if(!activeAutocompleteInput||!document.contains(activeAutocompleteInput)){closeAutocomplete();return;}
+ const r=activeAutocompleteInput.getBoundingClientRect();
+ autocompletePopup.style.left=Math.max(8,Math.min(r.left,window.innerWidth-Math.max(r.width,220)-8))+'px';
+ autocompletePopup.style.top=Math.min(window.innerHeight-12,r.bottom+4)+'px';
+ autocompletePopup.style.width=Math.min(Math.max(r.width,220),window.innerWidth-16)+'px';
+}
+function showAutocomplete(input){
+ if(!input||!input.matches('input[list]')||input.id==='voiceManualCommand'){closeAutocomplete();return;}
+ const query=autocompleteNormalize(input.value);if(!query){closeAutocomplete();return;}
+ const list=$(input.getAttribute('list'));if(!list){closeAutocomplete();return;}
+ const values=[...new Set([...list.querySelectorAll('option')].map(o=>String(o.value||o.textContent||'').trim()).filter(Boolean))];
+ const matches=values.filter(v=>autocompleteNormalize(v).startsWith(query)).sort((a,b)=>a.localeCompare(b,'fa')).slice(0,30);
+ if(!matches.length){closeAutocomplete();return;}
+ activeAutocompleteInput=input;activeAutocompleteIndex=-1;
+ autocompletePopup.innerHTML=matches.map((v,i)=>'<button type="button" class="autocomplete-option" role="option" aria-selected="false" data-autocomplete-index="'+i+'">'+escapeHTML(v)+'</button>').join('');
+ autocompletePopup.style.display='block';positionAutocomplete();
+}
+function chooseAutocomplete(index){
+ if(!activeAutocompleteInput)return;
+ const option=autocompletePopup.querySelector('[data-autocomplete-index="'+index+'"]');if(!option)return;
+ const input=activeAutocompleteInput;input.value=option.textContent;
+ input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));
+ closeAutocomplete();input.focus();
+}
+document.addEventListener('focusin',event=>{if(event.target&&event.target.matches('input[list]'))showAutocomplete(event.target);});
+document.addEventListener('input',event=>{if(event.target&&event.target.matches('input[list]'))showAutocomplete(event.target);});
+document.addEventListener('keydown',event=>{
+ if(!activeAutocompleteInput||event.target!==activeAutocompleteInput)return;
+ const options=[...autocompletePopup.querySelectorAll('.autocomplete-option')];
+ if((event.key==='ArrowDown'||event.key==='ArrowUp')&&options.length){
+  event.preventDefault();activeAutocompleteIndex=(activeAutocompleteIndex+(event.key==='ArrowDown'?1:-1)+options.length)%options.length;
+  options.forEach((o,i)=>o.setAttribute('aria-selected',i===activeAutocompleteIndex?'true':'false'));options[activeAutocompleteIndex]?.scrollIntoView({block:'nearest'});return;
+ }
+ if(event.key==='Enter'&&activeAutocompleteIndex>=0){event.preventDefault();chooseAutocomplete(activeAutocompleteIndex);return;}
+ if(event.key==='Escape')closeAutocomplete();
+});
+autocompletePopup.addEventListener('pointerdown',event=>{const option=event.target.closest('.autocomplete-option');if(!option)return;event.preventDefault();chooseAutocomplete(Number(option.dataset.autocompleteIndex));});
+document.addEventListener('pointerdown',event=>{if(activeAutocompleteInput&&!event.target.closest('.autocomplete-pop')&&event.target!==activeAutocompleteInput)closeAutocomplete();});
+window.addEventListener('resize',positionAutocomplete);window.addEventListener('scroll',positionAutocomplete,true);
+
 function renderInventoryOverview(){
  const host=$('inventoryOverviewList');if(!host)return;
  const active=db.products.filter(p=>p.active!==false);
