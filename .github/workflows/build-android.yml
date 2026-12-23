@@ -123,15 +123,17 @@ jobs:
           p = Path("android/app/build.gradle")
           s = p.read_text()
           if "signingConfigs {" not in s:
-              s = s.replace("    buildTypes {", """    signingConfigs {
-              release {
-                  storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
-                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
-                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
-                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              signing = """    signingConfigs {
+                  release {
+                      storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                      storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                      keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                  }
               }
-          }
-          \\n    buildTypes {""", 1)
+
+          """
+              s = s.replace("    buildTypes {", signing + "    buildTypes {", 1)
           if "signingConfig signingConfigs.release" not in s:
               s = s.replace("        release {", "        release {\\n            signingConfig signingConfigs.release", 1)
           p.write_text(s)
