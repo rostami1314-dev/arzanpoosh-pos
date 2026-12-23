@@ -3393,28 +3393,6 @@ async function transferRecycledBarcode(){
  $('recycleBarcode').value='';$('recycleSourceResult').innerHTML='<div class="notice">بارکد پس از پایان مهلت به یک واحد مشخص از کالای مقصد اختصاص یافت؛ سابقه بارکد و فروش قبلی محفوظ است.</div>';
  $('recycleAssignBox').classList.add('hidden');recycleSourceProductId=null;recycleSourceUnitId=null;recycleBarcodeValue='';refresh();
 }
-function renderLabels(){
- if(!$('labelList'))return;
- let q=($('labelSearch').value||'').toLowerCase();
- const rows=(db.stockUnits||[]).filter(u=>u.status==='available').map(u=>({u,p:db.products.find(x=>x.id===u.productId)})).filter(x=>x.p&&x.p.active!==false&&[x.p.name,x.p.barcode,x.u.barcode,x.p.color,x.p.size].join(' ').toLowerCase().includes(q)).slice(0,500);
- $('labelList').innerHTML=rows.map(({u,p})=>'<div class="label-row"><label><input type="checkbox" class="labelCheck" value="'+u.id+'" style="width:auto;min-height:auto"> '+escapeHTML(p.name)+' - '+escapeHTML(p.color||'')+' - '+escapeHTML(p.size||'')+'<div class="muted">بارکد واحد: '+escapeHTML(u.barcode)+'</div></label></div>').join('')||'واحد موجودی برای چاپ لیبل پیدا نشد.';
-}
-function selectAllLabels(){document.querySelectorAll('.labelCheck').forEach(x=>x.checked=true);}
-function clearLabelSelection(){document.querySelectorAll('.labelCheck').forEach(x=>x.checked=false);}
-function printByIds(ids){
- const d=labelDesign();if(!validateLabelDesign(d))return alert('ابتدا طرح لیبل را بررسی و ذخیره کن.');
- let html='';
- ids.forEach(item=>{const unit=(db.stockUnits||[]).find(u=>u.id===item.id&&u.status==='available');const p=unit&&db.products.find(x=>x.id===unit.productId);if(unit&&p)html+=labelHTML({...p,barcode:unit.barcode},d);});
- if(!html)return alert('کالایی انتخاب نشده');
- let w=window.open('','_blank');if(!w)return alert('پنجره چاپ مسدود است');
- w.document.write('<!doctype html><html lang="fa" dir="rtl"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>چاپ لیبل ارزان‌پوش</title><style>@page{size:auto;margin:'+d.margin+'mm}*{box-sizing:border-box}body{margin:0;padding:58px 0 0;font-family:Tahoma,Arial}.print-toolbar{position:fixed;z-index:9999;top:0;right:0;left:0;display:flex;gap:8px;justify-content:center;align-items:center;padding:9px;background:#172554;color:#fff;box-shadow:0 2px 8px #0003}.print-toolbar button{border:0;border-radius:8px;padding:10px 14px;font:bold 13px Tahoma;cursor:pointer}.print-now{background:#16a34a;color:#fff}.back-app{background:#fff;color:#172554}.label{display:inline-block;vertical-align:top;margin:0;page-break-inside:avoid;break-inside:avoid}.label-el{position:absolute;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;overflow:hidden;white-space:normal;word-break:break-word}.label-el svg{width:100%;height:100%;display:block}.label-el svg text{font-family:Arial,sans-serif}@media print{body{padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}.print-toolbar{display:none!important}}</style><body><div class="print-toolbar"><button class="print-now" onclick="window.print()">چاپ لیبل‌ها</button><button class="back-app" onclick="if(window.opener){window.close()}else if(history.length>1){history.back()}else{location.href=\'https://rostami1314-dev.github.io/arzanpoosh-pos/\'}">بازگشت به ارزان‌پوش</button></div>'+html+'<script>window.onload=()=>setTimeout(()=>window.print(),300)<\\/script></body></html>');w.document.close();
-}
-function printSingleLabel(id){const unit=availableUnits(id)[0];if(!unit)return alert('برای این کالا واحد موجودی آماده چاپ وجود ندارد.');printByIds([{id:unit.id,qty:1}]);}
-function printLabels(){
- let ids=[...document.querySelectorAll('.labelCheck:checked')].map(x=>({id:x.value,qty:1}));
- if(!ids.length)return alert('ابتدا واحدهای موردنظر را انتخاب کنید');
- if(!confirm('برای '+ids.length+' واحد فیزیکی، '+ids.length+' بارکد مستقل چاپ می‌شود. ادامه می‌دهید؟'))return;printByIds(ids);
-}
 /* پشتیبان‌گیری خودکار روزانه در IndexedDB */
 const BACKUP_DB_NAME='arzanpoosh_daily_backups_v1';
 const BACKUP_STORE='snapshots';
