@@ -1547,9 +1547,9 @@ async function saveProduct(fromVoice=false){
  if(!await commitCriticalMutation(productSnapshot,'ذخیره کالا'))return false;
  clearProduct();refresh();
  if(fromVoice){
-  voiceSay('انجام شد. کالا با موفقیت ثبت شد. بارکد اختصاصی آن '+barcode+' است.');
+  voiceSay('انجام شد. کالا با موفقیت ثبت شد.'+(barcode?' بارکد آن '+barcode+' است.':' فعلاً بدون بارکد ثبت شد؛ بعداً از انبار بارکد اختصاص بده.'));
  }else{
-  alert('کالا ذخیره شد. بارکد: '+barcode);
+  alert('کالا ذخیره شد.'+(barcode?' بارکد: '+barcode:' فعلاً بدون بارکد؛ بعداً از انبار بارکد اختصاص بده.'));
  }
  return true;
 }
