@@ -2770,16 +2770,16 @@ function renderCash(){
  const opening=db.cash.day===today()?(Number(db.cash.opening)||0):0;
  $('openingCash').value=opening;
 
- let sales=db.sales.filter(s=>s.day===today());
+ let sales=db.sales.filter(s=>s.day===today()&&!s.voided);
  let expenses=db.expenses.filter(e=>e.day===today());
 
  let cashIn=sales.reduce((a,s)=>a+(s.cash||0),0)+
  db.settlements.filter(x=>x.day===today()&&x.method==='نقدی')
- .reduce((a,x)=>a+x.amount,0);
+ .reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0);
 
  let cardIn=sales.reduce((a,s)=>a+(s.card||0),0)+
  db.settlements.filter(x=>x.day===today()&&x.method==='کارت‌خوان')
- .reduce((a,x)=>a+x.amount,0);
+ .reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0);
 
  let cashOut=expenses.filter(e=>e.method==='نقدی')
  .reduce((a,e)=>a+e.amount,0)+
@@ -2859,11 +2859,19 @@ function cancelStocktake(){
 }
 
 /* بستن صندوق روزانه */
+function cashSettlementEffectiveAmount(settlement){
+ const amount=Math.max(0,Number(settlement.amount)||0);
+ const voidedAllocations=(settlement.allocations||[]).reduce((sum,a)=>{
+  const sale=db.sales.find(x=>x.id===a.saleId);
+  return sum+(sale&&sale.voided?Math.max(0,Number(a.amount)||0):0);
+ },0);
+ return Math.max(0,amount-voidedAllocations);
+}
 function cashDayTotals(day=today()){
- const sales=db.sales.filter(s=>s.day===day);
+ const sales=db.sales.filter(s=>s.day===day&&!s.voided);
  const expenses=db.expenses.filter(e=>e.day===day);
- const cashIn=sales.reduce((a,s)=>a+(Number(s.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+(Number(x.amount)||0),0);
- const cardIn=sales.reduce((a,s)=>a+(Number(s.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+(Number(x.amount)||0),0);
+ const cashIn=sales.reduce((a,s)=>a+(Number(s.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0);
+ const cardIn=sales.reduce((a,s)=>a+(Number(s.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0);
  const voids=(db.voids||[]).filter(v=>v.day===day);
  const cashOut=expenses.filter(e=>e.method==='نقدی').reduce((a,e)=>a+(Number(e.amount)||0),0)+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cashRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundCash)||0),0);
  const cardOut=expenses.filter(e=>e.method==='کارت‌خوان').reduce((a,e)=>a+(Number(e.amount)||0),0)+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cardRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundCard)||0),0);
@@ -2901,9 +2909,9 @@ function renderHome(){
  const profit=ss.reduce((a,x)=>a+(Number(x.profit)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.profitImpact)||0),0);
  const sales=ss.reduce((a,x)=>a+(Number(x.total)||0),0)-refund;
  const todayVoids=(db.voids||[]).filter(v=>v.day===day);
- const paid=db.sales.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.paid)||0),0)+db.settlements.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundTotal)||0),0);
- const cash=db.sales.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCash)||0),0);
- const card=db.sales.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+(Number(x.amount)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCard)||0),0);
+ const paid=db.sales.filter(x=>x.day===day&&!x.voided).reduce((a,x)=>a+(Number(x.paid)||0),0)+db.settlements.filter(x=>x.day===day).reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundTotal)||0),0);
+ const cash=db.sales.filter(x=>x.day===day&&!x.voided).reduce((a,x)=>a+(Number(x.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCash)||0),0);
+ const card=db.sales.filter(x=>x.day===day&&!x.voided).reduce((a,x)=>a+(Number(x.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-todayReturns.reduce((a,r)=>a+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCard)||0),0);
  const stockItems=db.products.filter(p=>p.active!==false);
  const low=stockItems.filter(p=>(Number(p.stock)||0)<=(Number(p.min)||0));
  $('dSales').textContent=money(Math.max(0,sales));
