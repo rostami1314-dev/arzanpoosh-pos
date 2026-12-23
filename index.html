@@ -2738,7 +2738,8 @@ async function recordPurchase(){
  const sp=getSupplier(supplier),snapshot=JSON.stringify(db),invoiceId=uid(),invoiceNo='KH-'+Date.now().toString().slice(-9),created=stamp(),creditApplied=Math.min(Number(sp.creditBalance)||0,total-paid),debtTotal=total-paid-creditApplied;
  try{
   lines.forEach(line=>{line.discountAllocated=0;line.shippingAllocated=0;});
-  lines.forEach(line=>{line.discountAllocated=Math.floor(discount*line.subtotal/gross);line.shippingAllocated=Math.floor(shipping*line.subtotal/gross);});
+  const allocationBase=gross-lineDiscount;
+  lines.forEach(line=>{const netLine=line.subtotal-line.lineDiscount;line.discountAllocated=allocationBase?Math.floor(discount*netLine/allocationBase):0;line.shippingAllocated=allocationBase?Math.floor(shipping*netLine/allocationBase):0;});
   lines[lines.length-1].discountAllocated+=discount-lines.reduce((n,x)=>n+x.discountAllocated,0);
   lines[lines.length-1].shippingAllocated+=shipping-lines.reduce((n,x)=>n+x.shippingAllocated,0);
   let remainingPaid=paid,remainingCredit=creditApplied;
