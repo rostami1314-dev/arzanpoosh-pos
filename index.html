@@ -734,7 +734,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div><label>تخفیف کل فاکتور</label><input id="buyInvoiceDiscount" type="number" min="0" value="0" oninput="updatePurchaseDraftTotals()"></div>
 <div><label>کرایه و هزینه جانبی</label><input id="buyShipping" type="number" min="0" value="0" oninput="updatePurchaseDraftTotals()"></div>
 <div><label>مبلغ پرداخت‌شده</label><input id="buyPaid" type="number" min="0" value="0" oninput="updatePurchaseDraftTotals()"></div>
-<div><label>روش پرداخت</label><select id="buyPayMethod"><option>کارت‌خوان</option><option>نقدی</option></select></div>
+<div><label>نحوه پرداخت</label><select id="buyPayMethod" onchange="handlePurchasePaymentMethod()"><option value="کارت‌خوان">پرداخت با کارت‌خوان</option><option value="نقدی">پرداخت نقدی</option><option value="نسیه">نسیه کامل (بدون پرداخت فعلی)</option></select><small class="muted">برای پرداخت بخشی، کارت‌خوان یا نقدی را انتخاب کن و مبلغ پرداخت‌شده را وارد کن؛ باقی‌مانده خودکار بدهی می‌شود.</small></div>
 </div>
 <div id="purchaseDraftTotals" class="notice">جمع فاکتور: ۰ تومان</div>
 <button class="action green" onclick="recordPurchase()">ثبت نهایی فاکتور خرید</button>
@@ -2727,7 +2727,7 @@ function updatePurchaseDraftTotals(){
  const rows=[...document.querySelectorAll('.purchase-line')],gross=rows.reduce((n,row)=>n+(Number(row.querySelector('.buy-line-qty')?.value)||0)*(Number(row.querySelector('.buy-line-cost')?.value)||0),0);
  const lineDiscount=rows.reduce((n,row)=>n+(Number(row.querySelector('.buy-line-discount')?.value)||0),0),discount=Math.max(0,Number($('buyInvoiceDiscount')?.value)||0),shipping=Math.max(0,Number($('buyShipping')?.value)||0);
  const total=Math.max(0,gross-lineDiscount-discount+shipping),paid=Math.max(0,Number($('buyPaid')?.value)||0),host=$('purchaseDraftTotals');
- if(host)host.innerHTML='جمع قبل از تخفیف: <b>'+money(gross)+'</b> | تخفیف اقلام: <b>'+money(lineDiscount)+'</b> | تخفیف فاکتور: <b>'+money(discount)+'</b> | کرایه: <b>'+money(shipping)+'</b><hr>مبلغ نهایی: <b>'+money(total)+' تومان</b> | مانده قبل از اعتبار: <b>'+money(Math.max(0,total-paid))+' تومان</b>';
+ if(host)host.innerHTML='جمع قبل از تخفیف: <b>'+money(gross)+'</b> | تخفیف اقلام: <b>'+money(lineDiscount)+'</b> | تخفیف فاکتور: <b>'+money(discount)+'</b> | کرایه: <b>'+money(shipping)+'</b><hr>مبلغ نهایی: <b>'+money(total)+' تومان</b> | پرداخت فعلی: <b>'+money(($('buyPayMethod')?.value==='نسیه')?0:paid)+' تومان</b> | مانده قابل پرداخت: <b>'+money(Math.max(0,total-(($('buyPayMethod')?.value==='نسیه')?0:paid)))+' تومان</b>';
 }
 function fillProductSelect(){if(!$('purchaseLines'))return;if(!$('purchaseLines').children.length)addPurchaseLine();else document.querySelectorAll('.purchase-line').forEach(row=>{const input=row.querySelector('.buy-line-product'),list=input&&$(input.getAttribute('list'));if(list)list.innerHTML=purchaseProductOptions(input.getAttribute('list'));});updatePurchaseDraftTotals();}
 
@@ -2739,11 +2739,18 @@ function getSupplier(name){
  }
  return s;
 }
+function handlePurchasePaymentMethod(){
+ const method=$('buyPayMethod')?.value||'کارت‌خوان',paid=$('buyPaid');
+ if(!paid)return;
+ if(method==='نسیه'){paid.value='0';paid.disabled=true;paid.placeholder='در خرید نسیه پرداخت فعلی صفر است';}
+ else{paid.disabled=false;paid.placeholder='مبلغ پرداخت‌شده';}
+ updatePurchaseDraftTotals();
+}
 async function recordPurchase(){
- const supplier=$('buySupplier')?.value.trim(),rows=[...document.querySelectorAll('.purchase-line')],paid=Number($('buyPaid')?.value),discount=Number($('buyInvoiceDiscount')?.value)||0,shipping=Number($('buyShipping')?.value)||0,method=$('buyPayMethod')?.value||'کارت‌خوان';
+ const supplier=$('buySupplier')?.value.trim(),rows=[...document.querySelectorAll('.purchase-line')],method=$('buyPayMethod')?.value||'کارت‌خوان',paid=method==='نسیه'?0:Number($('buyPaid')?.value),discount=Number($('buyInvoiceDiscount')?.value)||0,shipping=Number($('buyShipping')?.value)||0;
  if(!supplier)return alert('نام تأمین‌کننده را وارد کن.');
  if(!rows.length)return alert('حداقل یک قلم کالا به فاکتور اضافه کن.');
- if(!Number.isSafeInteger(paid)||paid<0||!Number.isSafeInteger(discount)||discount<0||!Number.isSafeInteger(shipping)||shipping<0)return alert('مبلغ پرداخت، تخفیف و کرایه باید عدد صحیح و غیرمنفی باشند.');
+ if(!['کارت‌خوان','نقدی','نسیه'].includes(method)||!Number.isSafeInteger(paid)||paid<0||!Number.isSafeInteger(discount)||discount<0||!Number.isSafeInteger(shipping)||shipping<0)return alert('روش پرداخت یا مبلغ پرداخت، تخفیف و کرایه معتبر نیست.');
  const lines=[];let gross=0,lineDiscount=0;
  for(const row of rows){
   const productId=row.querySelector('.buy-line-product-id')?.value,p=db.products.find(x=>x.id===productId&&x.active!==false),qty=Number(row.querySelector('.buy-line-qty')?.value),cost=Number(row.querySelector('.buy-line-cost')?.value),ld=Number(row.querySelector('.buy-line-discount')?.value)||0,sellPrice=Number(row.querySelector('.buy-line-price')?.value)||0;
@@ -2782,7 +2789,7 @@ async function recordPurchase(){
 function renderPurchases(){
  const groups=new Map();
  db.purchases.slice().reverse().forEach(p=>{const key=p.invoiceId||p.id;if(!groups.has(key))groups.set(key,{rows:[],first:p,total:0,paid:0,debt:0});const g=groups.get(key);g.rows.push(p);g.total+=Number(p.total)||0;g.paid+=Number(p.paid)||0;g.debt+=Number(p.debt)||0;});
- $('purchaseList').innerHTML=[...groups.values()].map(g=>'<div class="item"><b>فاکتور '+escapeHTML(g.first.invoiceNo||'قدیمی')+'</b> | '+escapeHTML(g.first.dateText||'')+' '+escapeHTML(g.first.timeText||'')+' | '+escapeHTML(g.first.supplier||'')+'<div class="muted">'+g.rows.map(p=>escapeHTML(p.productName)+' × '+money(p.qty)+' ('+money(p.cost)+' تومان واحد)').join('؛ ')+'</div>جمع '+money(g.total)+' تومان | پرداخت '+money(g.paid)+' | بدهی '+money(g.debt)+(g.first.supplierInvoiceNo?' | شماره فروشنده: '+escapeHTML(g.first.supplierInvoiceNo):'')+'</div>').join('')||'خریدی ثبت نشده';
+ $('purchaseList').innerHTML=[...groups.values()].map(g=>'<div class="item"><b>فاکتور '+escapeHTML(g.first.invoiceNo||'قدیمی')+'</b> | '+escapeHTML(g.first.dateText||'')+' '+escapeHTML(g.first.timeText||'')+' | '+escapeHTML(g.first.supplier||'')+'<div class="muted">'+g.rows.map(p=>escapeHTML(p.productName)+' × '+money(p.qty)+' ('+money(p.cost)+' تومان واحد)').join('؛ ')+'</div>جمع '+money(g.total)+' تومان | پرداخت '+money(g.paid)+' | بدهی '+money(g.debt)+' | وضعیت: '+(g.debt>0?(g.paid>0?'پرداخت بخشی / مانده نسیه':'نسیه / تسویه‌نشده'):'تسویه‌شده')+(g.first.supplierInvoiceNo?' | شماره فروشنده: '+escapeHTML(g.first.supplierInvoiceNo):'')+'</div>').join('')||'خریدی ثبت نشده';
  $('supplierOptions').innerHTML=db.suppliers.map(s=>'<option value="'+escapeHTML(s.name)+'">').join('');
 }
 /* دفتر گردش حساب مشتری و تأمین‌کننده */
