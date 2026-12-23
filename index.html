@@ -581,14 +581,6 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 
 <div><label>حد هشدار موجودی</label><input id="pMin" type="number" min="0" value="2"></div>
 </div>
-<label>بارکد (فعلاً خالی بگذار؛ بعداً از انبار بارکد اختصاص بده)</label>
-<div class="row"><input id="pBarcode" inputmode="numeric"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pBarcode')">📷 دوربین</button></div>
-<div class="row">
-<button class="action gray" onclick="makeBarcode()">انتخاب بارکد از بانک</button>
-<button class="action purple" onclick="startVariantFromForm()">ثبت تنوع دیگر همین مدل</button>
-<button class="action green" onclick="saveProduct()">ذخیره کالا</button>
-<button class="action" onclick="clearProduct()">پاک‌کردن فرم</button>
-</div>
 <div class="card" id="bulkVariantCard" style="border:1px solid #c7d2fe;background:#f8faff">
 <h4>ثبت کالا در سه گروه سایزبندی</h4>
 <p class="muted">برای هر گروه، سایزها و رنگ‌ها، قیمت خرید و فروش و تعداد را جداگانه وارد کن. تعداد واردشده برای هر ترکیب رنگ و سایز همان گروه اعمال می‌شود.</p>
@@ -622,6 +614,14 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="row"><button class="action gray" type="button" onclick="buildBulkVariantMatrix()">ساخت / به‌روزرسانی جدول</button></div>
 <div id="bulkVariantMatrix" class="tablewrap"></div>
 <button class="action green" type="button" onclick="saveBulkVariants()">ثبت ترکیب‌های جدید</button>
+</div>
+<label>بارکد (فعلاً خالی بگذار؛ بعداً از انبار بارکد اختصاص بده)</label>
+<div class="row"><input id="pBarcode" inputmode="numeric"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pBarcode')">📷 دوربین</button></div>
+<div class="row">
+<button class="action gray" onclick="makeBarcode()">انتخاب بارکد از بانک</button>
+<button class="action purple" onclick="startVariantFromForm()">ثبت تنوع دیگر همین مدل</button>
+<button class="action green" onclick="saveProduct()">ذخیره کالا</button>
+<button class="action" onclick="clearProduct()">پاک‌کردن فرم</button>
 </div>
 <p class="muted">هر ترکیب رنگ و سایز یک تنوع مستقل با بارکد جداگانه دارد. بارکد کالا پس از ثبت، هنگام ویرایش ثابت می‌ماند مگر اینکه خودت آن را تغییر بدهی.</p>
 </div>
