@@ -566,7 +566,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <option value="شال"></option><option value="روسری"></option><option value="لباس ورزشی"></option><option value="مایو"></option>
 </datalist>
 <div class="grid">
-<div><label>دسته‌بندی</label><select id="pCategory"><option value="">انتخاب دسته‌بندی</option><option value="بچگانه">بچگانه</option><option value="زنانه">زنانه</option><option value="مردانه">مردانه</option><option value="سایر">سایر</option></select></div>
+<div><label>دسته‌بندی</label><select id="pCategory"><option value="">انتخاب دسته‌بندی</option><option value="بچگانه" selected>بچگانه</option><option value="زنانه">زنانه</option><option value="مردانه">مردانه</option><option value="سایر">سایر</option></select></div>
 <div><label>برند / تولیدی</label><input id="pBrand" list="brandOptions" placeholder="انتخاب یا تایپ برند"></div>
 <div><label for="pColor">رنگ</label><input id="pColor" list="colorOptions" placeholder="انتخاب یا تایپ رنگ">
 <datalist id="colorOptions">
@@ -1533,7 +1533,8 @@ function updateProductSizeOptions(preserveCurrent=true){
  select.value=current||'';
 }
 function clearProduct(){
- ['pId','pModelId','pName','pCategory','pBrand','pColor','pSize','pFit','pPrint','pFabric','pDetail','pBuy','pPrice','pStock','pBarcode'].forEach(x=>$(x).value='');
+ ['pId','pModelId','pName','pBrand','pColor','pSize','pFit','pPrint','pFabric','pDetail','pBuy','pPrice','pStock','pBarcode'].forEach(x=>$(x).value='');
+ $('pCategory').value='بچگانه';
  $('pMin').value=2;
  $('pTitle').textContent='ثبت کالا / تنوع جدید';
 }
