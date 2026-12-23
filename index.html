@@ -1237,7 +1237,6 @@ function refresh(){
  safeRender('صندوق',renderCash);
  safeRender('انبارگردانی',renderStocktake);
  safeRender('بستن صندوق',renderCashClosing);
- safeRender('لیبل‌ها',renderLabels);
  safeRender('بازیافت بارکد',renderBarcodeRecycle);
  if($('labelElementControls')&&!$('labelElementControls').dataset.ready){
   safeRender('طراح لیبل',()=>{renderLabelDesigner();$('labelElementControls').dataset.ready='1';});
@@ -2889,13 +2888,20 @@ function jalaliReportDateToISO(value){
  const [jy,jm,jd]=parts;
  if(jy<1300||jy>1500||jm<1||jm>12||jd<1||jd>31)return '';
  const base=new Date(jy+621,2,20,12,0,0);
- for(let offset=-4;offset<=5;offset++){
+ let first=null;
+ for(let offset=-2;offset<=2;offset++){
   const candidate=new Date(base);candidate.setDate(base.getDate()+offset);
   const p=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(candidate);
   const got={};p.forEach(x=>{if(x.type!=='literal')got[x.type]=Number(x.value);});
-  if(got.year===jy&&got.month===jm&&got.day===jd)return candidate.getFullYear()+'-'+String(candidate.getMonth()+1).padStart(2,'0')+'-'+String(candidate.getDate()).padStart(2,'0');
+  if(got.year===jy&&got.month===1&&got.day===1){first=candidate;break;}
  }
- return '';
+ if(!first)return '';
+ const daysBeforeMonth=jm<=7?(jm-1)*31:6*31+(jm-7)*30;
+ const candidate=new Date(first);candidate.setDate(first.getDate()+daysBeforeMonth+jd-1);
+ const check=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(candidate);
+ const got={};check.forEach(x=>{if(x.type!=='literal')got[x.type]=Number(x.value);});
+ if(got.year!==jy||got.month!==jm||got.day!==jd)return '';
+ return candidate.getFullYear()+'-'+String(candidate.getMonth()+1).padStart(2,'0')+'-'+String(candidate.getDate()).padStart(2,'0');
 }
 function renderReports(){
  if(!$('reportList'))return;
@@ -4575,7 +4581,7 @@ function speakVoiceHelp(){
  const message='راهنمای کامل ارزان‌پوش. بخش‌ها: داشبورد برای آمار روز؛ کالا و انبار برای ثبت کالا و رنگ و سایز و بارکد و موجودی؛ فروش برای فاکتور و پرداخت؛ مرجوعی برای برگشت کالا؛ خرید برای خرید از تأمین‌کننده؛ مشتریان برای دفتر حساب و بدهی؛ تأمین‌کنندگان برای دفتر حساب و پرداخت؛ صندوق و هزینه برای هزینه‌ها و گردش پول؛ گزارش‌ها برای آمار؛ طراحی لیبل برای تنظیم و چاپ بارکد؛ تنظیمات و پشتیبانی برای پشتیبان‌گیری و بازیابی. برای ورود بگویید برو به نام بخش. برای راهنمای هر بخش بگویید راهنمای نام بخش. فرمان‌های نمونه: فروش بلوز مشکی سایز چهل تعداد دو؛ موجودی تیشرت سفید؛ ثبت هزینه اجاره مبلغ ده میلیون نقدی؛ بدهی علی؛ تسویه علی مبلغ پانصد هزار؛ فروش امروز؛ سود امروز؛ پشتیبان بگیر. فروش فقط پس از تأیید شما نهایی می‌شود.';
  voiceSay(message);
 }
-function runVoiceCommand(rawOverride){
+async function runVoiceCommand(rawOverride){
  const raw=String(rawOverride??'').trim();
  if(!raw){voiceSay('لطفاً فرمان را بگویید یا بنویسید.');return;}
  const q=voiceNaturalCommand(raw);
@@ -4641,7 +4647,6 @@ function runVoiceCommand(rawOverride){
   {id:'suppliers',words:['تامین کننده','تامین کنندگان','فرۆشیار']},
   {id:'cash',words:['صندوق','هزینه','برداشت','سندوق']},
   {id:'reports',words:['گزارش','گزارش ها','راپۆرت']},
-  {id:'labels',words:['لیبل','لیبل ها','طراحی لیبل','چاپ لیبل','بارکد لیبل']},
   {id:'backup',words:['پشتیبان','تنظیمات','تنظیمات و پشتیبانی','ڕێکخستن']},
   {id:'sell',words:['ثبت فروش','فاکتور جدید','فروش جدید']},
   {id:'products',words:['لیست کالا','لیست اجناس','مدیریت کالا']},
