@@ -2523,47 +2523,6 @@ function printInvoice(id){
 <script src="./native-scanner.js"><\/script>
 
 <script>
-/* نمایش یکدست ارقام فارسی؛ مقدارهای فرم و داده‌های داخلی دست‌نخورده می‌مانند. */
-(function(){
- const toFa=value=>String(value).replace(/[0-9٠-٩]/g,ch=>{
-  if(ch>='0'&&ch<='9')return String.fromCharCode(ch.charCodeAt(0)+1728);
-  return String.fromCharCode('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)+1776);
- });
- const toAscii=value=>String(value).replace(/[۰-۹٠-٩]/g,ch=>{
-  const fa='۰۱۲۳۴۵۶۷۸۹',ar='٠١٢٣٤٥٦٧٨٩';
-  return String(fa.indexOf(ch)>=0?fa.indexOf(ch):ar.indexOf(ch));
- });
- const renderNode=node=>{
-  if(node.nodeType===Node.TEXT_NODE){
-   const next=toFa(node.nodeValue);
-   if(next!==node.nodeValue)node.nodeValue=next;
-   return;
-  }
-  if(node.nodeType!==Node.ELEMENT_NODE)return;
-  if(/^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/i.test(node.tagName))return;
-  for(const child of node.childNodes)renderNode(child);
- };
- const start=()=>{
-  renderNode(document.body);
-  new MutationObserver(records=>records.forEach(record=>{
-   if(record.type==='characterData')renderNode(record.target);
-   else record.addedNodes.forEach(renderNode);
-  })).observe(document.body,{subtree:true,childList:true,characterData:true});
-  document.addEventListener('input',event=>{
-   const el=event.target;
-   if(!el||!el.matches||!el.matches('input,textarea'))return;
-   if(el.type==='number'||el.type==='text'||el.type==='search'||el.type==='tel'){
-    const normalized=toAscii(el.value);
-    if(normalized!==el.value){const pos=el.selectionStart;el.value=normalized;try{el.setSelectionRange(pos,pos);}catch(e){}}
-   }
-  },true);
- };
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
-})();
-</script>
-</body></html>`);
- w.document.close();
-}
 function renderSalesMini(){
  $('salesMini').innerHTML=db.sales.slice().reverse().slice(0,30).map(s=>`
  <div class="item">فاکتور ${s.invoiceNo} | ${s.dateText} ${s.timeText||''} | ${money(s.total)} ${s.voided?'| باطل‌شده':''}
@@ -5592,6 +5551,46 @@ if ("serviceWorker" in navigator) {
     });
   });
 }
+</script>
+
+<script>
+/* نمایش یکدست ارقام فارسی؛ ورودی‌ها در داده داخلی با رقم استاندارد ذخیره می‌شوند. */
+(function(){
+ const toFa=value=>String(value).replace(/[0-9٠-٩]/g,ch=>{
+  if(ch>='0'&&ch<='9')return String.fromCharCode(ch.charCodeAt(0)+1728);
+  return String.fromCharCode('٠١٢٣٤٥٦٧٨٩'.indexOf(ch)+1776);
+ });
+ const toAscii=value=>String(value).replace(/[۰-۹٠-٩]/g,ch=>{
+  const fa='۰۱۲۳۴۵۶۷۸۹',ar='٠١٢٣٤٥٦٧٨٩';
+  return String(fa.indexOf(ch)>=0?fa.indexOf(ch):ar.indexOf(ch));
+ });
+ const renderNode=node=>{
+  if(node.nodeType===Node.TEXT_NODE){
+   const next=toFa(node.nodeValue);
+   if(next!==node.nodeValue)node.nodeValue=next;
+   return;
+  }
+  if(node.nodeType!==Node.ELEMENT_NODE)return;
+  if(/^(SCRIPT|STYLE|TEXTAREA|INPUT|SELECT|OPTION)$/i.test(node.tagName))return;
+  for(const child of node.childNodes)renderNode(child);
+ };
+ const start=()=>{
+  renderNode(document.body);
+  new MutationObserver(records=>records.forEach(record=>{
+   if(record.type==='characterData')renderNode(record.target);
+   else record.addedNodes.forEach(renderNode);
+  })).observe(document.body,{subtree:true,childList:true,characterData:true});
+  document.addEventListener('input',event=>{
+   const el=event.target;
+   if(!el||!el.matches||!el.matches('input,textarea'))return;
+   if(el.type==='number'||el.type==='text'||el.type==='search'||el.type==='tel'){
+    const normalized=toAscii(el.value);
+    if(normalized!==el.value){const pos=el.selectionStart;el.value=normalized;try{el.setSelectionRange(pos,pos);}catch(e){}}
+   }
+  },true);
+ };
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
+})();
 </script>
 </body>
 </html>
