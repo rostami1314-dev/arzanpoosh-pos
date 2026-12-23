@@ -1833,7 +1833,7 @@ function readBulkMatrixRows(groups){
  host.dataset.rows=JSON.stringify(rows);return rows;
 }
 function applyBulkDefaultQuantities(){
- const host=$('bulkVariantMatrix');if(!host?.dataset.rows)return buildBulkVariantMatrix();
+ const host=$('bulkVariantMatrix');if(!host?.dataset.rows){buildBulkVariantMatrix();return applyBulkDefaultQuantities();}
  let rows=[];try{rows=JSON.parse(host.dataset.rows)}catch(e){return buildBulkVariantMatrix()}
  host.querySelectorAll('[data-bulk-field="qty"]').forEach(input=>{const row=rows[Number(input.dataset.bulkIndex)];if(row){input.value=Math.max(0,Number($('bulkGroup'+row.group+'Qty').value)||0);row.qty=Number(input.value);}});
  host.dataset.rows=JSON.stringify(rows);const target=$('bulkMatrixTotal');if(target)target.textContent=money(rows.reduce((a,x)=>a+(Number(x.qty)||0),0));
@@ -1911,7 +1911,7 @@ function editProduct(id){
  $('bulkGroup'+groupNo+'Colors').value=colors.join('، ');
  $('bulkGroup'+groupNo+'Buy').value=Number(info?.buy??p.buy)||0;
  $('bulkGroup'+groupNo+'Sell').value=Number(info?.sell??p.price)||0;
- $('bulkGroup'+groupNo+'Qty').value=Number(info?.qty??p.stock)||0;
+ $('bulkGroup'+groupNo+'Qty').value=Number(p.stock)||0;
  renderAllBulkPickers();
  const saveButton=document.querySelector('.product-save-primary');if(saveButton)saveButton.textContent='ذخیره تغییرات';
  $('pTitle').textContent='ویرایش کالا · گروه '+groupNo;
