@@ -2721,7 +2721,7 @@ function renderCustomerLedger(){
  db.sales.filter(x=>x.customer===c.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'فروش فاکتور '+x.invoiceNo,debit:Number(x.total)||0,credit:0}));
  db.settlements.filter(x=>x.customer===c.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'دریافت وجه ('+(x.method||'')+')',debit:0,credit:Number(x.amount)||0}));
  db.returns.filter(x=>{const sale=db.sales.find(s=>s.id===x.saleId);return sale&&sale.customer===c.name;}).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'کسر بدهی بابت مرجوعی فاکتور '+x.invoiceNo,debit:0,credit:Number(x.debtReduction)||0}));
- (db.voids||[]).forEach(v=>{const sale=db.sales.find(s=>s.id===v.saleId);if(sale&&sale.customer===c.name){rows.push({date:v.day||'',time:v.timeText||'',label:'ابطال فاکتور '+v.invoiceNo,debit:0,credit:Number(v.remainingDebtReversed)||0});}});
+ (db.voids||[]).forEach(v=>{const sale=db.sales.find(s=>s.id===v.saleId);if(sale&&sale.customer===c.name){rows.push({date:v.day||'',time:v.timeText||'',label:'ابطال فاکتور '+v.invoiceNo,debit:0,credit:Number(v.remainingDebtReversed??sale.voidedDebt??sale.debtRemaining??sale.debt)||0});}});
  rows.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
  const movement=rows.reduce((n,x)=>n+x.debit-x.credit,0);
  const opening=(Number(c.debt)||0)-movement;
