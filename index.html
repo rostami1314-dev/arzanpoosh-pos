@@ -3640,6 +3640,8 @@ function handleFieldBarcodeValue(raw){
 }
 async function startFieldBarcodeScan(targetId){
  const target=$(targetId);if(!target)return;
+ /* Set the destination before opening the native scanner: its result handler reads this shared target. */
+ fieldBarcodeTarget=targetId;
  if(window.Capacitor?.isNativePlatform?.()){
   try{
    const nativeResult=await scanArzanNativeBarcode();
