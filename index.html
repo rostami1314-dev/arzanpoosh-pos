@@ -1835,7 +1835,7 @@ function renderInventoryOverview(){
  }).join('')||'تنوعی با این فیلتر پیدا نشد';
  if(rows.length>300)host.innerHTML+='<div class="notice">۳۰۰ مورد نخست نمایش داده شده‌اند؛ برای محدودکردن نتایج جستجو را دقیق‌تر کن.</div>';
 }
-function assignBarcodesForProduct(productId){
+async function assignBarcodesForProduct(productId){
  const p=db.products.find(x=>x.id===productId&&x.active!==false);
  if(!p)return alert('کالا پیدا نشد.');
  const units=availableUnits(productId);
@@ -1845,15 +1845,16 @@ function assignBarcodesForProduct(productId){
  const free=freeBarcodeBankEntries();
  if(free.length<pending.length)return alert('تعداد بارکد آزاد بانک کافی نیست؛ ابتدا یک سری ۵۰۰۰تایی اضافه کن.');
  if(!confirm('برای '+pending.length+' عدد از '+(p.name||'این کالا')+' به ترتیب از بانک بارکد ارزان‌پوش بارکد اختصاص داده شود؟'))return;
+ const snapshot=JSON.stringify(db);
  try{
   pending.forEach((u,i)=>{
    const entry=free[i];assignUnitBarcode(u,entry.barcode,'اختصاص از بانک بارکد ارزان‌پوش');
-   entry.status='assigned';entry.assignedAt=Date.now();entry.unitId=u.id;entry.productId=productId;
   });
   p.barcode=availableUnits(productId)[0]?.barcode||'';p.updatedAt=Date.now();
-  if(!save())return;
+  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
+  if(!await commitCriticalMutation(snapshot,'اختصاص بارکد به موجودی'))return;
   refresh();alert('انجام شد؛ '+pending.length+' بارکد از بانک به موجودی اختصاص یافت.');
- }catch(e){alert('اختصاص بارکد کامل نشد: '+(e.message||'خطای نامشخص'));}
+ }catch(e){db=JSON.parse(snapshot);normalizeDB();refresh();alert('اختصاص بارکد کامل نشد و اطلاعات قبلی حفظ شد: '+(e.message||'خطای نامشخص'));}
 }
 function toggleProductBarcodeList(productId){
  const host=$('unitBarcodes_'+productId);
