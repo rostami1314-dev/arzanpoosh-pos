@@ -568,18 +568,18 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <input id="pName" list="productNameOptions" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن">
 <div id="pantsFitWrap" style="margin:10px 0">
 <label for="pFit">مدل شلوار (برای شلوار لی و شلوار)</label>
-<select id="pFit">
-<option value="">انتخاب مدل شلوار</option>
-<option value="بگ">بگ</option><option value="نیم‌بگ">نیم‌بگ</option><option value="فول‌بگ">فول‌بگ</option>
-<option value="مام‌فیت">مام‌فیت</option><option value="مام‌استایل">مام‌استایل</option>
-<option value="شافل">شافل</option><option value="چاکدار">چاکدار</option>
-<option value="اسکینی">اسکینی</option><option value="اسلیم‌فیت">اسلیم‌فیت</option>
-<option value="راسته">راسته</option><option value="بوت‌کات">بوت‌کات</option>
-<option value="وایدلگ">وایدلگ</option><option value="دمپاگشاد">دمپاگشاد</option>
-<option value="کارگو">کارگو</option><option value="جاگر">جاگر</option>
-<option value="اسلش">اسلش</option><option value="کلاسیک">کلاسیک</option>
-<option value="جذب">جذب</option><option value="آزاد">آزاد</option><option value="سایر">سایر</option>
-</select>
+<input id="pFit" list="pFitOptions" placeholder="مدل شلوار را بنویس یا از پیشنهادها انتخاب کن" autocomplete="off">
+<datalist id="pFitOptions">
+<option value="بگ"></option><option value="نیم‌بگ"></option><option value="فول‌بگ"></option>
+<option value="مام‌فیت"></option><option value="مام‌استایل"></option>
+<option value="شافل"></option><option value="چاکدار"></option>
+<option value="اسکینی"></option><option value="اسلیم‌فیت"></option>
+<option value="راسته"></option><option value="بوت‌کات"></option>
+<option value="وایدلگ"></option><option value="دمپاگشاد"></option>
+<option value="کارگو"></option><option value="جاگر"></option>
+<option value="اسلش"></option><option value="کلاسیک"></option>
+<option value="جذب"></option><option value="آزاد"></option><option value="سایر"></option>
+</datalist>
 <small class="muted">این مشخصه فقط برای مدل‌های شلوار استفاده می‌شود و اختیاری است.</small>
 </div>
 <datalist id="productNameOptions">
