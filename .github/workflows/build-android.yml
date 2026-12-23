@@ -139,7 +139,7 @@ jobs:
           print(f"Keystore Base64 decoded successfully ({len(cleaned)} Base64 characters).")
           PY
           test -s "$KEYSTORE_PATH"
-          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"
+          keytool -list -storetype PKCS12 -keystore "$KEYSTORE_PATH" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS"
           echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
           echo "BUILD_VARIANT=release" >> "$GITHUB_ENV"
           python3 - <<'PY'
