@@ -801,11 +801,11 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <div class="card">
 <h3>گزارش عملکرد</h3>
 <div class="grid">
-<div><label>از تاریخ</label><input type="text" id="fromDate" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" autocomplete="off"></div>
-<div><label>تا تاریخ</label><input type="text" id="toDate" inputmode="numeric" placeholder="۱۴۰۵/۱۲/۲۹" autocomplete="off"></div>
+<div><label>از تاریخ شمسی</label><div class="row"><input type="text" id="fromDate" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" autocomplete="off"><button type="button" class="action gray" onclick="openReportDatePicker('fromDate','fromDateNative')">📅 انتخاب</button></div><input id="fromDateNative" type="date" lang="fa-IR" aria-label="انتخاب تاریخ شروع" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></div>
+<div><label>تا تاریخ شمسی</label><div class="row"><input type="text" id="toDate" inputmode="numeric" placeholder="۱۴۰۵/۱۲/۲۹" autocomplete="off"><button type="button" class="action gray" onclick="openReportDatePicker('toDate','toDateNative')">📅 انتخاب</button></div><input id="toDateNative" type="date" lang="fa-IR" aria-label="انتخاب تاریخ پایان" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></div>
 </div>
 <button class="action" onclick="renderReports()">نمایش گزارش</button>
-<button class="action gray" onclick="print()">چاپ گزارش</button>
+<button class="action gray" onclick="printReports()">🖨 چاپ گزارش</button>
 <div class="grid">
 <div class="stat">فاکتور<b id="rCount">۰</b></div>
 <div class="stat">فروش خالص<b id="rSales">۰</b></div>
@@ -3015,6 +3015,30 @@ function jalaliReportDateToISO(value){
  const got={};check.forEach(x=>{if(x.type!=='literal')got[x.type]=Number(x.value);});
  if(got.year!==jy||got.month!==jm||got.day!==jd)return '';
  return candidate.getFullYear()+'-'+String(candidate.getMonth()+1).padStart(2,'0')+'-'+String(candidate.getDate()).padStart(2,'0');
+}
+function reportGregorianToJalali(iso){
+ if(!iso)return '';
+ const date=new Date(iso+'T12:00:00');
+ const p=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
+ const v={};p.forEach(x=>{if(x.type!=='literal')v[x.type]=x.value;});
+ return [v.year,v.month,v.day].join('/');
+}
+function openReportDatePicker(textId,nativeId){
+ const textInput=$(textId),picker=$(nativeId);if(!picker)return;
+ const current=jalaliReportDateToISO(textInput.value);
+ if(current)picker.value=current;
+ else if(!picker.value)picker.value=new Date().toISOString().slice(0,10);
+ picker.onchange=()=>{if(picker.value)textInput.value=reportGregorianToJalali(picker.value);};
+ try{if(typeof picker.showPicker==='function')picker.showPicker();else picker.click();}catch(e){picker.click();}
+}
+function printReports(){
+ renderReports();
+ const section=$('reports');if(!section)return;
+ const w=window.open('','_blank');if(!w){alert('مرورگر اجازه باز کردن صفحه چاپ را نداد. پنجره بازشو را برای برنامه فعال کنید.');return;}
+ const from=$('fromDate').value||'ابتدای دوره',to=$('toDate').value||'امروز';
+ const css='body{font-family:Tahoma,Arial,sans-serif;direction:rtl;color:#111;padding:18px}h2,h3{text-align:center}table{width:100%;border-collapse:collapse;font-size:12px;margin:12px 0}th,td{border:1px solid #bbb;padding:7px;text-align:center}th{background:#eee}.stat{display:inline-block;min-width:120px;border:1px solid #bbb;padding:8px;margin:4px;text-align:center;border-radius:6px}.stat b{display:block;font-size:16px;margin-top:5px}.no-print,button{display:none!important}.card{margin:12px 0;page-break-inside:avoid}@page{size:auto;margin:12mm}@media print{body{padding:0}}';
+ w.document.write('<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><title>گزارش عملکرد ارزان‌پوش</title><style>'+css+'</style></head><body><h2>ارزان‌پوش</h2><h3>گزارش عملکرد</h3><p style="text-align:center">از تاریخ '+escapeHTML(from)+' تا '+escapeHTML(to)+'</p>'+section.innerHTML+'<script>window.onload=()=>setTimeout(()=>window.print(),350)<\\/script></body></html>');
+ w.document.close();
 }
 function renderReports(){
  if(!$('reportList'))return;
