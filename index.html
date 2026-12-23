@@ -1842,6 +1842,35 @@ function assignBarcodesForProduct(productId){
   refresh();alert('انجام شد؛ '+pending.length+' بارکد از بانک به موجودی اختصاص یافت.');
  }catch(e){alert('اختصاص بارکد کامل نشد: '+(e.message||'خطای نامشخص'));}
 }
+function toggleProductBarcodeList(productId){
+ const host=$('unitBarcodes_'+productId);
+ if(!host)return;
+ if(host.style.display!=='none'){host.style.display='none';return;}
+ const p=db.products.find(x=>x.id===productId);
+ if(!p){host.innerHTML='کالا پیدا نشد.';host.style.display='block';return;}
+ const units=(db.stockUnits||[]).filter(u=>u.productId===productId)
+  .sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
+ const statusLabel=u=>u.status==='available'?'موجود در انبار':u.status==='sold'?'فروخته‌شده':u.status==='removed'?'خارج‌شده از موجودی':(u.status||'نامشخص');
+ host.innerHTML='<b>بارکدهای '+escapeHTML(p.name||'کالا')+' — '+escapeHTML(p.color||'بدون رنگ')+' / '+escapeHTML(p.size||'بدون سایز')+'</b>'+
+  '<div class="muted" style="margin:6px 0">واحدهای ثبت‌شده: '+units.length+' | موجود: '+units.filter(u=>u.status==='available').length+'</div>'+
+  (units.length?units.map((u,i)=>{
+   const code=normalizeBarcode(u.barcode);
+   const history=(db.barcodeAssignments||[]).filter(a=>a.unitId===u.id);
+   const active=history.find(a=>!a.releasedAt);
+   const shown=code||(active?active.barcode:'');
+   return '<div class="item" style="border-top:1px solid #e5e7eb;padding:7px 0">'+
+    '<b>واحد '+(i+1)+'</b> — '+escapeHTML(statusLabel(u))+
+    '<div style="font-size:1.05em;direction:ltr;text-align:right;font-weight:700;letter-spacing:1px">'+escapeHTML(shown||'هنوز بارکد ندارد')+'</div>'+
+    (shown?'<button type="button" class="action gray" onclick="copyBarcodeValue(\''+escapeHTML(shown)+'\')">کپی شماره</button>':'')+
+    (history.length?'<div class="muted">سابقه تخصیص بارکد: '+history.length+' بار</div>':'')+
+   '</div>';
+  }).join(''):'<div class="muted">برای این جنس هنوز واحدی ثبت نشده است.</div>');
+ host.style.display='block';
+}
+function copyBarcodeValue(code){
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(()=>alert('شماره بارکد کپی شد.')).catch(()=>alert(code));
+ else alert(code);
+}
 function renderProducts(){
  updateBarcodeBankSummary();
  let q=($('pSearch').value||'').trim().toLowerCase();
@@ -1862,6 +1891,8 @@ function renderProducts(){
     <button class="action" onclick="editProduct('${p.id}')">ویرایش تنوع</button>
     <button class="action purple" onclick="addVariantFrom('${p.id}')">افزودن رنگ/سایز</button>
     <button class="action green" onclick="assignBarcodesForProduct('${p.id}')">اختصاص از بانک به همه موجودی</button>
+    <button class="action" onclick="toggleProductBarcodeList('${p.id}')">مشاهده بارکدهای این جنس</button>
+    <div id="unitBarcodes_${p.id}" class="card" style="display:none;margin:8px 0;background:#f8fafc"></div>
     <button class="action purple" onclick="window.pendingBarcodeAssignProductId='${p.id}';startFieldBarcodeScan('barcodeAssignScanInput')">📷 اسکن و اتصال یک بارکد</button>
     <button class="action red" onclick="deleteProduct('${p.id}')">غیرفعال‌سازی</button>
    </div>`).join('')}
