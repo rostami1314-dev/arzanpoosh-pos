@@ -2136,7 +2136,7 @@ async function completeSale(fromVoice=false){
  let customer=$('saleCustomer').value.trim();
 
  if(discount>sub)return alert('تخفیف بیشتر از مبلغ فاکتور است');
- if(!['cash','card','mixed','credit'].includes(type))return alert('روش پرداخت معتبر نیست');
+ if(!['cash','card','transfer','bank','mixed','credit'].includes(type))return alert('روش پرداخت معتبر نیست');
  if(type==='credit'&&!customer)return alert('برای نسیه نام مشتری را وارد کنید');
 
  let cash=0,card=0,transfer=0,bank=0,paid=0;
