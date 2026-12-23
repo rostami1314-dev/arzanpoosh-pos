@@ -345,6 +345,16 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 .quick-suggestion:active{background:#e0e7ff}.quick-example-heading{flex-basis:100%;font-size:12px;font-weight:bold;color:#3730a3;margin-top:8px}.quick-example{background:#eef2ff}
 .sale-cart-card{border:1px solid var(--border,#e5e7eb);border-radius:16px}.sale-cart-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.sale-cart-heading h3{margin:0}.sale-cart-heading small,.sale-cart-info small,.sale-suggestion small{display:block;color:var(--muted,#64748b);font-size:11px;margin-top:4px}.sale-count{border-radius:999px;background:var(--surface-2,#eef2ff);padding:7px 11px;font-size:12px;font-weight:700}.sale-cart-line{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(100px,.8fr);align-items:center;gap:10px;padding:13px 0;border-bottom:1px solid var(--border,#e5e7eb)}.sale-cart-info{min-width:0}.sale-cart-info b{display:block}.sale-cart-info strong{display:block;margin-top:7px;font-size:12px}.sale-cart-controls{display:flex;align-items:center;gap:5px}.sale-qty-btn{width:32px;height:34px;border:0;border-radius:9px;background:var(--surface-2,#eef2ff);font-size:19px;font-weight:700}.sale-qty-input{width:48px;text-align:center;padding:7px 3px;border:1px solid var(--border,#d1d5db);border-radius:8px}.sale-line-total{text-align:left}.sale-line-total>b{display:block;font-size:12px}.sale-text-btn,.sale-remove-btn{border:0;background:transparent;padding:6px 3px;font-size:11px;color:var(--accent,#4f46e5);cursor:pointer}.sale-remove-btn{color:#dc2626}.sale-cart-actions{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-top:8px}.sale-empty{padding:22px;text-align:center;color:var(--muted,#64748b)}.sale-empty span,.sale-empty small{display:block}.sale-empty small{font-size:11px;margin-top:5px}.sale-suggestion{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-bottom:1px solid var(--border,#e5e7eb);cursor:pointer}.sale-suggestion-meta{text-align:left;white-space:nowrap}.sale-suggestion-meta small{display:block}@media(max-width:520px){.sale-cart-line{grid-template-columns:1fr auto;gap:8px}.sale-cart-info{grid-column:1/-1}.sale-line-total{text-align:right}.sale-cart-controls{justify-self:start}}
 .sale-suggestion-main{min-width:0;flex:1}.sale-suggestion-meta{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.sale-add-btn{padding:7px 12px!important;font-size:12px!important;margin-top:5px}.sale-add-qty-row{display:flex;align-items:center;gap:10px;margin:9px 0}.sale-add-qty-row label{font-size:12px}.sale-add-qty-row input{width:76px;padding:8px;border:1px solid var(--border,#d1d5db);border-radius:8px}.sale-suggestion{cursor:default}
+
+/* نمایش زنده وضعیت شنیدن دستیار */
+.voice-wave{height:28px;display:flex;align-items:center;justify-content:center;gap:4px;margin:5px auto 8px;opacity:.35;transition:opacity .2s ease}
+.voice-wave i{display:block;width:4px;height:7px;border-radius:8px;background:linear-gradient(180deg,#818cf8,#4338ca);transform:scaleY(.55)}
+.voice-assistant-listening .voice-wave{opacity:1}
+.voice-assistant-listening .voice-wave i{animation:voicePulse .75s ease-in-out infinite alternate}
+.voice-assistant-listening .voice-wave i:nth-child(2n){animation-delay:.15s}
+.voice-assistant-listening .voice-wave i:nth-child(3n){animation-delay:.3s}
+@keyframes voicePulse{from{transform:scaleY(.45)}to{transform:scaleY(2.4)}}
+@media(prefers-reduced-motion:reduce){.voice-assistant-listening .voice-wave i{animation:none;transform:scaleY(1.4)}}
 </style>
 </head>
 <body>
@@ -381,6 +391,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
    <button class="action purple" id="voiceStartBtn" type="button" onclick="startVoiceListening()">🎤 شروع شنیدن</button>
    <button class="action gray" id="voiceStopBtn" type="button" onclick="stopVoiceListening()" disabled>⏹ پایان و اجرای فرمان</button>
   </div>
+  <div id="voiceWave" class="voice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div id="voiceTranscript" class="voice-transcript" aria-live="polite">برای اجرای فرمان، شروع شنیدن را بزنید؛ پس از صحبت، پایان و اجرای فرمان را بزنید.</div>
   <div class="row voice-manual-row"><input id="voiceManualCommand" list="voiceCommandOptions" placeholder="فرمان یا نام کالا، برند، مشتری و مدل را بنویس..." oninput="refreshVoiceSuggestions()" onkeydown="if(event.key===&quot;Enter&quot;){event.preventDefault();runVoiceManualCommand()}"><button class="action gray" type="button" onclick="runVoiceManualCommand()">اجرا</button></div>
   <div class="quick-keyboard no-print" id="voiceQuickKeyboard">
@@ -4153,20 +4164,22 @@ function voiceNaturalCommand(value){
 }
 function updateAssistantConnectivity(){
  const online=navigator.onLine===true;
+ const nativeVoice=!!window.ArzanPooshSpeech;
+ const browserVoice=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+ const canListen=nativeVoice||browserVoice;
  const panel=$('assistantConnection'),label=$('assistantConnectionText'),dot=$('assistantConnectionDot'),start=$('voiceStartBtn');
  if(panel){
   panel.classList.toggle('is-online',online);
   panel.classList.toggle('is-offline',!online);
  }
  if(dot)dot.textContent='';
- if(label)label.textContent=online
-  ?'اینترنت وصل است؛ قابلیت‌های آنلاین پس از اتصال سرویس هوش مصنوعی فعال می‌شوند. امکانات محلی هم در دسترس‌اند.'
-  :'اینترنت قطع است؛ حالت دستی فعال است. از کادر نوشتن فرمان و بخش‌های برنامه استفاده کنید.';
+ if(label)label.textContent=nativeVoice
+  ?(online?'موتور گفتار اندروید آماده است؛ فرمان‌ها روی خود گوشی پردازش می‌شوند و هزینه API ندارند.':'اینترنت قطع است؛ موتور گفتار گوشی و فرمان‌های محلی در صورت پشتیبانی دستگاه در دسترس‌اند.')
+  :(online?'تشخیص گفتار مرورگر آماده است؛ فرمان‌ها با امکانات داخلی برنامه اجرا می‌شوند.':'اینترنت قطع است؛ برای فرمان‌ها از کادر نوشتن استفاده کنید.');
  if(start){
-  start.disabled=!((window.SpeechRecognition||window.webkitSpeechRecognition));
-  start.title=!((window.SpeechRecognition||window.webkitSpeechRecognition))?'تشخیص گفتار در این دستگاه پشتیبانی نمی‌شود.':(!online?'تشخیص گفتار مرورگر ممکن است به اینترنت نیاز داشته باشد.':'شروع تشخیص گفتار');
-  if(!online)start.textContent='🎤 گفتار آنلاین خاموش';
-  else start.textContent='🎤 شروع شنیدن';
+  start.disabled=!canListen;
+  start.title=canListen?(nativeVoice?'شروع شنیدن با موتور گفتار اندروید':'شروع شنیدن با مرورگر'):'موتور تشخیص گفتار در دسترس نیست؛ از فرمان نوشتاری استفاده کنید.';
+  start.textContent='🎤 شروع شنیدن';
  }
 }
 window.addEventListener('online',updateAssistantConnectivity);
@@ -4297,6 +4310,7 @@ async function startNativeVoiceListening(){
  voiceCapturedText='';voiceFinishRequested=false;voiceNativeListening=true;voiceListening=true;
  const button=$('voiceStartBtn'),state=$('voiceState'),transcript=$('voiceTranscript');
  if(button){button.disabled=true;button.textContent='🎙 در حال شنیدن...';}
+ setVoiceVisual(true);
  const stop=$('voiceStopBtn');if(stop)stop.disabled=false;
  if(state)state.textContent='در حال شنیدن با موتور گفتار اندروید؛ برای اجرا بگویید پایان یا دکمه پایان را بزنید.';
  if(transcript)transcript.textContent='گوش می‌دهم...';
@@ -4313,7 +4327,14 @@ async function startNativeVoiceListening(){
   if(state)state.textContent=message;voiceSay(message);
  }
 }
+function setVoiceVisual(active){
+ const panel=$('voiceAssistant');
+ const wave=$('voiceWave');
+ if(panel)panel.classList.toggle('voice-assistant-listening',!!active);
+ if(wave)wave.setAttribute('aria-hidden',active?'false':'true');
+}
 function resetVoiceButton(){
+ setVoiceVisual(false);
  const b=$('voiceStartBtn');if(b){b.disabled=false;b.textContent='🎤 شروع شنیدن';}
  const stop=$('voiceStopBtn');if(stop)stop.disabled=true;
 }
@@ -4914,6 +4935,9 @@ updateProductSizeOptions(false);
 <script src="./native-scanner.js"></script>
 <script src="./native-drive.js"></script>
  <script>
+window.addEventListener("load", () => {
+  try { updateAssistantConnectivity(); } catch (error) {}
+});
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js", {
