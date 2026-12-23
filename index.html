@@ -1368,7 +1368,7 @@ function assignScannedBarcodeToProduct(productId,rawCode){
  const p=db.products.find(x=>x.id===productId&&x.active!==false);
  if(!p)return alert('کالا پیدا نشد.');
  const code=normalizeBarcode(rawCode);
- if(!/^\\d{13}$/.test(code))return alert('بارکد اسکن‌شده باید ۱۳ رقم معتبر داشته باشد.');
+ if(!/^\d{13}$/.test(code))return alert('بارکد اسکن‌شده باید ۱۳ رقم معتبر داشته باشد.');
  const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
  if(!entry)return alert('این بارکد در بانک ارزان‌پوش وجود ندارد؛ از برچسب‌های همین بانک استفاده کن.');
  if(entry.status!=='free')return alert('این بارکد قبلاً استفاده شده یا آزاد نیست.');
