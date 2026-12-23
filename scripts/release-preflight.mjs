@@ -69,7 +69,8 @@ const checks = [
   ['تعداد مستقل برای هر ترکیب و عدم تقسیم خودکار', /data-bulk-field="qty"/.test(html) && /function readBulkMatrixRows\(/.test(html) && /تعداد پیش‌فرض هر ترکیب/.test(html) && !/distributeBulkGroupQuantity\\(g\\.qty/.test(html)],
   ['قیمت خرید و فروش مستقل برای هر ترکیب', /data-bulk-field="buy"/.test(html) && /data-bulk-field="sell"/.test(html) && /const targetQty=item\.qty,buy=item\.buy,sell=item\.sell/.test(html)],
   ['حفظ گردش انبار در ویرایش جدول', /addStockMovement\(variant,delta/.test(html) && /commitCriticalMutation\(snapshot,'ویرایش گروه سایزی'\)/.test(html)],
-  ['ثبت گروهی با لایه بهای تمام‌شده FIFO', /addInventoryLot\(p,p\.stock,p\.buy,'موجودی اولیه ثبت گروهی'\)/.test(html)]
+  ['ثبت گروهی با لایه بهای تمام‌شده FIFO', /addInventoryLot\(p,p\.stock,p\.buy,'موجودی اولیه ثبت گروهی'\)/.test(html)],
+  ['همگام‌سازی تعداد واحدهای قابل فروش و بارکد با موجودی ترکیب', /syncProductUnits\(variant\)/.test(html) && /syncProductUnits\(p\)/.test(html) && /function syncProductUnits\(/.test(html)
 
 ];
 
