@@ -3354,6 +3354,44 @@ function renderLabelDesigner(){
   '<div class="item"><b>'+escapeHTML(e.label||key)+'</b><label><input type="checkbox" id="le_'+key+'_show" '+(e.show?'checked':'')+' onchange="updateLabelPreview(f(!save()){db=JSON.parse(snapshot);normalizeDB();return alert('ذخیره مهلت ناموفق بود.');}
  commitCriticalMutation(snapshot,'تنظیم مهلت بازیافت بارکد').then(ok=>{if(ok){renderBarcodeRecycle();alert('مهلت بازیافت روی '+days+' روز تنظیم شد.');}});
 }
+let recycleSourceProductId=null;
+let recycleSourceUnitId=null;
+let recycleBarcodeValue='';
+function barcodeRecycleDays(){return Math.max(1,Math.min(365,Number(db.settings?.barcodeRecycleDays)||20));}
+function updateBarcodeRecycleQueue(){
+ db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
+ db.barcodeRecycleQueue.forEach(q=>{
+  if(!['waiting','ready'].includes(q.status))return;
+  const unit=q.unitId?(db.stockUnits||[]).find(u=>u.id===q.unitId):null;
+  const sale=db.sales.find(s=>s.id===q.saleId);
+  if(unit&&unit.status!=='sold'){q.status='cancelled';q.cancelReason='واحد دیگر در وضعیت فروش نیست';q.cancelledAt=new Date().toISOString();return;}
+  if(sale?.voided||(unit&&db.returns.some(r=>r.saleId===q.saleId&&(r.unitIds||[]).includes(unit.id)))){
+   q.status='cancelled';q.cancelReason='ابطال یا مرجوعی';q.cancelledAt=new Date().toISOString();return;
+  }
+  if(q.status==='waiting'&&Number(q.dueAt)<=Date.now())q.status='ready';
+ });
+}
+function queueBarcodeRecycle(unit,sale,reason='',resetClock=false){
+ if(!unit||!unit.barcode||unit.status!=='sold'||!sale||sale.voided)return null;
+ const code=normalizeBarcode(unit.barcode);if(!code)return null;
+ db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
+ const old=db.barcodeRecycleQueue.find(q=>q.unitId===unit.id&&q.saleId===sale.id&&['waiting','ready'].includes(q.status));if(old)return old;
+ const soldAt=resetClock?Date.now():(Date.parse(sale.date)||Date.now()),dueAt=soldAt+barcodeRecycleDays()*86400000;
+ const p=db.products.find(x=>x.id===unit.productId);
+ const q={id:uid(),unitId:unit.id,productId:unit.productId,barcode:code,productName:p?.name||'کالای قبلی',color:p?.color||'',size:p?.size||'',saleId:sale.id,invoiceNo:sale.invoiceNo||'',soldAt:new Date(soldAt).toISOString(),dueAt,status:dueAt<=Date.now()?'ready':'waiting',reason,...stamp()};
+ db.barcodeRecycleQueue.push(q);return q;
+}
+function cancelBarcodeRecycleForProduct(productId,reason){
+ (db.barcodeRecycleQueue||[]).forEach(q=>{if(q.productId===productId&&['waiting','ready'].includes(q.status)){q.status='cancelled';q.cancelReason=reason||'ابطال یا مرجوعی';q.cancelledAt=new Date().toISOString();}});
+}
+function saveBarcodeRecycleSettings(){
+ const days=Number($('barcodeRecycleDays')?.value);
+ if(!Number.isInteger(days)||days<1||days>365)return alert('مهلت بازیافت معتبر نیست.');
+ const snapshot=JSON.stringify(db);db.settings.barcodeRecycleDays=days;
+ (db.barcodeRecycleQueue||[]).filter(q=>q.status==='waiting').forEach(q=>{q.dueAt=(Date.parse(q.soldAt)||Date.now())+days*86400000;q.status=q.dueAt<=Date.now()?'ready':'waiting';});
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();return alert('ذخیره مهلت ناموفق بود.');}
+ commitCriticalMutation(snapshot,'تنظیم مهلت بازیافت بارکد').then(ok=>{if(ok){renderBarcodeRecycle();alert('مهلت بازیافت روی '+days+' روز تنظیم شد.');}});
+}
 function renderBarcodeRecycle(){
  updateBarcodeRecycleQueue();
  const days=barcodeRecycleDays(),waiting=(db.barcodeRecycleQueue||[]).filter(q=>q.status==='waiting'),ready=(db.barcodeRecycleQueue||[]).filter(q=>q.status==='ready');
