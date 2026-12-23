@@ -2519,10 +2519,10 @@ function printInvoice(id){
  const w=window.open('','_blank');
  if(!w)return alert('اجازه بازشدن صفحه چاپ داده نشده است. پنجره‌های بازشو را برای برنامه مجاز کنید.');
  const printStyles=`body{font-family:Tahoma,Arial;padding:18px;color:#111;direction:rtl}h2,h3{text-align:center}.invoice-meta-grid,.invoice-summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:12px 0}.invoice-meta-cell,.invoice-summary-cell{border:1px solid #bbb;padding:8px;font-size:11px}.invoice-meta-cell b,.invoice-summary-cell b{display:block;margin-top:4px}.invoice-table{width:100%;border-collapse:collapse;font-size:9px}.invoice-table th,.invoice-table td{border:1px solid #888;padding:5px;text-align:center}.invoice-table th{background:#eee}.invoice-table-wrap{overflow:visible}.invoice-profit{font-weight:bold}.print-toolbar{display:flex;gap:10px;justify-content:center;margin:0 0 18px}.print-toolbar button{font:14px Tahoma;padding:10px 16px;border:0;border-radius:8px;background:#312e81;color:white}.print-toolbar button:last-child{background:#475569}@media print{.no-print{display:none!important}body{padding:0}@page{size:auto;margin:10mm}}`;
- w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>فاکتور ${escapeHTML(s.invoiceNo)}</title><style>${printStyles}</style></head><body><div class="print-toolbar no-print"><button onclick="window.print()">چاپ فاکتور</button><button onclick="window.close();if(window.opener)window.opener.focus()">بازگشت به برنامه</button></div><h2>ارزان‌پوش</h2><h3>فاکتور فروش شماره ${escapeHTML(s.invoiceNo)}</h3>${invoiceMarkup(s)}<script src="capacitor.js"><\/script>
-<script src="./native-scanner.js"><\/script>
-
-<script>
+ w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>فاکتور ${escapeHTML(s.invoiceNo)}</title><style>${printStyles}</style></head><body><div class="print-toolbar no-print"><button onclick="window.print()">چاپ فاکتور</button><button onclick="window.close();if(window.opener)window.opener.focus()">بازگشت به برنامه</button></div><h2>ارزان‌پوش</h2><h3>فاکتور فروش شماره ${escapeHTML(s.invoiceNo)}</h3>${invoiceMarkup(s)}</body></html>`);
+ w.document.close();
+ w.focus();
+}
 function renderSalesMini(){
  $('salesMini').innerHTML=db.sales.slice().reverse().slice(0,30).map(s=>`
  <div class="item">فاکتور ${s.invoiceNo} | ${s.dateText} ${s.timeText||''} | ${money(s.total)} ${s.voided?'| باطل‌شده':''}
