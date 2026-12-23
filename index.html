@@ -1361,7 +1361,7 @@ function makeEAN(){
 function currentBarcodeAssignment(unitId){return (db.barcodeAssignments||[]).find(a=>a.unitId===unitId&&!a.releasedAt);}
 function assignUnitBarcode(unit,code,reason){
  code=normalizeBarcode(code);
- if(!unit||!/^d{13}$/.test(code))throw Error('بارکد واحد معتبر نیست');
+ if(!unit||!/^[0-9]{13}$/.test(code))throw Error('بارکد واحد معتبر نیست');
  const collision=(db.stockUnits||[]).find(u=>u.id!==unit.id&&normalizeBarcode(u.barcode)===code);
  if(collision)throw Error('این بارکد اکنون به واحد دیگری اختصاص دارد.');
  const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
@@ -3294,67 +3294,10 @@ function renderAudit(){
  ).join('')||'فعالیتی ثبت نشده';
 }
 
-/* تولید تصویر بارکد EAN-13 */
-
-const EAN_L=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
-const EAN_G=['0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'];
-const EAN_R=['1110010','1100110','1101100','1000010','1011100','1001110','1010000','1000100','1001000','1110100'];
-const EAN_P=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
-
-function eanSvg(code){
- code=String(code);
- if(!/^\d{13}$/.test(code))return '';
-
- let bits='101';
-
- for(let i=1;i<=6;i++){
-  let d=+code[i],pat=EAN_P[+code[0]][i-1];
-  bits+=pat==='L'?EAN_L[d]:EAN_G[d];
- }
-
- bits+='01010';
-
- for(let i=7;i<13;i++)bits+=EAN_R[+code[i]];
-
- bits+='101';
-
- let bars='';
- for(let i=0;i<bits.length;i++){
-  if(bits[i]==='1')bars+=`<rect x="${i}" y="0" width="1" height="38"/>`;
- }
-
- return `<svg xmlns="http://www.w3.org/2000/svg" width="96mm" height="14mm" viewBox="0 0 ${bits.length} 42">
- <g fill="#000">${bars}</g>
- <text x="${bits.length/2}" y="41" font-size="4" text-anchor="middle">${code}</text>
- </svg>`;
-}
-
-/* طراح حرفه‌ای لیبل - عناصر آزاد، قالب‌ها، چرخش و بارکد */
-const LABEL_DEFAULT={
- width:40,height:30,margin:1,
- elements:{
-  brand:{label:'نام فروشگاه',kind:'brand',text:'ارزان‌پوش',x:2,y:1,w:36,h:4,font:10,bold:true,show:true,rotate:0},
-  name:{label:'نام کالا',kind:'name',x:2,y:6,w:36,h:5,font:9,bold:true,show:true,rotate:0},
-  variant:{label:'رنگ و سایز',kind:'variant',x:2,y:12,w:36,h:4,font:8,bold:false,show:true,rotate:0},
-  price:{label:'قیمت',kind:'price',x:2,y:17,w:36,h:4,font:9,bold:true,show:false,rotate:0},
-  barcode:{label:'بارکد کالا',kind:'barcode',barcodeType:'EAN13',x:3,y:21,w:34,h:8,font:7,bold:false,show:true,rotate:0}
- }
-};
-function labelDesign(){
- if(!db.settings.labelDesign)db.settings.labelDesign=JSON.parse(JSON.stringify(LABEL_DEFAULT));
- let d=db.settings.labelDesign;
- d.elements=d.elements||JSON.parse(JSON.stringify(LABEL_DEFAULT.elements));
- Object.entries(d.elements).forEach(([k,e])=>{if(!e.kind)e.kind=['brand','name','variant','price'].includes(k)?k:'barcode';if(e.rotate==null)e.rotate=0;});
- return d;
-}
-function renderLabelDesigner(){
- const d=labelDesign();
- $('ldWidth').value=d.width;$('ldHeight').value=d.height;$('ldMargin').value=d.margin??1;
- $('labelElementControls').innerHTML=Object.entries(d.elements).map(([key,e])=>
-  '<div class="item"><b>'+escapeHTML(e.label||key)+'</b><label><input type="checkbox" id="le_'+key+'_show" '+(e.show?'checked':'')+' onchange="updateLabelPreview(f(!save()){db=JSON.parse(snapshot);normalizeDB();return alert('ذخیره مهلت ناموفق بود.');}
- commitCriticalMutation(snapshot,'تنظیم مهلت بازیافت بارکد').then(ok=>{if(ok){renderBarcodeRecycle();alert('مهلت بازیافت روی '+days+' روز تنظیم شد.');}});
-}
 let recycleSourceProductId=null;
+let recycleSourceUnitId=null;
+let recycleBarcodeValue='';
+
 let recycleSourceUnitId=null;
 let recycleBarcodeValue='';
 function barcodeRecycleDays(){return Math.max(1,Math.min(365,Number(db.settings?.barcodeRecycleDays)||20));}
