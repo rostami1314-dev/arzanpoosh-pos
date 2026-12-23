@@ -1150,19 +1150,31 @@ function normalizeDB(){
   if(!modelIds.has(key))modelIds.set(key,'legacy-model:'+encodeURIComponent(key));
   p.modelId=modelIds.get(key);
  });
- // مهاجرت یک‌باره: موجودی قدیمی به واحدهای فیزیکی مستقل تبدیل می‌شود.
+ // مهاجرت یک‌باره: موجودی قدیمی به واحدهای فیزیکی مستقل تبدیل می‌شود؛ بارکدهای جدید فقط از بانک داخلی گرفته می‌شوند.
  if(!Number.isInteger(Number(db.settings.stockUnitSchema))||Number(db.settings.stockUnitSchema)<1){
   const used=new Set(db.stockUnits.map(u=>normalizeBarcode(u.barcode)).filter(Boolean));
+  const takeFreeBankCode=()=>{
+   const entry=(db.barcodeBank||[]).find(x=>x.status==='free'&&!used.has(normalizeBarcode(x.barcode)));
+   if(!entry)return '';
+   entry.status='assigned';entry.assignedAt=Date.now();
+   used.add(normalizeBarcode(entry.barcode));
+   return normalizeBarcode(entry.barcode);
+  };
   db.products.forEach(p=>{
    const legacy=normalizeBarcode(p.barcode||'');
    const count=Math.max(0,Math.floor(Number(p.stock)||0));
    for(let n=0;n<count;n++){
-    let code=n===0&&legacy&&!used.has(legacy)?legacy:makeEAN();
-    while(used.has(code))code=makeEAN();
-    used.add(code);
+    let code='';
+    if(n===0&&legacy&&!used.has(legacy))code=legacy;
+    else code=takeFreeBankCode();
+    if(code)used.add(code);
     const unit={id:uid(),productId:p.id,barcode:code,status:'available',unitCost:Math.max(0,Number(p.buy)||0),createdAt:Date.now(),source:'مهاجرت موجودی قبلی'};
     db.stockUnits.push(unit);
-    db.barcodeAssignments.push({id:uid(),barcode:code,unitId:unit.id,productId:p.id,assignedAt:Date.now(),reason:'مهاجرت موجودی'});
+    if(code){
+     const bankEntry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
+     db.barcodeAssignments.push({id:uid(),barcode:code,unitId:unit.id,productId:p.id,assignedAt:Date.now(),reason:'مهاجرت موجودی'});
+     if(bankEntry){bankEntry.unitId=unit.id;bankEntry.productId=p.id;}
+    }
    }
    if(count===0&&legacy&&!used.has(legacy)){
     const unit={id:uid(),productId:p.id,barcode:legacy,status:'legacy_sold',unitCost:Math.max(0,Number(p.buy)||0),createdAt:Date.now(),source:'بارکد قدیمی بدون موجودی'};
