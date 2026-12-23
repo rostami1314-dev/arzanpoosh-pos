@@ -393,7 +393,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 }
 @media print{nav#nav{display:none!important}}
 
-</style>
+.jalali-calendar-modal{position:fixed;inset:0;z-index:30000;background:#0008;display:flex;align-items:center;justify-content:center;padding:14px}.jalali-calendar{width:min(330px,100%);max-height:80vh;overflow:auto;background:var(--card,#fff);color:var(--text,#222);border-radius:14px;padding:12px;box-shadow:0 12px 36px #0004}.jalali-cal-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px}.jalali-cal-head b{font-size:14px}.jalali-cal-head .action{padding:7px 8px;font-size:11px;min-height:32px}.jalali-week,.jalali-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.jalali-week span{font-size:11px;font-weight:bold;padding:6px 0;color:var(--muted,#666)}.jalali-day{min-width:0;height:36px;border:0;border-radius:8px;background:var(--input,#f1f5f9);color:inherit;font:13px Tahoma}.jalali-day.selected{background:var(--primary,#2563eb);color:#fff}.jalali-day.empty{background:transparent}</style>
 </head>
 <body>
 
@@ -801,9 +801,10 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <div class="card">
 <h3>گزارش عملکرد</h3>
 <div class="grid">
-<div><label for="fromDate">از تاریخ (هجری شمسی)</label><input type="text" id="fromDate" inputmode="numeric" dir="ltr" placeholder="۱۴۰۵/۱۰/۰۱" autocomplete="off"><small class="muted">سال/ماه/روز شمسی</small></div>
-<div><label for="toDate">تا تاریخ (هجری شمسی)</label><input type="text" id="toDate" inputmode="numeric" dir="ltr" placeholder="۱۴۰۵/۱۱/۳۰" autocomplete="off"><small class="muted">سال/ماه/روز شمسی</small></div>
+<div><label for="fromDate">از تاریخ (هجری شمسی)</label><div class="row"><input type="text" id="fromDate" inputmode="numeric" dir="ltr" placeholder="۱۴۰۵/۱۰/۰۱" autocomplete="off"><button type="button" class="action gray" onclick="openJalaliCalendar('fromDate')">📅 انتخاب شمسی</button></div></div>
+<div><label for="toDate">تا تاریخ (هجری شمسی)</label><div class="row"><input type="text" id="toDate" inputmode="numeric" dir="ltr" placeholder="۱۴۰۵/۱۱/۳۰" autocomplete="off"><button type="button" class="action gray" onclick="openJalaliCalendar('toDate')">📅 انتخاب شمسی</button></div></div>
 </div>
+<div id="jalaliCalendarModal" class="jalali-calendar-modal" style="display:none" onclick="if(event.target===this)closeJalaliCalendar()"><div class="jalali-calendar" role="dialog" aria-modal="true" aria-label="انتخاب تاریخ شمسی"><div id="jalaliCalendarContent"></div></div></div>
 <button class="action" onclick="renderReports()">نمایش گزارش</button>
 <button class="action gray" onclick="printReports()">🖨 چاپ گزارش</button>
 <div class="grid">
@@ -3021,6 +3022,44 @@ function jalaliReportDateToISO(value){
  const got={};check.forEach(x=>{if(x.type!=='literal')got[x.type]=Number(x.value);});
  if(got.year!==jy||got.month!==jm||got.day!==jd)return '';
  return candidate.getFullYear()+'-'+String(candidate.getMonth()+1).padStart(2,'0')+'-'+String(candidate.getDate()).padStart(2,'0');
+}
+let jalaliPickerTarget=null,jalaliPickerYear=0,jalaliPickerMonth=0;
+const jalaliMonthNames=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
+function openJalaliCalendar(target){
+ jalaliPickerTarget=target;
+ const current=$(target).value.trim();
+ const valid=jalaliReportDateToISO(current);
+ const nowParts=reportGregorianToJalali(new Date().toISOString().slice(0,10)).split('/').map(Number);
+ const parts=(valid?current:nowParts.join('/')).split('/').map(Number);
+ jalaliPickerYear=parts[0];jalaliPickerMonth=parts[1];
+ $('jalaliCalendarModal').style.display='flex';
+ renderJalaliCalendar();
+}
+function closeJalaliCalendar(){const m=$('jalaliCalendarModal');if(m)m.style.display='none';jalaliPickerTarget=null;}
+function shiftJalaliMonth(delta){
+ jalaliPickerMonth+=delta;
+ if(jalaliPickerMonth<1){jalaliPickerMonth=12;jalaliPickerYear--;}
+ if(jalaliPickerMonth>12){jalaliPickerMonth=1;jalaliPickerYear++;}
+ renderJalaliCalendar();
+}
+function chooseJalaliDay(day){
+ const value=jalaliPickerYear+'/'+String(jalaliPickerMonth).padStart(2,'0')+'/'+String(day).padStart(2,'0');
+ if(jalaliPickerTarget){$(jalaliPickerTarget).value=value;$(jalaliPickerTarget).dispatchEvent(new Event('change',{bubbles:true}));}
+ closeJalaliCalendar();renderReports();
+}
+function renderJalaliCalendar(){
+ const first=jalaliReportDateToISO(jalaliPickerYear+'/'+String(jalaliPickerMonth).padStart(2,'0')+'/01');
+ if(!first)return;
+ const offset=(new Date(first+'T12:00:00').getDay()+1)%7;
+ let cells='';
+ for(let i=0;i<offset;i++)cells+='<span class="jalali-day empty"></span>';
+ for(let day=1;day<=31;day++){
+  const iso=jalaliReportDateToISO(jalaliPickerYear+'/'+String(jalaliPickerMonth).padStart(2,'0')+'/'+String(day).padStart(2,'0'));
+  if(!iso)break;
+  const selected=jalaliPickerTarget&&$(jalaliPickerTarget).value===jalaliPickerYear+'/'+String(jalaliPickerMonth).padStart(2,'0')+'/'+String(day).padStart(2,'0');
+  cells+='<button type="button" class="jalali-day'+(selected?' selected':'')+'" onclick="chooseJalaliDay('+day+')">'+day+'</button>';
+ }
+ $('jalaliCalendarContent').innerHTML='<div class="jalali-cal-head"><button type="button" class="action gray" onclick="shiftJalaliMonth(-1)">ماه قبل</button><b>'+jalaliMonthNames[jalaliPickerMonth-1]+' '+jalaliPickerYear+'</b><button type="button" class="action gray" onclick="shiftJalaliMonth(1)">ماه بعد</button></div><div class="jalali-week">'+['ش','ی','د','س','چ','پ','ج'].map(x=>'<span>'+x+'</span>').join('')+'</div><div class="jalali-days">'+cells+'</div><button type="button" class="action gray" style="width:100%;margin-top:8px" onclick="closeJalaliCalendar()">بستن</button>';
 }
 function reportGregorianToJalali(iso){
  if(!iso)return '';
