@@ -1495,7 +1495,7 @@ function addVariantFrom(id){
  $('products').scrollIntoView({behavior:'smooth'});
  $('pColor').focus();
 }
-function saveProduct(fromVoice=false){
+async function saveProduct(fromVoice=false){
  let id=$('pId').value;
  let name=$('pName').value.trim();
  let barcode=normalizeBarcode($('pBarcode').value);
@@ -1535,6 +1535,7 @@ function saveProduct(fromVoice=false){
   updatedAt:Date.now()
  };
 
+ const productSnapshot=JSON.stringify(db);
  if(old){
   let delta=stock-num(old.stock);
   Object.assign(old,p);
@@ -1550,7 +1551,8 @@ function saveProduct(fromVoice=false){
   if(stock){addInventoryLot(p,stock,buy,'موجودی اولیه');addStockMovement(p,stock,'موجودی اولیه','ثبت موجودی اولیه کالا');}
   log('ثبت کالا',name+' / '+barcode);
  }
- if(!save())return false;
+ if(!save()){db=JSON.parse(productSnapshot);normalizeDB();refresh();return false;}
+ if(!await commitCriticalMutation(productSnapshot,'ذخیره کالا'))return false;
  clearProduct();refresh();
  if(fromVoice){
   voiceSay('انجام شد. کالا با موفقیت ثبت شد. بارکد اختصاصی آن '+barcode+' است.');
@@ -4527,13 +4529,13 @@ function voiceProductIntent(q,raw){
  return /(?:ثبت|اضافه|افزودن|وارد کردن|تعریف) (?:کردن )?(?:یک |یه )?(?:جنس|کالا)|(?:یک |یه )?(?:جنس|کالا) (?:جدید|تازه)|(?:میخوام|می خواهم|میخام) (?:یک |یه )?(?:جنس|کالا) (?:ثبت|اضافه|وارد)|(?:ثبت|اضافه|وارد) کن (?:یک |یه )?(?:جنس|کالا)|کالای تازه/.test(q);
 }
 let pendingVoiceProduct=null;
-function resolvePendingVoiceProduct(command){
+async function resolvePendingVoiceProduct(command){
  const q=normalizeVoiceText(command);
  if(['لغو ثبت کالا','لغو کالا','لغو','انصراف','نه','خیر'].includes(q)){
   pendingVoiceProduct=null;clearProduct();voiceSay('ثبت کالا لغو شد؛ هیچ کالایی ذخیره نشد.');return true;
  }
  if(['تأیید ثبت کالا','تایید ثبت کالا','ثبتش کن','تأیید','تایید','بله','آره','درسته'].includes(q)){
-  const saved=saveProduct(true);
+  const saved=await saveProduct(true);
   if(saved)pendingVoiceProduct=null;
   return true;
  }
@@ -4870,7 +4872,7 @@ async function runVoiceCommand(rawOverride){
  const raw=String(rawOverride??'').trim();
  if(!raw){voiceSay('لطفاً فرمان را بگویید یا بنویسید.');return;}
  const q=voiceNaturalCommand(raw);
- if(pendingVoiceProduct){resolvePendingVoiceProduct(q);return;}
+ if(pendingVoiceProduct){await resolvePendingVoiceProduct(q);return;}
  if(pendingVoiceSale){resolvePendingVoiceSale(q);return;}
  if(/^(?:رنگهای همین مدل|رنگ های همین مدل|چه رنگ هایی دارد)$/.test(q)&&voiceContext.lastProductIds.length){
   const found=db.products.filter(p=>voiceContext.lastProductIds.includes(p.id));
