@@ -1406,6 +1406,19 @@ function releaseUnitBarcode(unit,reason){
  if(active){active.releasedAt=Date.now();active.releaseReason=reason||'آزادسازی بارکد';}
  unit.barcode='';
 }
+function returnUnitBarcodeToBank(unit,reason){
+ if(!unit)return false;
+ const code=normalizeBarcode(unit.barcode);
+ if(!code)return false;
+ const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
+ releaseUnitBarcode(unit,reason||'بازگشت به بانک');
+ if(entry){
+  entry.lastUnitId=unit.id;entry.lastProductId=unit.productId;
+  entry.releasedAt=Date.now();entry.releaseReason=reason||'بازگشت به بانک';
+  entry.status='free';delete entry.unitId;delete entry.productId;delete entry.assignedAt;
+ }
+ return !!entry;
+}
 function availableUnits(productId){return (db.stockUnits||[]).filter(u=>u.productId===productId&&u.status==='available').sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));}
 function syncProductUnits(p){
  if(!p||!p.id)return;db.stockUnits=db.stockUnits||[];
@@ -2237,26 +2250,52 @@ async function voidSale(id){
  let known=refundCash+refundCard;
  if(known>paidTotal){refundCash=Math.min(refundCash,paidTotal);refundCard=Math.max(0,paidTotal-refundCash);known=paidTotal;}
  const unclassified=Math.max(0,paidTotal-known);
+ let unclassifiedMethod='';
  if(unclassified>0){
   const method=prompt('روش بازپرداخت مبلغ پرداخت‌شده‌ای که روش آن در سوابق مشخص نیست:\n1 = نقدی\n2 = کارت‌خوان','1');
   if(method!=='1'&&method!=='2')return alert('ابطال لغو شد؛ روش بازپرداخت مشخص نشد.');
+  unclassifiedMethod=method==='1'?'نقدی':'کارت‌خوان';
   if(method==='1')refundCash+=unclassified;else refundCard+=unclassified;
  }
  const refundText='مبلغ بازپرداخت: '+money(paidTotal)+' تومان (نقدی '+money(refundCash)+'، کارت‌خوان '+money(refundCard)+')';
+ const legacySettlementOffsets=[];
+ if(unclassified>0&&unclassifiedMethod&&sale.customer){
+  let remainingOffset=unclassified;
+  const candidates=(db.settlements||[]).filter(x=>x.customer===sale.customer&&x.method===unclassifiedMethod&&
+   !(x.allocations||[]).length&&(!sale.date||!x.date||Date.parse(x.date)>=Date.parse(sale.date)))
+   .sort((a,b)=>(Date.parse(a.date)||0)-(Date.parse(b.date)||0));
+  for(const settlement of candidates){
+   if(remainingOffset<=0)break;
+   const already=(settlement.voidedOffsets||[]).reduce((n,x)=>n+Math.max(0,Number(x.amount)||0),0);
+   const capacity=Math.max(0,(Number(settlement.amount)||0)-already);
+   const take=Math.min(remainingOffset,capacity);
+   if(take>0){legacySettlementOffsets.push({settlementId:settlement.id,amount:take});remainingOffset-=take;}
+  }
+ }
  if(!confirm('فاکتور '+sale.invoiceNo+' باطل شود؟\nموجودی کالاها به انبار برمی‌گردد.\nمانده بدهی '+money(remaining)+' تومان اصلاح می‌شود.\n'+refundText+' در گردش صندوق به‌عنوان خروج وجه ثبت می‌شود.\nسابقه فاکتور حفظ خواهد شد.'))return;
  const voidSnapshot=JSON.stringify(db);
  for(const item of (sale.items||[])){
   const p=db.products.find(x=>x.id===item.id);
   if(p){
    cancelBarcodeRecycleForUnits(item.unitIds||[],'ابطال فاکتور '+sale.invoiceNo);
-   (item.unitIds||[]).forEach(unitId=>{const unit=db.stockUnits.find(u=>u.id===unitId);if(unit){unit.status='available';unit.saleId=null;unit.soldAt=null;}});
+   (item.unitIds||[]).forEach(unitId=>{
+    const unit=db.stockUnits.find(u=>u.id===unitId);
+    if(unit){
+     returnUnitBarcodeToBank(unit,'بازگشت بارکد به بانک به‌علت ابطال فاکتور '+sale.invoiceNo);
+     unit.status='available';unit.saleId=null;unit.soldAt=null;
+    }
+   });
    p.stock=(Number(p.stock)||0)+(Number(item.qty)||0);const allocations=Array.isArray(item.costAllocations)?item.costAllocations:[];if(allocations.length){for(const a of allocations){let lot=db.inventoryLots.find(x=>x.id===a.lotId);if(lot)lot.qty=(Number(lot.qty)||0)+Number(a.qty||0);else addInventoryLot(p,Number(a.qty)||0,Number(a.unitCost)||0,'بازیابی ابطال فروش');}}else addInventoryLot(p,Number(item.qty)||0,Number(item.unitCost??item.buy??p.buy)||0,'بازیابی ابطال فروش');addStockMovement(p,Number(item.qty)||0,'ابطال فروش','بازگشت موجودی بابت ابطال فاکتور '+sale.invoiceNo,sale.invoiceNo);}
  }
  if(remaining>0&&sale.customer){
   const c=db.customers.find(x=>x.name===sale.customer);
   if(c)c.debt=Math.max(0,(Number(c.debt)||0)-remaining);
  }
- const voidRecord={id:uid(),saleId:id,invoiceNo:sale.invoiceNo,refundCash,refundCard,refundTotal:paidTotal,remainingDebtReversed:remaining,...stamp()};
+ legacySettlementOffsets.forEach(offset=>{
+  const settlement=(db.settlements||[]).find(x=>x.id===offset.settlementId);
+  if(settlement){settlement.voidedOffsets=settlement.voidedOffsets||[];settlement.voidedOffsets.push({saleId:id,amount:offset.amount,createdAt:Date.now()});}
+ });
+ const voidRecord={id:uid(),saleId:id,invoiceNo:sale.invoiceNo,refundCash,refundCard,refundTotal:paidTotal,remainingDebtReversed:remaining,settlementOffsets:legacySettlementOffsets,...stamp()};
  db.voids=db.voids||[];db.voids.push(voidRecord);
  sale.voided=true;sale.voidedAt=voidRecord.dateText+' '+voidRecord.timeText;sale.voidReason='ابطال توسط کاربر';
  log('ابطال فاکتور','فاکتور '+sale.invoiceNo+'؛ '+refundText);
@@ -2985,7 +3024,8 @@ function cashSettlementEffectiveAmount(settlement){
   const sale=db.sales.find(x=>x.id===a.saleId);
   return sum+(sale&&sale.voided?Math.max(0,Number(a.amount)||0):0);
  },0);
- return Math.max(0,amount-voidedAllocations);
+ const recordedOffsets=(settlement.voidedOffsets||[]).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0);
+ return Math.max(0,amount-voidedAllocations-recordedOffsets);
 }
 function cashDayTotals(day=today()){
  const sales=db.sales.filter(s=>s.day===day&&!s.voided);
