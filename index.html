@@ -777,7 +777,9 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 
 <section id="suppliers">
 <div class="card">
-<h3>حساب تأمین‌کنندگان</h3>
+<h3>بدهی خریدهای نسیه | حساب‌های پرداختنی</h3>
+<p class="muted">هر خرید نسیه در بخش خرید، خودکار به حساب همین تأمین‌کننده اضافه می‌شود. پرداخت‌های بعدی از بدهی او کم می‌شود و در گردش حساب ثبت می‌ماند.</p>
+<div id="supplierPayablesSummary"></div>
 <div id="supplierList"></div>
 </div>
 <div class="card">
@@ -2972,12 +2974,21 @@ async function settleDebt(){
  alert('تسویه ثبت شد');
 }
 function renderSuppliers(){
- $('supplierList').innerHTML=db.suppliers.map(s=>
- `<div class="item"><b>${escapeHTML(s.name)}</b> | بدهی: ${money(s.debt)} تومان | اعتبار: ${money(s.creditBalance||0)} تومان</div>`
- ).join('')||'تأمین‌کننده ثبت نشده';
- $('supplierPayName').innerHTML=db.suppliers.map(s=>`<option value="${s.id}">${escapeHTML(s.name)} - بدهی ${money(s.debt)}</option>`).join('');
+ const totalDebt=db.suppliers.reduce((n,x)=>n+Math.max(0,Number(x.debt)||0),0);
+ const totalCredit=db.suppliers.reduce((n,x)=>n+Math.max(0,Number(x.creditBalance)||0),0);
+ const summary=$('supplierPayablesSummary');
+ if(summary)summary.innerHTML='<div class="grid"><div class="notice"><b>مجموع بدهی به فروشنده‌ها</b><br><strong>'+money(totalDebt)+' تومان</strong></div><div class="notice"><b>اعتبار نزد فروشنده‌ها</b><br><strong>'+money(totalCredit)+' تومان</strong></div><div class="notice"><b>تعداد فروشنده‌های طلبکار</b><br><strong>'+db.suppliers.filter(x=>(Number(x.debt)||0)>0).length+'</strong></div></div>';
+ $('supplierList').innerHTML=db.suppliers.slice().sort((a,b)=>(Number(b.debt)||0)-(Number(a.debt)||0)).map(s=>
+  '<div class="item"><b>'+escapeHTML(s.name)+'</b><div class="grid"><span>بدهی باقی‌مانده: <b>'+money(s.debt||0)+' تومان</b></span><span>اعتبار نزد فروشنده: '+money(s.creditBalance||0)+' تومان</span></div><button type="button" class="action gray small-btn" data-supplier-ledger="'+escapeHTML(s.id)+'" onclick="openSupplierLedger(this.dataset.supplierLedger)">مشاهده گردش حساب</button></div>'
+ ).join('')||'تأمین‌کننده‌ای ثبت نشده است.';
+ $('supplierPayName').innerHTML=db.suppliers.map(s=>'<option value="'+escapeHTML(s.id)+'">'+escapeHTML(s.name)+' - بدهی '+money(s.debt||0)+'</option>').join('');
  const ledger=$('supplierLedgerSelect'),selected=ledger?.value;
- if(ledger){ledger.innerHTML=db.suppliers.map(s=>`<option value="${s.id}">${escapeHTML(s.name)}</option>`).join('');if(db.suppliers.some(s=>s.id===selected))ledger.value=selected;renderSupplierLedger();}
+ if(ledger){ledger.innerHTML=db.suppliers.map(s=>'<option value="'+escapeHTML(s.id)+'">'+escapeHTML(s.name)+'</option>').join('');if(db.suppliers.some(s=>s.id===selected))ledger.value=selected;renderSupplierLedger();}
+}
+function openSupplierLedger(id){
+ const ledger=$('supplierLedgerSelect');if(!ledger)return;
+ ledger.value=id;renderSupplierLedger();
+ $('supplierLedger')?.scrollIntoView?.({behavior:'smooth',block:'start'});
 }
 async function paySupplier(){
  let s=db.suppliers.find(x=>x.id===$('supplierPayName').value);
