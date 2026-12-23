@@ -2260,15 +2260,6 @@ async function voidSale(id){
   if(method==='1')refundCash+=unclassified;else refundCard+=unclassified;
  }
  const refundText='مبلغ بازپرداخت: '+money(paidTotal)+' تومان (نقدی '+money(refundCash)+'، کارت‌خوان '+money(refundCard)+')';
- const legacySettlementOffsets=[];
- if(unclassified>0&&unclassifiedMethod&&sale.customer){
-  let remainingOffset=unclassified;
-  const candidates=(db.settlements||[]).filter(x=>x.customer===sale.customer&&x.method===unclassifiedMethod&&
-   !(x.allocations||[]).length&&(!sale.date||!x.date||Date.parse(x.date)>=Date.parse(sale.date))&&
-   Math.max(0,(Number(x.amount)||0)-(x.voidedOffsets||[]).reduce((n,o)=>n+Math.max(0,Number(o.amount)||0),0))===unclassified);
-  // فقط تطبیق دقیق و یکتا خودکار اعمال می‌شود؛ پرداخت‌های تجمیعی یا مبهم دست‌کاری نمی‌شوند.
-  if(candidates.length===1)legacySettlementOffsets.push({settlementId:candidates[0].id,amount:unclassified});
- }
  if(!confirm('فاکتور '+sale.invoiceNo+' باطل شود؟\nموجودی کالاها به انبار برمی‌گردد.\nمانده بدهی '+money(remaining)+' تومان اصلاح می‌شود.\n'+refundText+' در گردش صندوق به‌عنوان خروج وجه ثبت می‌شود.\nسابقه فاکتور حفظ خواهد شد.'))return;
  const voidSnapshot=JSON.stringify(db);
  for(const item of (sale.items||[])){
@@ -2288,11 +2279,7 @@ async function voidSale(id){
   const c=db.customers.find(x=>x.name===sale.customer);
   if(c)c.debt=Math.max(0,(Number(c.debt)||0)-remaining);
  }
- legacySettlementOffsets.forEach(offset=>{
-  const settlement=(db.settlements||[]).find(x=>x.id===offset.settlementId);
-  if(settlement){settlement.voidedOffsets=settlement.voidedOffsets||[];settlement.voidedOffsets.push({saleId:id,amount:offset.amount,createdAt:Date.now()});}
- });
- const voidRecord={id:uid(),saleId:id,invoiceNo:sale.invoiceNo,refundCash,refundCard,refundTotal:paidTotal,remainingDebtReversed:remaining,settlementOffsets:legacySettlementOffsets,...stamp()};
+ const voidRecord={id:uid(),saleId:id,invoiceNo:sale.invoiceNo,refundCash,refundCard,refundTotal:paidTotal,remainingDebtReversed:remaining,...stamp()};
  db.voids=db.voids||[];db.voids.push(voidRecord);
  sale.voided=true;sale.voidedAt=voidRecord.dateText+' '+voidRecord.timeText;sale.voidReason='ابطال توسط کاربر';
  sale.voidedDebt=remaining;sale.debtRemaining=0;
