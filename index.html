@@ -2262,15 +2262,10 @@ async function voidSale(id){
  if(unclassified>0&&unclassifiedMethod&&sale.customer){
   let remainingOffset=unclassified;
   const candidates=(db.settlements||[]).filter(x=>x.customer===sale.customer&&x.method===unclassifiedMethod&&
-   !(x.allocations||[]).length&&(!sale.date||!x.date||Date.parse(x.date)>=Date.parse(sale.date)))
-   .sort((a,b)=>(Date.parse(a.date)||0)-(Date.parse(b.date)||0));
-  for(const settlement of candidates){
-   if(remainingOffset<=0)break;
-   const already=(settlement.voidedOffsets||[]).reduce((n,x)=>n+Math.max(0,Number(x.amount)||0),0);
-   const capacity=Math.max(0,(Number(settlement.amount)||0)-already);
-   const take=Math.min(remainingOffset,capacity);
-   if(take>0){legacySettlementOffsets.push({settlementId:settlement.id,amount:take});remainingOffset-=take;}
-  }
+   !(x.allocations||[]).length&&(!sale.date||!x.date||Date.parse(x.date)>=Date.parse(sale.date))&&
+   Math.max(0,(Number(x.amount)||0)-(x.voidedOffsets||[]).reduce((n,o)=>n+Math.max(0,Number(o.amount)||0),0))===unclassified);
+  // فقط تطبیق دقیق و یکتا خودکار اعمال می‌شود؛ پرداخت‌های تجمیعی یا مبهم دست‌کاری نمی‌شوند.
+  if(candidates.length===1)legacySettlementOffsets.push({settlementId:candidates[0].id,amount:unclassified});
  }
  if(!confirm('فاکتور '+sale.invoiceNo+' باطل شود؟\nموجودی کالاها به انبار برمی‌گردد.\nمانده بدهی '+money(remaining)+' تومان اصلاح می‌شود.\n'+refundText+' در گردش صندوق به‌عنوان خروج وجه ثبت می‌شود.\nسابقه فاکتور حفظ خواهد شد.'))return;
  const voidSnapshot=JSON.stringify(db);
