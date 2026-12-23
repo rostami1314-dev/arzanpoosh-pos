@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { transformSync } from 'esbuild';
 
 const html = fs.readFileSync('index.html', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
@@ -9,10 +10,17 @@ const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*
   .filter(source => source.trim());
 let scriptSyntaxOk = true;
 for (const source of inlineScripts) {
-  try { new Function(source); }
-  catch (error) {
+  try {
+    transformSync(source, { loader: 'js', target: 'esnext' });
+    new Function(source);
+  } catch (error) {
     scriptSyntaxOk = false;
-    console.error('Inline JavaScript syntax error:', error.message);
+    const detail = error.errors?.[0];
+    if (detail?.location) {
+      const { line, column, lineText } = detail.location;
+      console.error(`Inline JavaScript syntax error at line ${line}, column ${column}: ${error.message}`);
+      if (lineText) console.error(lineText);
+    } else console.error('Inline JavaScript syntax error:', error.message);
   }
 }
 
@@ -53,7 +61,7 @@ const checks = [
   ['مرجوعی بدون خطای ترتیب متغیرها', html.indexOf('const returnedUnitIds=unitIdsForReturn') < html.indexOf('const unitCosts=returnedUnitIds.map')],
   ['عدم تخصیص تسویه به فاکتور باطل‌شده', /db\.sales\.filter\(x=>!x\.voided&&x\.customer===c\.name/.test(html)],
   ['خرید و ثبت گروهی بدون بارکد خودکار', /db\.stockUnits\.push\(unit\);unitIds\.push\(unit\.id\)/.test(html) && /barcode='';/.test(html) && /function saveBulkVariants\(/.test(html)],
-  ['گروه‌بندی قیمت سایزها در ثبت انبار', /function applyBulkPriceGroup\(/.test(html) && /bulkVariantBuy/.test(html) && /bulkVariantSell/.test(html)],
+  ['گروه‌بندی قیمت سایزها در ثبت انبار', /function saveBulkVariants\(/.test(html) && /function readBulkSizeGroups\(/.test(html) && ['Sizes','Colors','Buy','Sell'].every(suffix => [1,2,3].every(n => html.includes('id="bulkGroup'+n+suffix+'"')))],
   ['افزودن گروه سایز هم‌قیمت به فاکتور خرید', /function addPurchaseSizePriceGroup\(/.test(html) && /buyPriceGroupTarget/.test(html)],
   ['نبود تولید تصادفی بارکد', !/function makeEAN\(/.test(html) && /function makeBarcode\(\)[\s\S]{0,180}freeBarcodeBankEntries\(\)/.test(html)]
 ];
