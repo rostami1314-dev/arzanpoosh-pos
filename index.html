@@ -1844,7 +1844,7 @@ async function saveBulkVariants(){
  if(!newRows.length)return alert('تمام ترکیب‌های این مدل قبلاً ثبت شده‌اند؛ تنوع جدیدی برای ثبت وجود ندارد.');
  const bulkSnapshot=JSON.stringify(db),created=[],groupIds=new Map(groups.map(g=>[g.group,uid()]));
  newRows.forEach(v=>{
-  const g=groups.find(x=>x.group===v.group),groupInfo={id:groupIds.get(v.group),number:v.group,sizes:[...(g?.sizes||[])],colors:[...(g?.colors||[])],buy:v.buy,sell:v.sell,qty:v.qty};
+  const g=groups.find(x=>x.group===v.group),groupInfo={id:groupIds.get(v.group),number:v.group,sizes:[...(g?.sizes||[])],colors:[...(g?.colors||[])],buy:v.buy,sell:v.sell,qty:g?.qty||0};
   const p={id:uid(),modelId,name,category,fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),brand,color:v.color,size:v.size,buy:v.buy,price:v.sell,stock:v.qty,min:minStock,barcode:'',active:true,bulkGroupInfo:groupInfo,createdAt:Date.now(),updatedAt:Date.now()};
   db.products.push(p);if(p.stock)addStockMovement(p,p.stock,'موجودی اولیه','ثبت گروهی سه گروه سایزبندی');created.push(p);
   log('ثبت گروهی کالا',name+' / '+v.color+' / '+v.size+' / بدون بارکد');
