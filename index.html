@@ -1604,10 +1604,10 @@ function updateProductSizeOptions(preserveCurrent=true){
  select.value=current||'';
 }
 function clearProduct(){
- ['pId','pModelId','pName','pBrand','pColor','pSize','pFit','pPrint','pFabric','pDetail','pBuy','pPrice','pStock','pBarcode'].forEach(x=>$(x).value='');
- $('pCategory').value='بچگانه';
- $('pMin').value=2;
- $('pTitle').textContent='ثبت کالا / تنوع جدید';
+ ['pId','pModelId','pName','pBrand','pColor','pSize','pFit','pPrint','pFabric','pDetail','pBuy','pPrice','pStock','pBarcode'].forEach(x=>{const el=$(x);if(el)el.value='';});
+ const category=$('pCategory');if(category)category.value='بچگانه';
+ const min=$('pMin');if(min)min.value=2;
+ const title=$('pTitle');if(title)title.textContent='ثبت کالا / تنوع جدید';
 }
 function findModelId(name,category,brand){
  const norm=v=>String(v||'').trim().toLowerCase().replace(/\\s+/g,' ');
@@ -1740,7 +1740,9 @@ async function saveBulkVariants(){
  let groups;
  try{groups=readBulkSizeGroups()}catch(e){return alert(e.message)}
  if(!groups.length)return alert('اطلاعات حداقل یک گروه را وارد کن.');
- if(!$('bulkVariantMatrix').dataset.rows)buildBulkVariantMatrix();
+ // هر بار از ورودی‌های فعلی سه گروه ماتریس را از نو بساز؛ به داده مانده از تلاش قبلی تکیه نکن.
+ delete $('bulkVariantMatrix').dataset.rows;
+ buildBulkVariantMatrix();
  let rows=[];try{rows=JSON.parse($('bulkVariantMatrix').dataset.rows||'[]')}catch(e){}
  const expected=groups.flatMap(g=>g.colors.flatMap(color=>g.sizes.map(size=>({group:g.group,color,size}))));
  const uniqueCombos=new Set(expected.map(x=>x.color+'\\u0000'+normalizeSizeGroupValue(x.size)));
@@ -1774,11 +1776,11 @@ function editProduct(id){
  $('pBrand').value=p.brand||'';
  $('pFit').value=p.fit||'';
  $('pPrint').value=p.print||'';$('pFabric').value=p.fabric||'';$('pDetail').value=p.detail||'';
- $('pColor').value=p.color||'';
- $('pSize').value=p.size||'';
- $('pBuy').value=p.buy;
- $('pPrice').value=p.price;
- $('pStock').value=p.stock;
+ if($('pColor'))$('pColor').value=p.color||'';
+ if($('pSize'))$('pSize').value=p.size||'';
+ if($('pBuy'))$('pBuy').value=p.buy;
+ if($('pPrice'))$('pPrice').value=p.price;
+ if($('pStock'))$('pStock').value=p.stock;
  $('pMin').value=p.min??2;
  $('pBarcode').value=p.barcode;
  $('pTitle').textContent='ویرایش تنوع کالا';
