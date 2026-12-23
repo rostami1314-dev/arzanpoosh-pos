@@ -1999,7 +1999,7 @@ async function saveSingleVariantRows(){
  rows.forEach(v=>{const p={id:uid(),modelId,name,category,fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),brand,color:v.color,size:v.size,buy,price,stock:v.qty,min:minStock,barcode:'',active:true,createdAt:Date.now(),updatedAt:Date.now()};db.products.push(p);if(p.stock){addInventoryLot(p,p.stock,buy,'موجودی اولیه ثبت تکی');addStockMovement(p,p.stock,'موجودی اولیه','ثبت تنوع تکی کالا');}syncProductUnits(p);created.push(p);log('ثبت تکی کالا',name+' / '+v.color+' / '+v.size);});
  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
  if(!await commitCriticalMutation(snapshot,'ثبت تنوع‌های تکی کالا'))return;
- clearProduct();refresh();alert(created.length+' تنوع با موفقیت ثبت شد؛ تعداد هر ردیف جداگانه ذخیره شد.');
+ const singleRowsHost=$('singleVariantRows');if(singleRowsHost)singleRowsHost.innerHTML='';addSingleVariantRow();clearProduct();refresh();alert(created.length+' تنوع با موفقیت ثبت شد؛ تعداد هر ردیف جداگانه ذخیره شد.');
 }
 function saveBulkVariants(){
  if($('pId').value)return saveEditedVariantFromGroups();
