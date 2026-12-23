@@ -2334,28 +2334,40 @@ async function voidSale(id){
 /* مرجوعی کالا */
 
 function scanReturnBarcode(){
- const input=$('returnBarcodeScan'),code=input.value.trim();if(!code)return;
+ const input=$('returnBarcodeScan'),raw=input.value.trim();if(!raw)return;
  input.value='';
- const p=db.products.find(x=>String(x.barcode)===code);
- if(!p){$('scanReturnStatus').textContent='بارکد در کالاهای ثبت‌شده پیدا نشد.';return;}
+ const code=normalizeBarcode(raw),unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
+ if(unit){
+  if(unit.status!=='sold'){$('scanReturnStatus').textContent='این بارکد متعلق به واحدی است که در حال حاضر فروخته‌شده نیست؛ وضعیت: '+(unit.status||'نامشخص');return;}
+  const sale=db.sales.find(s=>!s.voided&&(s.id===unit.saleId||(s.items||[]).some(i=>(i.unitIds||[]).includes(unit.id))));
+  const item=sale?.items.find(i=>i.id===unit.productId&&(i.unitIds||[]).includes(unit.id));
+  if(!sale||!item){$('scanReturnStatus').textContent='فاکتور اصلی این واحد پیدا نشد؛ برای جلوگیری از ثبت مرجوعی اشتباه، عملیات متوقف شد.';return;}
+  if((db.returns||[]).some(r=>(r.unitIds||[]).includes(unit.id))){$('scanReturnStatus').textContent='این واحد قبلاً مرجوع شده است.';return;}
+  commitScannedReturn(sale.id,unit.productId,unit.id);
+  return;
+ }
+ const p=db.products.find(x=>normalizeBarcode(x.barcode)===code);
+ if(!p){$('scanReturnStatus').textContent='بارکد در کالاها یا واحدهای انبار پیدا نشد.';return;}
  const eligible=db.sales.slice().reverse().filter(s=>!s.voided&&(s.items||[]).some(i=>i.id===p.id&&i.qty-db.returns.filter(r=>r.saleId===s.id&&r.productId===p.id).reduce((a,r)=>a+(Number(r.qty)||0),0)>0));
  if(!eligible.length){$('scanReturnStatus').textContent='برای این بارکد فروشِ دارای تعداد مرجوع‌نشده پیدا نشد.';return;}
  if(eligible.length===1){commitScannedReturn(eligible[0].id,p.id);return;}
  $('scanReturnStatus').textContent='این کالا در چند فاکتور فروش رفته؛ فاکتور مربوط به همین مرجوعی را انتخاب کن:';
  $('returnResult').innerHTML=eligible.map(s=>`<div class="item">فاکتور ${escapeHTML(s.invoiceNo)} | ${escapeHTML(s.dateText||'')} | مشتری: ${escapeHTML(s.customer||'آزاد')}<button class="action orange" onclick="commitScannedReturn('${s.id}','${p.id}')">انتخاب و ثبت یک عدد مرجوعی</button></div>`).join('');
 }
-function commitScannedReturn(sid,pid){
- const s=db.sales.find(x=>x.id===sid),item=s?.items.find(x=>x.id===pid);
- if(!s||!item)return;
+async function commitScannedReturn(sid,pid,unitId=null){
+ const s=db.sales.find(x=>x.id===sid&&!x.voided),item=s?.items.find(x=>x.id===pid);
+ if(!s||!item)return false;
  const already=db.returns.filter(r=>r.saleId===sid&&r.productId===pid).reduce((a,r)=>a+(Number(r.qty)||0),0);
- if(item.qty-already<1)return alert('از این کالا در این فاکتور تعداد مرجوع‌نشده باقی نمانده است.');
+ if(item.qty-already<1)return alert('از این کالا در این فاکتور تعداد مرجوع‌نشده باقی نمانده است.'),false;
+ if(unitId&&(!(item.unitIds||[]).includes(unitId)||(db.returns||[]).some(r=>(r.unitIds||[]).includes(unitId))))return alert('این واحد در فاکتور قابل مرجوعی نیست یا قبلاً مرجوع شده است.'),false;
  openReturnInvoice(sid);
  const qty=$('rq_'+pid),condition=$('rs_'+pid),reason=$('rr_'+pid),method=$('rm_'+pid);
- if(!qty||!condition||!reason||!method)return alert('فرم مرجوعی آماده نشد؛ از روش ثبت دستی استفاده کن.');
+ if(!qty||!condition||!reason||!method)return alert('فرم مرجوعی آماده نشد؛ از روش ثبت دستی استفاده کن.'),false;
  qty.value='1';condition.value=$('scanReturnCondition').value;reason.value='مرجوعی با اسکن بارکد';method.value=$('scanReturnMethod').value;
- processReturn(sid,pid);
- $('scanReturnStatus').textContent='مرجوعی بارکد '+item.name+' ثبت شد؛ موجودی و گزارش فروش به‌روزرسانی شدند.';
- inputFocusReturnScanner();
+ const completed=await processReturn(sid,pid,unitId);
+ if(completed){$('scanReturnStatus').textContent='مرجوعی بارکد '+item.name+' ثبت شد؛ موجودی و گزارش فروش به‌روزرسانی شدند.';inputFocusReturnScanner();}
+ else $('scanReturnStatus').textContent='مرجوعی ثبت نشد؛ وضعیت و موجودی تغییر نکرد.';
+ return !!completed;
 }
 async function startReturnCamera(){
  try{
@@ -2488,7 +2500,7 @@ function openReturnInvoice(id){
   </div>`;
  }).join('');
 }
-async function processReturn(sid,pid){
+async function processReturn(sid,pid,preferredUnitId=null){
  const returnKey=sid+'|'+pid;
  if(returnProcessingKeys.has(returnKey))return alert('در حال ثبت مرجوعی این کالا هستیم؛ دوباره کلیک نکن.');
  let s=db.sales.find(x=>x.id===sid);
@@ -2511,13 +2523,14 @@ async function processReturn(sid,pid){
  let unitDiscount=(item.discount||0)/Math.max(1,item.qty);
  let unitRefund=Math.max(0,item.price-unitDiscount);
  let refund=Math.round(unitRefund*qty);
- const returnedUnitIds=unitIdsForReturn(item,sid,qty);
+ const availableReturnUnitIds=unitIdsForReturn(item,sid,qty);
+ const returnedUnitIds=preferredUnitId&&qty===1&&availableReturnUnitIds.includes(preferredUnitId)?[preferredUnitId]:availableReturnUnitIds;
+ if((item.unitIds||[]).length&&returnedUnitIds.length!==qty){returnProcessingKeys.delete(returnKey);return alert('شناسه واحدهای فروخته‌شده برای مرجوعی کامل نیست؛ لطفاً فاکتور را بررسی کن.'),false;}
  const unitCosts=returnedUnitIds.map(id=>{const u=db.stockUnits.find(x=>x.id===id);return Math.max(0,Number(u?.unitCost??item.unitCosts?.[(item.unitIds||[]).indexOf(id)]??item.unitCost??item.buy??item.originalCost)||0);});
  const unitCost=unitCosts.length?unitCosts.reduce((a,b)=>a+b,0)/unitCosts.length:Number(item.unitCost??item.buy??item.originalCost)||0;
  let profitImpact=condition==='good'
   ?unitCosts.reduce((sum,cost)=>sum+unitRefund-cost,0)
   :unitRefund*qty;
- if((item.unitIds||[]).length&&returnedUnitIds.length!==qty)return alert('شناسه واحدهای فروخته‌شده برای مرجوعی کامل نیست؛ لطفاً فاکتور را بررسی کن.');
  let r={id:uid(),saleId:sid,invoiceNo:s.invoiceNo,productId:pid,productName:item.name,qty,unitIds:returnedUnitIds,condition,reason,refund,profitImpact,...stamp()};
 
  db.returns.push(r);
@@ -2557,11 +2570,12 @@ async function processReturn(sid,pid){
  s.returnedTotal=(s.returnedTotal||0)+refund;
  log('مرجوعی','فاکتور '+s.invoiceNo+'؛ '+item.name+'؛ '+qty);
 
- if(!save()){db=JSON.parse(returnSnapshot);normalizeDB();returnProcessingKeys.delete(returnKey);return;}
- if(!await commitCriticalMutation(returnSnapshot,'مرجوعی')){returnProcessingKeys.delete(returnKey);return;}
+ if(!save()){db=JSON.parse(returnSnapshot);normalizeDB();returnProcessingKeys.delete(returnKey);return false;}
+ if(!await commitCriticalMutation(returnSnapshot,'مرجوعی')){returnProcessingKeys.delete(returnKey);return false;}
  returnProcessingKeys.delete(returnKey);
  refresh();
  alert('مرجوعی ثبت شد؛ مبلغ '+money(refund)+' تومان');
+ return true;
 }
 function renderProductCardex(){
  const host=$('productCardexResult');if(!host)return;
