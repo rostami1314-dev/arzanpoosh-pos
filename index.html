@@ -1767,7 +1767,7 @@ function showAutocomplete(input){
  const productValues=products.flatMap(p=>[p.name,p.barcode,p.color,p.size,p.brand,p.category,p.fit,p.print,p.fabric,p.detail]);
  const searchSources={
   pName:products.map(p=>p.name),pSearch:productValues,inventoryOverviewSearch:productValues,inventoryMovementSearch:productValues,
-  productCardexSearch:productValues,labelSearch:productValues,adjustSearch:productValues,
+  productCardexSearch:productValues,adjustSearch:productValues,
   sellSearch:productValues,saleCustomer:(db?.customers||[]).map(c=>c.name),
   buySupplier:(db?.suppliers||[]).map(x=>x.name),
   recycleBarcode:products.map(p=>p.barcode),
@@ -3906,7 +3906,6 @@ function handleFieldBarcodeValue(raw){
  else if(id==='barcodeAssignScanInput'&&window.pendingBarcodeAssignProductId){const pid=window.pendingBarcodeAssignProductId;window.pendingBarcodeAssignProductId=null;assignScannedBarcodeToProduct(pid,value);}
  else if(id==='inventoryMovementSearch')renderInventoryMovements();
  else if(id==='productCardexSearch')renderProductCardex();
- else if(id==='labelSearch')renderLabels();
  else if(id==='recycleBarcode')findRecycleBarcode();
 }
 async function startFieldBarcodeScan(targetId){
