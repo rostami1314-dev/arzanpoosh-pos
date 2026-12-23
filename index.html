@@ -365,7 +365,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <button onclick="tab('suppliers',this)">تأمین‌کنندگان</button>
 <button onclick="tab('cash',this)">صندوق و هزینه</button>
 <button onclick="tab('reports',this)">گزارش‌ها</button>
-<button onclick="tab('labels',this)">طراحی لیبل</button>
+
 <button onclick="tab('barcodeRecycle',this)">بازیافت بارکد</button>
 <button onclick="tab('backup',this)">تنظیمات و پشتیبانی</button>
 </nav>
@@ -756,8 +756,8 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <div class="card">
 <h3>گزارش عملکرد</h3>
 <div class="grid">
-<div><label>از تاریخ</label><input type="date" id="fromDate"></div>
-<div><label>تا تاریخ</label><input type="date" id="toDate"></div>
+<div><label>از تاریخ</label><input type="text" id="fromDate" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" autocomplete="off"></div>
+<div><label>تا تاریخ</label><input type="text" id="toDate" inputmode="numeric" placeholder="۱۴۰۵/۱۲/۲۹" autocomplete="off"></div>
 </div>
 <button class="action" onclick="renderReports()">نمایش گزارش</button>
 <button class="action gray" onclick="print()">چاپ گزارش</button>
@@ -825,7 +825,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 
 </section>
 
-<section id="labels">
+<section id="labels" hidden>
 <div class="card">
 <h3>طراح حرفه‌ای لیبل</h3>
 <div class="grid">
@@ -2881,10 +2881,28 @@ function renderHome(){
 }
 /* گزارش‌ها */
 
+function jalaliReportDateToISO(value){
+ const raw=normalizeVoiceText(value).replace(/[.\\-]/g,'/').trim();
+ if(!raw)return '';
+ const parts=raw.split('/').map(Number);
+ if(parts.length!==3||parts.some(n=>!Number.isInteger(n)))return '';
+ const [jy,jm,jd]=parts;
+ if(jy<1300||jy>1500||jm<1||jm>12||jd<1||jd>31)return '';
+ const base=new Date(jy+621,2,20,12,0,0);
+ for(let offset=-4;offset<=5;offset++){
+  const candidate=new Date(base);candidate.setDate(base.getDate()+offset);
+  const p=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(candidate);
+  const got={};p.forEach(x=>{if(x.type!=='literal')got[x.type]=Number(x.value);});
+  if(got.year===jy&&got.month===jm&&got.day===jd)return candidate.getFullYear()+'-'+String(candidate.getMonth()+1).padStart(2,'0')+'-'+String(candidate.getDate()).padStart(2,'0');
+ }
+ return '';
+}
 function renderReports(){
  if(!$('reportList'))return;
-
- let from=$('fromDate').value,to=$('toDate').value;
+ const from=jalaliReportDateToISO($('fromDate').value),to=jalaliReportDateToISO($('toDate').value);
+ if($('fromDate').value.trim()&&!from){alert('تاریخ شروع را به شکل ۱۴۰۵/۱۰/۰۲ وارد کنید.');return;}
+ if($('toDate').value.trim()&&!to){alert('تاریخ پایان را به شکل ۱۴۰۵/۱۰/۰۲ وارد کنید.');return;}
+ if(from&&to&&from>to){alert('تاریخ شروع نباید بعد از تاریخ پایان باشد.');return;}
  let valid=d=>(!from||d>=from)&&(!to||d<=to);
 
  let arr=db.sales.filter(s=>valid(s.day)&&!s.voided);
@@ -4030,8 +4048,8 @@ function updateAssistantConnectivity(){
   ?'اینترنت وصل است؛ قابلیت‌های آنلاین پس از اتصال سرویس هوش مصنوعی فعال می‌شوند. امکانات محلی هم در دسترس‌اند.'
   :'اینترنت قطع است؛ حالت دستی فعال است. از کادر نوشتن فرمان و بخش‌های برنامه استفاده کنید.';
  if(start){
-  start.disabled=!online||!((window.SpeechRecognition||window.webkitSpeechRecognition));
-  start.title=!online?'برای تشخیص گفتار آنلاین، اینترنت لازم است.': 'شروع تشخیص گفتار';
+  start.disabled=!((window.SpeechRecognition||window.webkitSpeechRecognition));
+  start.title=!((window.SpeechRecognition||window.webkitSpeechRecognition))?'تشخیص گفتار در این دستگاه پشتیبانی نمی‌شود.':(!online?'تشخیص گفتار مرورگر ممکن است به اینترنت نیاز داشته باشد.':'شروع تشخیص گفتار');
   if(!online)start.textContent='🎤 گفتار آنلاین خاموش';
   else start.textContent='🎤 شروع شنیدن';
  }
@@ -4612,7 +4630,7 @@ function runVoiceCommand(rawOverride){
  }
  if(voiceProductIntent(q,raw)){voiceRegisterProduct(raw,q);return;}
  if(voiceSellIntent(q)){voiceSellProduct(raw,q);return;}
- if(voiceHandleBusinessCommand(q))return;
+ if(await voiceHandleBusinessCommand(q))return;
  const navCommands=[
   {id:'home',words:['داشبورد','صفحه اصلی','خانه','سەرەکی']},
   {id:'products',words:['کالا','کالاها','انبار','موجودی','موجودی کالا','کاڵا','کۆگا']},
