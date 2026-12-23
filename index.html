@@ -395,7 +395,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 
 .jalali-calendar-modal{position:fixed;inset:0;z-index:30000;background:#0008;display:flex;align-items:center;justify-content:center;padding:14px}.jalali-calendar{width:min(330px,100%);max-height:80vh;overflow:auto;background:var(--card,#fff);color:var(--text,#222);border-radius:14px;padding:12px;box-shadow:0 12px 36px #0004}.jalali-cal-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px}.jalali-cal-head b{font-size:14px}.jalali-cal-head .action{padding:7px 8px;font-size:11px;min-height:32px}.jalali-week,.jalali-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}.jalali-week span{font-size:11px;font-weight:bold;padding:6px 0;color:var(--muted,#666)}.jalali-day{min-width:0;height:36px;border:0;border-radius:8px;background:var(--input,#f1f5f9);color:inherit;font:13px Tahoma}.jalali-day.selected{background:var(--primary,#2563eb);color:#fff}.jalali-day.empty{background:transparent}
 /* اصلاح ریشه‌ای سرریز افقی در همه بخش‌ها؛ اسکرول افقی فقط داخل جدول‌های عریض */
-html,body{width:100%;max-width:100%;min-width:0;overflow-x:clip}
+html,body{width:100%;max-width:100%;min-width:0;overflow-x:hidden;overflow-x:clip}
 body{position:relative}
 main,main>section,section.active,.card,.voice-panel,.dash-two,.dash-metrics,
 .grid,.grid3,.row,.sale-cart-card,.sale-cart-line,.sale-cart-info,
