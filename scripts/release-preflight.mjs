@@ -33,7 +33,7 @@ const checks = [
   ['بسته‌های بومی دوربین، گفتار و Drive', ['@capacitor-mlkit/barcode-scanning','@capacitor-community/speech-recognition'].every(x => JSON.stringify(packageJson.dependencies || {}).includes(x)) && typeof packageJson.scripts?.['android:bundle-drive'] === 'string'],
   ['ساخت نسخه Release با امضای امن', /BUILD_VARIANT=release/.test(workflow) && /signingConfigs\.release/.test(workflow) && /ANDROID_KEYSTORE_BASE64/.test(workflow)],
   ['صحت نحوی همه اسکریپت‌های درون صفحه', inlineScripts.length > 0 && scriptSyntaxOk],
-  ['مهار سرریز افقی در کل برنامه', html.includes('html,body{width:100%;max-width:100%;min-width:0;overflow-x:clip}') && html.includes('main,main>section,section.active,.card,.voice-panel')],
+  ['مهار سرریز افقی در کل برنامه', html.includes('html,body{width:100%;max-width:100%;min-width:0;overflow-x:hidden;overflow-x:clip}') && html.includes('main,main>section,section.active,.card,.voice-panel')],
   ['محدود ماندن ردیف‌ها و عناصر انعطاف‌پذیر در عرض صفحه', html.includes('.row>*{min-width:0;max-width:100%}') && html.includes('.grid>*,.grid3>*{min-width:0;max-width:100%}')],
   ['اسکرول افقی محدود به محفظه جدول‌ها', html.includes('.tablewrap,.table-wrap,.invoice-table-wrap,.cardex-table-wrap{') && html.includes('overflow-x:auto;overflow-y:hidden')],
   ['بانک بارکد داخلی و سری افزایشی', /function appendBarcodeBank\(/.test(html) && /function barcodeBankCode\(/.test(html) && /function ensureBarcodeBank\(/.test(html)],
