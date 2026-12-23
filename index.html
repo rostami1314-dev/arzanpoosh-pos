@@ -597,6 +597,16 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <label>سایزها (مثلاً ۳۵، ۴۰، ۴۵)</label><input id="bulkSizes" placeholder="۳۵، ۴۰، ۴۵">
 <div class="row"><div style="flex:1"><label>موجودی پیش‌فرض ترکیب‌های جدید</label><input id="bulkDefaultQty" type="number" min="0" step="1" value="0"></div><button class="action gray" type="button" onclick="buildBulkVariantMatrix()">ساخت / به‌روزرسانی جدول</button></div>
 <div class="row"><button class="action gray" type="button" onclick="applyBulkDefaultQty()">اعمال موجودی پیش‌فرض به ترکیب‌های جدید</button></div>
+<div class="card" style="padding:10px;margin:10px 0;background:#f8fafc">
+ <b>گروه قیمت سایزها</b>
+ <p class="muted">سایزهایی را که قیمت خرید و فروش یکسان دارند کنار هم بنویس؛ قیمت‌ها روی تمام رنگ‌های همان سایزها در جدول اعمال می‌شود.</p>
+ <div class="grid">
+  <div><label>سایزهای هم‌قیمت</label><input id="bulkPriceGroupSizes" placeholder="۳۵، ۴۰، ۴۵"></div>
+  <div><label>قیمت خرید واحد</label><input id="bulkGroupBuyPrice" type="number" min="0" placeholder="تومان"></div>
+  <div><label>قیمت فروش واحد</label><input id="bulkGroupSellPrice" type="number" min="0" placeholder="تومان"></div>
+ </div>
+ <button type="button" class="action purple" onclick="applyBulkPriceGroup()">اعمال قیمت به سایزهای انتخاب‌شده</button>
+</div>
 <div id="bulkVariantMatrix" class="tablewrap"></div>
 <button class="action green" type="button" onclick="saveBulkVariants()">ثبت ترکیب‌های جدید</button>
 </div>
@@ -734,6 +744,18 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <label>نام تأمین‌کننده</label><input id="buySupplier" list="supplierOptions" placeholder="نام عمده‌فروش را وارد یا انتخاب کن"><datalist id="supplierOptions"></datalist>
 <div class="grid"><div><label>شماره فاکتور فروشنده (اختیاری)</label><input id="buySupplierInvoiceNo" placeholder="شماره روی فاکتور"></div><div><label>توضیحات / بارنامه</label><input id="buyInvoiceNote" placeholder="توضیحات خرید"></div></div>
 <div class="row" style="justify-content:space-between"><b>اقلام فاکتور</b><button type="button" class="action" onclick="addPurchaseLine()">＋ افزودن کالا</button></div><div id="purchaseLines"></div>
+<div class="card" style="padding:10px;margin:10px 0;background:#f8fafc">
+ <b>ثبت خرید گروهی سایزهای هم‌قیمت</b>
+ <p class="muted">مدل و رنگ را انتخاب کن، سایزهایی را که قیمت خرید و فروش یکسان دارند وارد کن. برنامه برای هر سایز، قلم جداگانه به فاکتور اضافه می‌کند؛ تعداد هر قلم را بعداً می‌توانی جداگانه اصلاح کنی.</p>
+ <label>مدل و رنگ</label><select id="buyPriceGroupTarget"><option value="">انتخاب مدل و رنگ...</option></select>
+ <div class="grid">
+  <div><label>سایزهای هم‌قیمت</label><input id="buyPriceGroupSizes" placeholder="۳۵، ۴۰، ۴۵"></div>
+  <div><label>تعداد هر سایز</label><input id="buyPriceGroupQty" type="number" min="1" step="1" value="1"></div>
+  <div><label>قیمت خرید واحد</label><input id="buyPriceGroupCost" type="number" min="1" step="1" placeholder="تومان"></div>
+  <div><label>قیمت فروش واحد</label><input id="buyPriceGroupSell" type="number" min="0" step="1" placeholder="تومان"></div>
+ </div>
+ <button type="button" class="action purple" onclick="addPurchaseSizePriceGroup()">افزودن سایزهای این گروه به فاکتور</button>
+</div>
 <div class="grid">
 <div><label>تخفیف کل فاکتور</label><input id="buyInvoiceDiscount" type="number" min="0" value="0" oninput="updatePurchaseDraftTotals()"></div>
 <div><label>کرایه و هزینه جانبی</label><input id="buyShipping" type="number" min="0" value="0" oninput="updatePurchaseDraftTotals()"></div>
@@ -1606,6 +1628,9 @@ async function saveProduct(fromVoice=false){
 function splitBulkValues(value){
  return [...new Set(String(value||'').split(/[،,;؛\\n]+/).map(x=>x.trim()).filter(Boolean))];
 }
+function normalizeSizeGroupValue(value){
+ return String(value??'').trim().replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).toLowerCase();
+}
 function buildBulkVariantMatrix(){
  const colors=splitBulkValues($('bulkColors').value),sizes=splitBulkValues($('bulkSizes').value);
  if(!colors.length||!sizes.length)return alert('حداقل یک رنگ و یک سایز وارد کن.');
@@ -1616,14 +1641,34 @@ function buildBulkVariantMatrix(){
   const existing=db.products.find(p=>p.active!==false&&(p.modelId||p.id)===modelId&&String(p.color||'').trim()===color&&String(p.size||'').trim()===size);
   rows.push({color,size,existingId:existing?.id||'',existingStock:Number(existing?.stock)||0});
  }));
- const def=Number($('bulkDefaultQty').value||0);
- $('bulkVariantMatrix').innerHTML='<table><thead><tr><th>رنگ</th><th>سایز</th><th>وضعیت / موجودی جدید</th></tr></thead><tbody>'+rows.map((x,i)=>'<tr><td>'+escapeHTML(x.color)+'</td><td>'+escapeHTML(x.size)+'</td><td>'+(x.existingId?'<span class="bulk-variant-existing">قبلاً ثبت شده · موجودی '+money(x.existingStock)+'</span>':'<span class="bulk-variant-new">تنوع جدید</span><br><input class="qty-input bulkVariantQty" data-index="'+i+'" type="number" min="0" step="1" value="'+def+'" aria-label="موجودی '+escapeHTML(x.color)+' '+escapeHTML(x.size)+'">')+'</td></tr>').join('')+'</tbody></table><div class="muted">کل ترکیب‌ها: '+rows.length+' | قبلاً ثبت‌شده: '+rows.filter(x=>x.existingId).length+' | قابل ثبت جدید: '+rows.filter(x=>!x.existingId).length+'</div>';
+ const def=Number($('bulkDefaultQty').value||0),defaultBuy=Number($('pBuy').value||0),defaultSell=Number($('pPrice').value||0);
+ $('bulkVariantMatrix').innerHTML='<table><thead><tr><th>رنگ</th><th>سایز</th><th>موجودی</th><th>قیمت خرید واحد</th><th>قیمت فروش واحد</th></tr></thead><tbody>'+rows.map((x,i)=>'<tr><td>'+escapeHTML(x.color)+'</td><td>'+escapeHTML(x.size)+'</td><td>'+(x.existingId?'<span class="bulk-variant-existing">ثبت‌شده · موجودی '+money(x.existingStock)+'</span>':'<input class="qty-input bulkVariantQty" data-index="'+i+'" type="number" min="0" step="1" value="'+def+'" aria-label="موجودی '+escapeHTML(x.color)+' '+escapeHTML(x.size)+'">')+'</td><td>'+(x.existingId?'—':'<input class="qty-input bulkVariantBuy" data-index="'+i+'" type="number" min="0" step="1" value="'+defaultBuy+'" aria-label="قیمت خرید '+escapeHTML(x.color)+' '+escapeHTML(x.size)+'">')+'</td><td>'+(x.existingId?'—':'<input class="qty-input bulkVariantSell" data-index="'+i+'" type="number" min="0" step="1" value="'+defaultSell+'" aria-label="قیمت فروش '+escapeHTML(x.color)+' '+escapeHTML(x.size)+'">')+'</td></tr>').join('')+'</tbody></table><div class="muted">کل ترکیب‌ها: '+rows.length+' | قبلاً ثبت‌شده: '+rows.filter(x=>x.existingId).length+' | قابل ثبت جدید: '+rows.filter(x=>!x.existingId).length+'</div>';
  $('bulkVariantMatrix').dataset.rows=JSON.stringify(rows);
 }
 function applyBulkDefaultQty(){
  const value=Number($('bulkDefaultQty').value);
  if(!Number.isInteger(value)||value<0)return alert('موجودی پیش‌فرض باید عدد صحیح و غیرمنفی باشد.');
  document.querySelectorAll('.bulkVariantQty').forEach(input=>input.value=value);
+}
+function applyBulkPriceGroup(){
+ const sizes=new Set(splitBulkValues($('bulkPriceGroupSizes').value).map(normalizeSizeGroupValue));
+ const buy=Number($('bulkGroupBuyPrice').value),sell=Number($('bulkGroupSellPrice').value);
+ if(!sizes.size)return alert('سایزهای هم‌قیمت را وارد کن.');
+ if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(sell)||sell<0)return alert('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشد.');
+ let count=0;
+ sizes.forEach(size=>{
+  document.querySelectorAll('.bulkVariantBuy').forEach(input=>{
+   const rowIndex=Number(input.dataset.index),rows=JSON.parse($('bulkVariantMatrix').dataset.rows||'[]');
+   if(rows[rowIndex]&&normalizeSizeGroupValue(rows[rowIndex].size)===size){
+    input.value=buy;
+    const sellInput=document.querySelector('.bulkVariantSell[data-index="'+rowIndex+'"]');
+    if(sellInput)sellInput.value=sell;
+    count++;
+   }
+  });
+ });
+ if(!count)return alert('هیچ ترکیب جدیدی با این سایزها در جدول پیدا نشد.');
+ alert('قیمت گروه برای '+count+' ترکیب (در همه رنگ‌ها) اعمال شد. قبل از ثبت، جدول را بررسی کن.');
 }
 async function saveBulkVariants(){
  const name=$('pName').value.trim(),category=$('pCategory').value.trim(),brand=$('pBrand').value.trim();
@@ -1640,14 +1685,17 @@ async function saveBulkVariants(){
  if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(price)||price<0)return alert('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشند.');
  const modelId=$('pModelId').value||findModelId(name,category,brand);
  const inputs=[...document.querySelectorAll('.bulkVariantQty')],qtyByIndex=new Map(inputs.map(x=>[Number(x.dataset.index),Number(x.value)]));
+ const buyInputs=[...document.querySelectorAll('.bulkVariantBuy')],buyByIndex=new Map(buyInputs.map(x=>[Number(x.dataset.index),Number(x.value)]));
+ const sellInputs=[...document.querySelectorAll('.bulkVariantSell')],sellByIndex=new Map(sellInputs.map(x=>[Number(x.dataset.index),Number(x.value)]));
  const newRows=rows.filter(x=>!x.existingId);
  if(!newRows.length)return alert('تمام ترکیب‌های این مدل قبلاً ثبت شده‌اند؛ تنوع جدیدی برای ثبت وجود ندارد.');
  if(newRows.some(x=>!qtyByIndex.has(rows.indexOf(x))||!Number.isInteger(qtyByIndex.get(rows.indexOf(x)))||qtyByIndex.get(rows.indexOf(x))<0))return alert('موجودی هر ترکیب جدید باید عدد صحیح و غیرمنفی باشد.');
+ if(newRows.some(x=>!buyByIndex.has(rows.indexOf(x))||!Number.isSafeInteger(buyByIndex.get(rows.indexOf(x)))||buyByIndex.get(rows.indexOf(x))<0||!sellByIndex.has(rows.indexOf(x))||!Number.isSafeInteger(sellByIndex.get(rows.indexOf(x)))||sellByIndex.get(rows.indexOf(x))<0))return alert('قیمت خرید و فروش هر سایز باید عدد صحیح و غیرمنفی باشد.');
  const bulkSnapshot=JSON.stringify(db);
  const created=[];
  newRows.forEach(v=>{
-  const qty=qtyByIndex.get(rows.indexOf(v)),barcode='';
-  const p={id:uid(),modelId,name,category,fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),brand,color:v.color,size:v.size,buy,price,stock:qty,min:minStock,barcode,active:true,createdAt:Date.now(),updatedAt:Date.now()};
+  const index=rows.indexOf(v),qty=qtyByIndex.get(index),rowBuy=buyByIndex.get(index),rowSell=sellByIndex.get(index),barcode='';
+  const p={id:uid(),modelId,name,category,fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),brand,color:v.color,size:v.size,buy:rowBuy,price:rowSell,stock:qty,min:minStock,barcode,active:true,createdAt:Date.now(),updatedAt:Date.now()};
   db.products.push(p);if(p.stock)addStockMovement(p,p.stock,'موجودی اولیه','ثبت گروهی رنگ و سایز');created.push(p);
   log('ثبت گروهی کالا',name+' / '+v.color+' / '+v.size+' / بدون بارکد');
  });
@@ -2756,7 +2804,43 @@ function updatePurchaseDraftTotals(){
  const total=Math.max(0,gross-lineDiscount-discount+shipping),paid=Math.max(0,Number($('buyPaid')?.value)||0),host=$('purchaseDraftTotals');
  if(host)host.innerHTML='جمع قبل از تخفیف: <b>'+money(gross)+'</b> | تخفیف اقلام: <b>'+money(lineDiscount)+'</b> | تخفیف فاکتور: <b>'+money(discount)+'</b> | کرایه: <b>'+money(shipping)+'</b><hr>مبلغ نهایی: <b>'+money(total)+' تومان</b> | پرداخت فعلی: <b>'+money(($('buyPayMethod')?.value==='نسیه')?0:paid)+' تومان</b> | مانده قابل پرداخت: <b>'+money(Math.max(0,total-(($('buyPayMethod')?.value==='نسیه')?0:paid)))+' تومان</b>';
 }
-function fillProductSelect(){if(!$('purchaseLines'))return;if(!$('purchaseLines').children.length)addPurchaseLine();else document.querySelectorAll('.purchase-line').forEach(row=>{const input=row.querySelector('.buy-line-product'),list=input&&$(input.getAttribute('list'));if(list)list.innerHTML=purchaseProductOptions(input.getAttribute('list'));});updatePurchaseDraftTotals();}
+function updatePurchasePriceGroupTargets(){
+ const select=$('buyPriceGroupTarget');if(!select)return;
+ const current=select.value,groups=new Map();
+ (db.products||[]).filter(p=>p.active!==false&&p.size).forEach(p=>{
+  const modelId=p.modelId||p.id,color=String(p.color||'').trim(),key=encodeURIComponent(modelId)+'~'+encodeURIComponent(color);
+  if(!groups.has(key))groups.set(key,{name:p.name,modelId,color});
+ });
+ select.innerHTML='<option value="">انتخاب مدل و رنگ...</option>'+[...groups.entries()].map(([key,g])=>'<option value="'+escapeHTML(key)+'">'+escapeHTML(g.name+(g.color?' / '+g.color:''))+'</option>').join('');
+ if([...select.options].some(o=>o.value===current))select.value=current;
+}
+function addPurchaseSizePriceGroup(){
+ const target=$('buyPriceGroupTarget')?.value||'',sizes=splitBulkValues($('buyPriceGroupSizes')?.value||'').map(normalizeSizeGroupValue),qty=Number($('buyPriceGroupQty')?.value),cost=Number($('buyPriceGroupCost')?.value),sell=Number($('buyPriceGroupSell')?.value);
+ if(!target)return alert('ابتدا مدل و رنگ را انتخاب کن.');
+ if(!sizes.length)return alert('سایزهای هم‌قیمت را وارد کن.');
+ if(!Number.isInteger(qty)||qty<1||!Number.isSafeInteger(cost)||cost<1||!Number.isSafeInteger(sell)||sell<0)return alert('تعداد و قیمت‌های گروه معتبر نیستند.');
+ let modelId='',color='';
+ try{const parts=target.split('~');modelId=decodeURIComponent(parts[0]||'');color=decodeURIComponent(parts[1]||'');}catch(e){return alert('مدل انتخاب‌شده معتبر نیست.');}
+ const matches=(db.products||[]).filter(p=>p.active!==false&&(p.modelId||p.id)===modelId&&String(p.color||'').trim()===color&&sizes.includes(normalizeSizeGroupValue(p.size)));
+ if(!matches.length)return alert('برای این مدل، رنگ و سایزهای انتخاب‌شده کالایی در انبار ثبت نشده است.');
+ let added=0,updated=0;
+ matches.forEach(p=>{
+  const row=[...document.querySelectorAll('.purchase-line')].find(x=>x.querySelector('.buy-line-product-id')?.value===p.id);
+  if(row){
+   row.querySelector('.buy-line-qty').value=qty;
+   row.querySelector('.buy-line-cost').value=cost;
+   row.querySelector('.buy-line-price').value=sell;
+   updated++;
+  }else{
+   addPurchaseLine({productId:p.id,qty,cost,sellPrice:sell});
+   added++;
+  }
+ });
+ updatePurchaseDraftTotals();
+ const found=new Set(matches.map(p=>normalizeSizeGroupValue(p.size))),missing=sizes.filter(x=>!found.has(x));
+ alert('گروه قیمت اعمال شد؛ '+added+' قلم جدید اضافه و '+updated+' قلم موجود به‌روزرسانی شد.'+(missing.length?' سایزهای پیدا‌نشده: '+missing.join('، '):''));
+}
+function fillProductSelect(){if(!$('purchaseLines'))return;if(!$('purchaseLines').children.length)addPurchaseLine();else document.querySelectorAll('.purchase-line').forEach(row=>{const input=row.querySelector('.buy-line-product'),list=input&&$(input.getAttribute('list'));if(list)list.innerHTML=purchaseProductOptions(input.getAttribute('list'));});updatePurchasePriceGroupTargets();updatePurchaseDraftTotals();}
 
 function getSupplier(name){
  let s=db.suppliers.find(x=>x.name.trim().toLowerCase()===name.trim().toLowerCase());
