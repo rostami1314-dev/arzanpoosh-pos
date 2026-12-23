@@ -1383,6 +1383,9 @@ function releaseUnitBarcode(unit,reason){
  const active=currentBarcodeAssignment(unit.id);
  if(active){active.releasedAt=Date.now();active.releaseReason=reason||'آزادسازی بارکد';}
  const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
+ const otherUse=(db.stockUnits||[]).find(x=>x.id!==unit.id&&normalizeBarcode(x.barcode)===code);
+ if(entry&&otherUse)return false;
+ if(entry&&entry.unitId&&entry.unitId!==unit.id)return false;
  if(entry){
   entry.lastUnitId=unit.id;entry.lastProductId=unit.productId;
   entry.releasedAt=Date.now();entry.releaseReason=reason||'آزادسازی بارکد';
@@ -1399,6 +1402,9 @@ function retireUnitBarcode(unit,reason){
  const active=currentBarcodeAssignment(unit.id);
  if(active){active.releasedAt=Date.now();active.releaseReason=reason||'خروج دائمی بارکد';}
  const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
+ const otherUse=(db.stockUnits||[]).find(x=>x.id!==unit.id&&normalizeBarcode(x.barcode)===code);
+ if(entry&&otherUse)return false;
+ if(entry&&entry.unitId&&entry.unitId!==unit.id)return false;
  if(entry){
   entry.status='retired';entry.retiredAt=Date.now();entry.retireReason=reason||'خروج دائمی بارکد';
   entry.lastUnitId=unit.id;entry.lastProductId=unit.productId;
