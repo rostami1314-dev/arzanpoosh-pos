@@ -2689,21 +2689,39 @@ function renderReturns(){
 
 /* خرید و تأمین‌کنندگان */
 
-function purchaseProductOptions(selected=''){
- return '<option value="">انتخاب کالا / تنوع</option>'+db.products.filter(p=>p.active!==false).map(p=>'<option value="'+escapeHTML(p.id)+'" '+(p.id===selected?'selected':'')+'>'+escapeHTML(p.name+' '+(p.color||'')+' '+(p.size||''))+'</option>').join('');
+function purchaseProductOptions(listId,selected=''){
+ return db.products.filter(p=>p.active!==false).map(p=>{
+  const label=[p.name,p.color,p.size].filter(Boolean).join(' - ');
+  return '<option data-product-id="'+escapeHTML(p.id)+'" value="'+escapeHTML(label)+'"></option>';
+ }).join('');
+}
+function resolvePurchaseLineProduct(input){
+ const row=input.closest('.purchase-line');if(!row)return null;
+ const value=String(input.value||'').trim(),listId=input.getAttribute('list'),list=$(listId);
+ const option=list?[...list.options].find(o=>o.value===value):null;
+ const p=option?db.products.find(x=>x.id===option.dataset.productId&&x.active!==false):null;
+ row.querySelector('.buy-line-product-id').value=p?p.id:'';
+ return p;
 }
 function addPurchaseLine(values={}){
  const host=$('purchaseLines');if(!host)return;
+ const listId='purchaseProductOptions_'+uid().replace(/[^a-zA-Z0-9_-]/g,'');
  const row=document.createElement('div');row.className='purchase-line card';row.style.cssText='padding:10px;margin:8px 0;border:1px solid #e2e8f0;box-shadow:none';
- row.innerHTML='<label>کالا و تنوع</label><select class="buy-line-product" onchange="updatePurchaseLinePrice(this)">'+purchaseProductOptions(values.productId||'')+'</select>'+
+ row.innerHTML='<label>نام کالا / رنگ / سایز</label><input class="buy-line-product" list="'+listId+'" placeholder="نام کالا را تایپ یا از پیشنهادها انتخاب کن" autocomplete="off" value="">'+
+ '<datalist id="'+listId+'">'+purchaseProductOptions(listId)+'</datalist><input type="hidden" class="buy-line-product-id" value="">'+
  '<div class="grid"><div><label>تعداد</label><input class="buy-line-qty" type="number" min="1" step="1" value="'+(Number(values.qty)||1)+'" oninput="updatePurchaseDraftTotals()"></div>'+
  '<div><label>قیمت خرید واحد</label><input class="buy-line-cost" type="number" min="1" step="1" value="'+(Number(values.cost)||'')+'" oninput="updatePurchaseDraftTotals()"></div>'+
  '<div><label>تخفیف این قلم</label><input class="buy-line-discount" type="number" min="0" step="1" value="'+(Number(values.discount)||0)+'" oninput="updatePurchaseDraftTotals()"></div>'+
  '<div><label>قیمت فروش جدید (اختیاری)</label><input class="buy-line-price" type="number" min="0" step="1" value="'+(Number(values.sellPrice)||0)+'" placeholder="بدون تغییر قیمت"></div></div>'+
  '<button type="button" class="action red small-btn" onclick="this.closest(\'.purchase-line\').remove();updatePurchaseDraftTotals()">حذف این قلم</button>';
- host.appendChild(row);updatePurchaseDraftTotals();
+ host.appendChild(row);
+ const input=row.querySelector('.buy-line-product');
+ input.addEventListener('input',()=>{const p=resolvePurchaseLineProduct(input);if(p)updatePurchaseLinePrice(input);});
+ input.addEventListener('change',()=>{const p=resolvePurchaseLineProduct(input);if(p)updatePurchaseLinePrice(input);});
+ if(values.productId){const p=db.products.find(x=>x.id===values.productId);if(p){input.value=[p.name,p.color,p.size].filter(Boolean).join(' - ');resolvePurchaseLineProduct(input);}}
+ updatePurchaseDraftTotals();
 }
-function updatePurchaseLinePrice(select){const p=db.products.find(x=>x.id===select.value),row=select.closest('.purchase-line');if(p&&row)row.querySelector('.buy-line-price').value=String(Number(p.price)||0);updatePurchaseDraftTotals();}
+function updatePurchaseLinePrice(input){const p=resolvePurchaseLineProduct(input),row=input.closest('.purchase-line');if(p&&row)row.querySelector('.buy-line-price').value=String(Number(p.price)||0);updatePurchaseDraftTotals();}
 function syncPurchaseSellingPrice(){return;}
 function updatePurchaseDraftTotals(){
  const rows=[...document.querySelectorAll('.purchase-line')],gross=rows.reduce((n,row)=>n+(Number(row.querySelector('.buy-line-qty')?.value)||0)*(Number(row.querySelector('.buy-line-cost')?.value)||0),0);
@@ -2711,7 +2729,7 @@ function updatePurchaseDraftTotals(){
  const total=Math.max(0,gross-lineDiscount-discount+shipping),paid=Math.max(0,Number($('buyPaid')?.value)||0),host=$('purchaseDraftTotals');
  if(host)host.innerHTML='جمع قبل از تخفیف: <b>'+money(gross)+'</b> | تخفیف اقلام: <b>'+money(lineDiscount)+'</b> | تخفیف فاکتور: <b>'+money(discount)+'</b> | کرایه: <b>'+money(shipping)+'</b><hr>مبلغ نهایی: <b>'+money(total)+' تومان</b> | مانده قبل از اعتبار: <b>'+money(Math.max(0,total-paid))+' تومان</b>';
 }
-function fillProductSelect(){if(!$('purchaseLines'))return;if(!$('purchaseLines').children.length)addPurchaseLine();else document.querySelectorAll('.buy-line-product').forEach(select=>{const selected=select.value;select.innerHTML=purchaseProductOptions(selected);});updatePurchaseDraftTotals();}
+function fillProductSelect(){if(!$('purchaseLines'))return;if(!$('purchaseLines').children.length)addPurchaseLine();else document.querySelectorAll('.purchase-line').forEach(row=>{const input=row.querySelector('.buy-line-product'),list=input&&$(input.getAttribute('list'));if(list)list.innerHTML=purchaseProductOptions(input.getAttribute('list'));});updatePurchaseDraftTotals();}
 
 function getSupplier(name){
  let s=db.suppliers.find(x=>x.name.trim().toLowerCase()===name.trim().toLowerCase());
@@ -2728,7 +2746,7 @@ async function recordPurchase(){
  if(!Number.isSafeInteger(paid)||paid<0||!Number.isSafeInteger(discount)||discount<0||!Number.isSafeInteger(shipping)||shipping<0)return alert('مبلغ پرداخت، تخفیف و کرایه باید عدد صحیح و غیرمنفی باشند.');
  const lines=[];let gross=0,lineDiscount=0;
  for(const row of rows){
-  const productId=row.querySelector('.buy-line-product')?.value,p=db.products.find(x=>x.id===productId&&x.active!==false),qty=Number(row.querySelector('.buy-line-qty')?.value),cost=Number(row.querySelector('.buy-line-cost')?.value),ld=Number(row.querySelector('.buy-line-discount')?.value)||0,sellPrice=Number(row.querySelector('.buy-line-price')?.value)||0;
+  const productId=row.querySelector('.buy-line-product-id')?.value,p=db.products.find(x=>x.id===productId&&x.active!==false),qty=Number(row.querySelector('.buy-line-qty')?.value),cost=Number(row.querySelector('.buy-line-cost')?.value),ld=Number(row.querySelector('.buy-line-discount')?.value)||0,sellPrice=Number(row.querySelector('.buy-line-price')?.value)||0;
   if(!p||!Number.isSafeInteger(qty)||qty<1||!Number.isSafeInteger(cost)||cost<=0||!Number.isSafeInteger(ld)||ld<0||ld>qty*cost||!Number.isSafeInteger(sellPrice)||sellPrice<0)return alert('یکی از اقلام فاکتور ناقص یا نامعتبر است؛ کالا، تعداد و قیمت خرید را بررسی کن.');
   const subtotal=qty*cost;gross+=subtotal;lineDiscount+=ld;lines.push({p,qty,cost,lineDiscount:ld,sellPrice,subtotal});
  }
