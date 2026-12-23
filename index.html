@@ -878,41 +878,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 
 </section>
 
-<section id="labels" hidden>
-<div class="card">
-<h3>طراح حرفه‌ای لیبل</h3>
-<div class="grid">
-<div><label>عرض لیبل (میلی‌متر)</label><input id="ldWidth" type="number" min="15" max="120" value="40" oninput="updateLabelPreview()"></div>
-<div><label>ارتفاع لیبل (میلی‌متر)</label><input id="ldHeight" type="number" min="10" max="100" value="30" oninput="updateLabelPreview()"></div>
-<div><label>حاشیه چاپ (میلی‌متر)</label><input id="ldMargin" type="number" min="0" max="5" step=".5" value="1" oninput="updateLabelPreview()"></div>
-</div>
-<div class="notice">عناصر را با انگشت روی پیش‌نمایش جابه‌جا کن یا مختصات دقیق را تغییر بده. همه اندازه‌ها برحسب میلی‌متر هستند.</div>
-<div class="row"><button class="action gray" onclick="addLabelText()">افزودن نوشته دلخواه</button><button class="action gray" onclick="addLabelBarcode()">افزودن بارکد دیگر</button></div>
-<div class="grid"><div><label>نام قالب</label><input id="labelTemplateName" placeholder="مثلاً لیبل قیمت"></div><div><label>قالب‌های ذخیره‌شده</label><select id="labelTemplateSelect" onchange="loadLabelTemplate(this.value)"><option value="">انتخاب قالب</option></select></div></div>
-<div class="row"><button class="action gray" onclick="saveLabelTemplate()">ذخیره به‌عنوان قالب جدید</button><button class="action red" onclick="deleteLabelTemplate()">حذف قالب انتخابی</button></div>
-<div id="labelElementControls"></div>
-<div class="grid">
-<button class="action gray" onclick="resetLabelDesign()">بازگشت به طرح اولیه</button>
-<button class="action green" onclick="saveLabelDesign()">ذخیره طرح لیبل</button>
-</div>
-<h4>پیش‌نمایش زنده</h4>
-<div style="overflow:auto;background:#e8edf3;padding:12px;border-radius:10px;text-align:center">
-<div id="labelPreview" style="display:inline-block"></div>
-</div>
-<p class="muted">پیش‌نمایش تقریبی است؛ اندازه نهایی را در پنجره چاپ و تنظیمات چاپگر روی مقیاس ۱۰۰٪ کنترل کن.</p>
-</div>
-<div class="card">
-<h3>انتخاب کالا و تعداد چاپ</h3>
-<div class="row"><input id="labelSearch" placeholder="نام یا بارکد" oninput="renderLabels()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('labelSearch')">📷</button></div>
-<div class="row">
-<button class="action gray" onclick="selectAllLabels()">انتخاب همه نتایج</button>
-<button class="action gray" onclick="clearLabelSelection()">لغو انتخاب‌ها</button>
-</div>
-<div id="labelList"></div>
-<div class="notice">برای هر کالا تعداد دلخواه چاپ را وارد کن؛ مثلاً ۱۲ یعنی از همان بارکد ۱۲ لیبل چاپ می‌شود.</div>
-<button class="action green" onclick="printLabels()">چاپ لیبل‌های انتخاب‌شده</button>
-</div>
-</section>
+
 
 <section id="barcodeRecycle">
 <div class="card">
@@ -1292,9 +1258,6 @@ function refresh(){
  safeRender('انبارگردانی',renderStocktake);
  safeRender('بستن صندوق',renderCashClosing);
  safeRender('بازیافت بارکد',renderBarcodeRecycle);
- if($('labelElementControls')&&!$('labelElementControls').dataset.ready){
-  safeRender('طراح لیبل',()=>{renderLabelDesigner();$('labelElementControls').dataset.ready='1';});
- }
  safeRender('فروش‌های اخیر',renderSalesMini);
  safeRender('فهرست کالا',fillProductSelect);
  safeRender('سوابق',renderAudit);
@@ -3380,158 +3343,7 @@ function renderLabelDesigner(){
  const d=labelDesign();
  $('ldWidth').value=d.width;$('ldHeight').value=d.height;$('ldMargin').value=d.margin??1;
  $('labelElementControls').innerHTML=Object.entries(d.elements).map(([key,e])=>
-  '<div class="item"><b>'+escapeHTML(e.label||key)+'</b><label><input type="checkbox" id="le_'+key+'_show" '+(e.show?'checked':'')+' onchange="updateLabelPreview()"> نمایش</label>'+
-  (e.kind==='customText'?'<label>متن نوشته</label><input id="le_'+key+'_text" value="'+escapeHTML(e.text||'')+'" oninput="updateLabelPreview()">':'')+
-  (e.kind==='barcode'?'<label>نوع بارکد</label><select id="le_'+key+'_barcodeType" onchange="updateLabelPreview()"><option value="EAN13" '+((e.barcodeType||'EAN13')==='EAN13'?'selected':'')+'>EAN-13 (فقط بارکد ۱۳ رقمی)</option><option value="CODE128B" '+(e.barcodeType==='CODE128B'?'selected':'')+'>Code 128B (حروف و اعداد انگلیسی)</option></select>':'')+
-  '<div class="grid">'+['x','y','w','h','font','rotate'].map(k=>'<div><label>'+({x:'موقعیت X',y:'موقعیت Y',w:'عرض',h:'ارتفاع',font:'اندازه فونت',rotate:'چرخش درجه'}[k])+'</label><input type="number" step=".5" id="le_'+key+'_'+k+'" value="'+(e[k]??0)+'" oninput="updateLabelPreview()"></div>').join('')+
-  '</div><label><input type="checkbox" id="le_'+key+'_bold" '+(e.bold?'checked':'')+' onchange="updateLabelPreview()"> ضخیم</label><button class="action red small-btn" onclick="removeLabelElement(\''+key+'\')">حذف عنصر</button></div>'
- ).join('');
- renderLabelTemplates();updateLabelPreview();
-}
-function readLabelDesign(){
- const d={width:Number($('ldWidth').value),height:Number($('ldHeight').value),margin:Number($('ldMargin').value),elements:{}};
- for(const [key,base] of Object.entries(labelDesign().elements)){
-  const get=k=>Number($('le_'+key+'_'+k)?.value);
-  d.elements[key]={...base,x:get('x'),y:get('y'),w:get('w'),h:get('h'),font:get('font'),rotate:get('rotate'),show:$('le_'+key+'_show').checked,bold:$('le_'+key+'_bold').checked};
-  if(base.kind==='customText')d.elements[key].text=$('le_'+key+'_text').value;
-  if(base.kind==='barcode')d.elements[key].barcodeType=$('le_'+key+'_barcodeType').value;
- }
- return d;
-}
-function validateLabelDesign(d){
- if(!Number.isFinite(d.width)||d.width<15||d.width>120||!Number.isFinite(d.height)||d.height<10||d.height>100||!Number.isFinite(d.margin)||d.margin<0||d.margin>5)return false;
- return Object.values(d.elements).every(e=>[e.x,e.y,e.w,e.h,e.font,e.rotate].every(Number.isFinite)&&e.x>=0&&e.y>=0&&e.w>0&&e.h>0&&e.font>=4&&e.font<=36&&e.x+e.w<=d.width&&e.y+e.h<=d.height&&Math.abs(e.rotate)<=180);
-}
-function addLabelText(){
- const d=readLabelDesign();if(!validateLabelDesign(d))return alert('ابتدا طرح فعلی را اصلاح کن.');
- const id='txt_'+uid();d.elements[id]={label:'نوشته دلخواه',kind:'customText',text:'متن دلخواه',x:2,y:2,w:30,h:5,font:9,bold:false,show:true,rotate:0};
- db.settings.labelDesign=d;renderLabelDesigner();
-}
-function addLabelBarcode(){
- const d=readLabelDesign();if(!validateLabelDesign(d))return alert('ابتدا طرح فعلی را اصلاح کن.');
- const id='bar_'+uid();d.elements[id]={label:'بارکد اضافی',kind:'barcode',barcodeType:'CODE128B',x:2,y:2,w:34,h:8,font:7,bold:false,show:true,rotate:0};
- db.settings.labelDesign=d;renderLabelDesigner();
-}
-function removeLabelElement(key){
- const d=readLabelDesign();if(Object.keys(d.elements).length<=1)return alert('حداقل یک عنصر باید باقی بماند.');
- delete d.elements[key];db.settings.labelDesign=d;renderLabelDesigner();
-}
-function renderLabelTemplates(){
- const sel=$('labelTemplateSelect');if(!sel)return;
- const templates=db.settings.labelTemplates||[];
- sel.innerHTML='<option value="">انتخاب قالب</option>'+templates.map((t,i)=>'<option value="'+i+'">'+escapeHTML(t.name)+'</option>').join('');
-}
-function saveLabelTemplate(){
- const d=readLabelDesign(),name=$('labelTemplateName').value.trim();
- if(!name)return alert('نام قالب را وارد کن.');
- if(!validateLabelDesign(d))return alert('ابعاد یا موقعیت عناصر معتبر نیست.');
- db.settings.labelTemplates=db.settings.labelTemplates||[];
- db.settings.labelTemplates.push({id:uid(),name,design:d});
- if(!save())return;renderLabelTemplates();alert('قالب ذخیره شد.');
-}
-function loadLabelTemplate(index){
- if(index==='')return;
- const t=(db.settings.labelTemplates||[])[Number(index)];if(!t)return;
- db.settings.labelDesign=JSON.parse(JSON.stringify(t.design));
- renderLabelDesigner();
-}
-function deleteLabelTemplate(){
- const i=$('labelTemplateSelect').value;if(i==='')return alert('قالبی انتخاب نشده.');
- if(!confirm('قالب انتخاب‌شده حذف شود؟'))return;
- db.settings.labelTemplates.splice(Number(i),1);if(!save())return;renderLabelTemplates();
-}
-function code128Bbits(value){
- const patterns=["11011001100","11001101100","11001100110","10010011000","10010001100","10001001100","10011001000","10011000100","10001100100","11001001000","11001000100","11000100100","10110011100","10011011100","10011001110","10111001100","10011101100","10011100110","11001110010","11001011100","11001001110","11011101000","11001110100","11101101110","11101011000","11101000110","11100010110","11101101000","11101100010","11100011010","11101111010","11001000010","11110001010","10100110000","10100001100","10010110000","10010000110","10000101100","10000100110","10110010000","10110000100","10011010000","10011000010","10000110100","10000110010","11000010010","11001010000","11110111010","11000010100","10001111010","10100111100","10010111100","10010011110","10111100100","10011110100","10011110010","11110100100","11110010100","11110010010","11011011110","11011110110","11110110110","10101111000","10100011110","10001011110","10111101000","10111100010","11110101000","11110100010","10111011110","10111101110","11101011110","11110101110","11010000100","11010010000","11010011100","11000111010","11010111000","10010011100","10010001110","10001001110","10111001000","10111000100","10001110100","10001110010","11100101100","11100100110","11100100010","10110011100","10110001110","10111001110","10111000110","10100011000","10001011000","10001000110","10110001000","10001101000","10001100010","11010001000","11000101000","11000100010","10110111000","10110001110","10001101110","10111011000","10111000110","10001110110","11101110110","11010001110","11000101110","11011101000","11011100010","11011101110","11101011000","11101000110","11100010110","11101101000","11101100010","11100011010","11101111010","11001000010","11110001010","10100110000","10100001100","10010110000","10010000110","10000101100","10000100110","10110010000","10110000100","10011010000","10011000010","10000110100","10000110010","11000010010","11001010000","11110111010","11000010100","10001111010","10100111100","10010111100","10010011110","10111100100","10011110100","10011110010","11110100100","11110010100","11110010010","11011011110","11011110110","11110110110","10101111000","10100011110","10001011110","10111101000","10111100010","11110101000","11110100010","10111011110","10111101110","11101011110","11110101110","11010000100","11010010000","11010011100","11000111010"];
- const chars=String(value);if(!chars.length||!/^[\x20-\x7E]+$/.test(chars))return '';
- let vals=[104,...[...chars].map(c=>c.charCodeAt(0)-32)],sum=104;
- for(let i=1;i<vals.length;i++)sum+=vals[i]*i;
- vals.push(sum%103,106);
- return vals.map(v=>patterns[v]||'').join('');
-}
-function code128Svg(value){
- const bits=code128Bbits(value);if(!bits)return '';
- let bars='';for(let i=0;i<bits.length;i++)if(bits[i]==='1')bars+='<rect x="'+i+'" y="0" width="1" height="38"/>';
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+bits.length+' 42" preserveAspectRatio="none"><g fill="#000">'+bars+'</g><text x="'+(bits.length/2)+'" y="41" font-size="4" text-anchor="middle">'+escapeHTML(value)+'</text></svg>';
-}
-function labelElementHTML(p,key,e,d){
- if(!e.show)return '';
- let content='',kind=e.kind||key;
- if(kind==='brand')content=escapeHTML(db.settings.labelBrand||e.text||'ارزان‌پوش');
- if(kind==='name')content=escapeHTML(p.name||'');
- if(kind==='variant')content=escapeHTML([p.color,p.size].filter(Boolean).join(' - '));
- if(kind==='price')content=escapeHTML(money(p.price)+' تومان');
- if(kind==='customText')content=escapeHTML(e.text||'');
- if(kind==='barcode'){
-  const value=key==='barcode'?(p.barcode||''):(e.sampleValue||p.barcode||'');
-  content=(e.barcodeType==='CODE128B'?code128Svg(value):eanSvg(value));
-  if(!content)content='<span style="font-size:7px">بارکد نامعتبر</span>';
- }
- return '<div class="label-el" data-label-key="'+key+'" style="left:'+e.x+'mm;top:'+e.y+'mm;width:'+e.w+'mm;height:'+e.h+'mm;font-size:'+e.font+'px;font-weight:'+(e.bold?'700':'400')+';transform:rotate('+e.rotate+'deg)">'+content+'</div>';
-}
-function labelHTML(p,d=labelDesign()){
- return '<div class="label" style="position:relative;width:'+d.width+'mm;height:'+d.height+'mm;overflow:hidden;box-sizing:border-box;direction:rtl;background:white;color:#000;font-family:Tahoma,Arial,sans-serif">'+Object.entries(d.elements).map(([k,e])=>labelElementHTML(p,k,e,d)).join('')+'</div>';
-}
-function updateLabelPreview(){
- if(!$('labelPreview'))return;
- const d=readLabelDesign(),p=db.products.find(x=>x.active!==false)||{name:'نمونه تی‌شرت',color:'مشکی',size:'XL',price:250000,barcode:'1234567890128'};
- const scale=Math.min(5,Math.max(2,260/d.width));
- $('labelPreview').innerHTML=labelHTML(p,d);$('labelPreview').style.transform='scale('+scale+')';$('labelPreview').style.transformOrigin='top center';$('labelPreview').style.marginBottom=(d.height*scale-d.height)+'px';
- $('labelPreview').querySelectorAll('[data-label-key]').forEach(el=>{el.style.outline='1px dashed #9ca3af';el.style.touchAction='none';});
-}
-let labelDrag=null;
-function startLabelDrag(e,key){e.preventDefault();const d=readLabelDesign(),el=d.elements[key];if(!el)return;labelDrag={key,startX:e.clientX,startY:e.clientY,x:el.x,y:el.y,w:el.w,h:el.h,scale:Math.min(5,Math.max(2,260/d.width))};}
-document.addEventListener('pointerdown',e=>{const el=e.target.closest('#labelPreview [data-label-key]');if(el)startLabelDrag(e,el.dataset.labelKey);});
-document.addEventListener('pointermove',e=>{
- if(!labelDrag)return;
- const d=readLabelDesign(),scale=labelDrag.scale;
- const x=Math.max(0,Math.min(d.width-labelDrag.w,labelDrag.x+(e.clientX-labelDrag.startX)/(scale*96/25.4)));
- const y=Math.max(0,Math.min(d.height-labelDrag.h,labelDrag.y+(e.clientY-labelDrag.startY)/(scale*96/25.4)));
- const k=labelDrag.key;
- const xi=$('le_'+k+'_x'),yi=$('le_'+k+'_y');if(xi)xi.value=x.toFixed(1);if(yi)yi.value=y.toFixed(1);
- updateLabelPreview();
-});
-document.addEventListener('pointerup',()=>{labelDrag=null;});
-function saveLabelDesign(){
- const d=readLabelDesign();if(!validateLabelDesign(d))return alert('ابعاد یا موقعیت عناصر معتبر نیست؛ عناصر باید کاملاً داخل محدوده لیبل باشند.');
- db.settings.labelDesign=d;if(!save())return;alert('طرح لیبل ذخیره شد.');
-}
-function resetLabelDesign(){db.settings.labelDesign=JSON.parse(JSON.stringify(LABEL_DEFAULT));if(!save())return;renderLabelDesigner();}
-let recycleSourceProductId=null;
-let recycleSourceUnitId=null;
-let recycleBarcodeValue='';
-function barcodeRecycleDays(){return Math.max(1,Math.min(365,Number(db.settings?.barcodeRecycleDays)||20));}
-function updateBarcodeRecycleQueue(){
- db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
- db.barcodeRecycleQueue.forEach(q=>{
-  if(!['waiting','ready'].includes(q.status))return;
-  const unit=q.unitId?(db.stockUnits||[]).find(u=>u.id===q.unitId):null;
-  const sale=db.sales.find(s=>s.id===q.saleId);
-  if(unit&&unit.status!=='sold'){q.status='cancelled';q.cancelReason='واحد دیگر در وضعیت فروش نیست';q.cancelledAt=new Date().toISOString();return;}
-  if(sale?.voided||(unit&&db.returns.some(r=>r.saleId===q.saleId&&(r.unitIds||[]).includes(unit.id)))){
-   q.status='cancelled';q.cancelReason='ابطال یا مرجوعی';q.cancelledAt=new Date().toISOString();return;
-  }
-  if(q.status==='waiting'&&Number(q.dueAt)<=Date.now())q.status='ready';
- });
-}
-function queueBarcodeRecycle(unit,sale,reason='',resetClock=false){
- if(!unit||!unit.barcode||unit.status!=='sold'||!sale||sale.voided)return null;
- const code=normalizeBarcode(unit.barcode);if(!code)return null;
- db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
- const old=db.barcodeRecycleQueue.find(q=>q.unitId===unit.id&&q.saleId===sale.id&&['waiting','ready'].includes(q.status));if(old)return old;
- const soldAt=resetClock?Date.now():(Date.parse(sale.date)||Date.now()),dueAt=soldAt+barcodeRecycleDays()*86400000;
- const p=db.products.find(x=>x.id===unit.productId);
- const q={id:uid(),unitId:unit.id,productId:unit.productId,barcode:code,productName:p?.name||'کالای قبلی',color:p?.color||'',size:p?.size||'',saleId:sale.id,invoiceNo:sale.invoiceNo||'',soldAt:new Date(soldAt).toISOString(),dueAt,status:dueAt<=Date.now()?'ready':'waiting',reason,...stamp()};
- db.barcodeRecycleQueue.push(q);return q;
-}
-function cancelBarcodeRecycleForProduct(productId,reason){
- (db.barcodeRecycleQueue||[]).forEach(q=>{if(q.productId===productId&&['waiting','ready'].includes(q.status)){q.status='cancelled';q.cancelReason=reason||'ابطال یا مرجوعی';q.cancelledAt=new Date().toISOString();}});
-}
-function saveBarcodeRecycleSettings(){
- const days=Number($('barcodeRecycleDays')?.value);
- if(!Number.isInteger(days)||days<1||days>365)return alert('مهلت بازیافت معتبر نیست.');
- const snapshot=JSON.stringify(db);db.settings.barcodeRecycleDays=days;
- (db.barcodeRecycleQueue||[]).filter(q=>q.status==='waiting').forEach(q=>{q.dueAt=(Date.parse(q.soldAt)||Date.now())+days*86400000;q.status=q.dueAt<=Date.now()?'ready':'waiting';});
- if(!save()){db=JSON.parse(snapshot);normalizeDB();return alert('ذخیره مهلت ناموفق بود.');}
+  '<div class="item"><b>'+escapeHTML(e.label||key)+'</b><label><input type="checkbox" id="le_'+key+'_show" '+(e.show?'checked':'')+' onchange="updateLabelPreview(f(!save()){db=JSON.parse(snapshot);normalizeDB();return alert('ذخیره مهلت ناموفق بود.');}
  commitCriticalMutation(snapshot,'تنظیم مهلت بازیافت بارکد').then(ok=>{if(ok){renderBarcodeRecycle();alert('مهلت بازیافت روی '+days+' روز تنظیم شد.');}});
 }
 function renderBarcodeRecycle(){
