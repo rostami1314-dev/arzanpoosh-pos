@@ -2535,7 +2535,8 @@ async function processReturn(sid,pid,preferredUnitId=null){
  let unitRefund=Math.max(0,item.price-unitDiscount);
  let refund=Math.round(unitRefund*qty);
  const availableReturnUnitIds=unitIdsForReturn(item,sid,qty);
- const returnedUnitIds=preferredUnitId&&qty===1&&availableReturnUnitIds.includes(preferredUnitId)?[preferredUnitId]:availableReturnUnitIds;
+ if(preferredUnitId&&!availableReturnUnitIds.includes(preferredUnitId)){returnProcessingKeys.delete(returnKey);return alert('این بارکد دیگر واحد قابل مرجوعی این فاکتور نیست؛ اطلاعات تغییر نکرد.'),false;}
+ const returnedUnitIds=preferredUnitId&&qty===1?[preferredUnitId]:availableReturnUnitIds;
  if((item.unitIds||[]).length&&returnedUnitIds.length!==qty){returnProcessingKeys.delete(returnKey);return alert('شناسه واحدهای فروخته‌شده برای مرجوعی کامل نیست؛ لطفاً فاکتور را بررسی کن.'),false;}
  const unitCosts=returnedUnitIds.map(id=>{const u=db.stockUnits.find(x=>x.id===id);return Math.max(0,Number(u?.unitCost??item.unitCosts?.[(item.unitIds||[]).indexOf(id)]??item.unitCost??item.buy??item.originalCost)||0);});
  const unitCost=unitCosts.length?unitCosts.reduce((a,b)=>a+b,0)/unitCosts.length:Number(item.unitCost??item.buy??item.originalCost)||0;
