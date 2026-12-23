@@ -1969,7 +1969,9 @@ function printInvoice(id){
  const w=window.open('','_blank');
  if(!w)return alert('اجازه بازشدن صفحه چاپ داده نشده است. پنجره‌های بازشو را برای برنامه مجاز کنید.');
  const printStyles=`body{font-family:Tahoma,Arial;padding:18px;color:#111;direction:rtl}h2,h3{text-align:center}.invoice-meta-grid,.invoice-summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:12px 0}.invoice-meta-cell,.invoice-summary-cell{border:1px solid #bbb;padding:8px;font-size:11px}.invoice-meta-cell b,.invoice-summary-cell b{display:block;margin-top:4px}.invoice-table{width:100%;border-collapse:collapse;font-size:9px}.invoice-table th,.invoice-table td{border:1px solid #888;padding:5px;text-align:center}.invoice-table th{background:#eee}.invoice-table-wrap{overflow:visible}.invoice-profit{font-weight:bold}.print-toolbar{display:flex;gap:10px;justify-content:center;margin:0 0 18px}.print-toolbar button{font:14px Tahoma;padding:10px 16px;border:0;border-radius:8px;background:#312e81;color:white}.print-toolbar button:last-child{background:#475569}@media print{.no-print{display:none!important}body{padding:0}@page{size:auto;margin:10mm}}`;
- w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>فاکتور ${escapeHTML(s.invoiceNo)}</title><style>${printStyles}</style></head><body><div class="print-toolbar no-print"><button onclick="window.print()">چاپ فاکتور</button><button onclick="window.close();if(window.opener)window.opener.focus()">بازگشت به برنامه</button></div><h2>ارزان‌پوش</h2><h3>فاکتور فروش شماره ${escapeHTML(s.invoiceNo)}</h3>${invoiceMarkup(s)}</body></html>`);
+ w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>فاکتور ${escapeHTML(s.invoiceNo)}</title><style>${printStyles}</style></head><body><div class="print-toolbar no-print"><button onclick="window.print()">چاپ فاکتور</button><button onclick="window.close();if(window.opener)window.opener.focus()">بازگشت به برنامه</button></div><h2>ارزان‌پوش</h2><h3>فاکتور فروش شماره ${escapeHTML(s.invoiceNo)}</h3>${invoiceMarkup(s)}<script src="capacitor.js"></script>
+<script src="./native-scanner.js"></script>
+</body></html>`);
  w.document.close();
 }
 function renderSalesMini(){
@@ -2055,6 +2057,15 @@ function commitScannedReturn(sid,pid){
 async function startReturnCamera(){
  try{
   stopReturnCamera();
+  if(window.Capacitor?.isNativePlatform?.()){
+   const nativeResult=await scanArzanNativeBarcode();
+   if(nativeResult.native){
+    if(nativeResult.installing){nativeBarcodeMessage('returnCameraMsg',true);return;}
+    if(nativeResult.code){$('returnBarcodeScan').value=nativeResult.code;$('returnCameraMsg').textContent='بارکد خوانده شد: '+nativeResult.code;scanReturnBarcode();}
+    else nativeBarcodeMessage('returnCameraMsg');
+    return;
+   }
+  }
   if(!navigator.mediaDevices?.getUserMedia){
    $('returnCameraMsg').textContent='دسترسی دوربین در این مرورگر فعال نیست؛ سایت را با HTTPS و Chrome به‌روز باز کن.';
    return;
@@ -2443,6 +2454,15 @@ function printLedger(elementId,title){
 async function startPurchaseReturnCamera(){
  try{
   stopPurchaseReturnCamera();
+  if(window.Capacitor?.isNativePlatform?.()){
+   const nativeResult=await scanArzanNativeBarcode();
+   if(nativeResult.native){
+    if(nativeResult.installing){nativeBarcodeMessage('purchaseReturnCameraMsg',true);return;}
+    if(nativeResult.code){$('purchaseReturnBarcode').value=nativeResult.code;$('purchaseReturnCameraMsg').textContent='بارکد خوانده شد: '+nativeResult.code;findPurchaseForReturn();}
+    else nativeBarcodeMessage('purchaseReturnCameraMsg');
+    return;
+   }
+  }
   if(!navigator.mediaDevices?.getUserMedia){$('purchaseReturnCameraMsg').textContent='دسترسی دوربین در این مرورگر فعال نیست؛ سایت را با HTTPS باز کن.';return;}
   purchaseReturnCameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}});
   const video=$('purchaseReturnCamera');video.setAttribute('playsinline','');video.setAttribute('autoplay','');video.muted=true;video.srcObject=purchaseReturnCameraStream;video.classList.remove('hidden');await video.play();
@@ -3620,6 +3640,16 @@ function handleFieldBarcodeValue(raw){
 }
 async function startFieldBarcodeScan(targetId){
  const target=$(targetId);if(!target)return;
+ if(window.Capacitor?.isNativePlatform?.()){
+  try{
+   const nativeResult=await scanArzanNativeBarcode();
+   if(nativeResult.native){
+    if(nativeResult.installing){alert('موتور اسکن گوگل در حال نصب است. گوشی را به اینترنت وصل نگه دار؛ پس از پایان نصب دوباره دکمه اسکن را بزن.');return;}
+    if(nativeResult.code)handleFieldBarcodeValue(nativeResult.code);
+    return;
+   }
+  }catch(error){console.error('Native barcode scanner failed:',error);alert('اسکنر اندروید اجرا نشد: '+(error?.message||'خطای نامشخص'));return;}
+ }
  if(!navigator.mediaDevices?.getUserMedia){alert('دسترسی دوربین در این مرورگر فعال نیست؛ برنامه را با HTTPS باز کن.');return;}
  stopFieldBarcodeScan();fieldBarcodeTarget=targetId;
  let panel=$('fieldBarcodePanel');
@@ -3747,9 +3777,44 @@ function acceptSaleCameraCode(raw){
  searchSell();
  $('cameraMsg').textContent=p?'بارکد واحد شناسایی شد؛ همان لباس را به سبد اضافه کن.':'بارکد خوانده شد ('+code+') اما واحد موجودی فعالی با این بارکد ثبت نشده است.';
 }
+
+/* Native Android barcode scanning via Google ML Kit (APK only). */
+async function scanArzanNativeBarcode(){
+ if(!window.Capacitor?.isNativePlatform?.()||!window.ArzanPooshBarcodeScanner)return {native:false};
+ const scanner=window.ArzanPooshBarcodeScanner.BarcodeScanner;
+ const formats=window.ArzanPooshBarcodeScanner.BarcodeFormat;
+ const availability=await scanner.isGoogleBarcodeScannerModuleAvailable();
+ if(!availability?.available){
+  await scanner.installGoogleBarcodeScannerModule();
+  return {native:true,installing:true};
+ }
+ const result=await scanner.scan({formats:[
+  formats.Ean13,formats.Ean8,formats.UpcA,formats.UpcE,
+  formats.Code128,formats.Code39,formats.Itf
+ ]});
+ const code=result?.barcodes?.[0]?.rawValue?.trim();
+ return {native:true,code:code||''};
+}
+function nativeBarcodeMessage(targetId,installing=false){
+ const message=installing
+  ?'موتور اسکن گوگل در حال نصب است. گوشی را به اینترنت وصل نگه دار؛ پس از پایان نصب دوباره دکمه اسکن را بزن.'
+  :'اسکن لغو شد یا بارکدی خوانده نشد.';
+ if(targetId&&$(targetId))$(targetId).textContent=message;
+ else alert(message);
+}
+
 async function startCamera(){
  try{
   stopCamera();
+  if(window.Capacitor?.isNativePlatform?.()){
+   const nativeResult=await scanArzanNativeBarcode();
+   if(nativeResult.native){
+    if(nativeResult.installing){nativeBarcodeMessage('cameraMsg',true);return;}
+    if(nativeResult.code)acceptSaleCameraCode(nativeResult.code);
+    else nativeBarcodeMessage('cameraMsg');
+    return;
+   }
+  }
   const video=$('camera'),msg=$('cameraMsg');
   if(!navigator.mediaDevices?.getUserMedia){
    msg.textContent='دسترسی دوربین در این مرورگر فعال نیست؛ سایت را با HTTPS و Chrome به‌روز باز کن.';
