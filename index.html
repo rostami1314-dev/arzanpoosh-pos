@@ -452,6 +452,15 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 .recent-invoices-panel[open]>summary::after{content:"−"}
 .recent-invoices-panel>summary small{font-weight:400;color:#64748b;font-size:12px}
 .recent-invoices-panel>#salesMini{padding:0 12px 12px}
+
+.dash-collapsible{padding:0;overflow:hidden}
+.dash-collapsible>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px;cursor:pointer;font-weight:700;color:#172554;user-select:none}
+.dash-collapsible>summary::-webkit-details-marker{display:none}
+.dash-collapsible>summary::after{content:"＋";font-size:20px;color:#4338ca;flex:none}
+.dash-collapsible[open]>summary::after{content:"−"}
+.dash-collapsible>summary small{font-weight:400;color:#64748b;font-size:12px}
+.dash-collapsible>.dash-list{padding:0 12px 12px}
+.dash-top-periods{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px}
 </style>
 </head>
 <body>
@@ -553,8 +562,19 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  </div>
 </div>
 <div class="dash-two">
- <div class="card dash-info-card"><h3>پرفروش‌ترین کالاهای امروز</h3><div id="dTopProducts" class="dash-list"></div></div>
- <div class="card dash-info-card"><h3>آخرین فاکتورها</h3><div id="recent" class="dash-list"></div></div>
+ <details class="card dash-info-card dash-collapsible">
+  <summary><span>پرفروش‌ترین کالاها</span><small id="dTopPeriodLabel">امروز</small></summary>
+  <div class="dash-top-periods" role="group" aria-label="بازه پرفروش‌ترین کالاها">
+   <button type="button" class="action" data-top-period="today" onclick="setDashboardTopPeriod('today')">امروز</button>
+   <button type="button" class="action gray" data-top-period="week" onclick="setDashboardTopPeriod('week')">هفتگی</button>
+   <button type="button" class="action gray" data-top-period="month" onclick="setDashboardTopPeriod('month')">ماهانه</button>
+  </div>
+  <div id="dTopProducts" class="dash-list"></div>
+ </details>
+ <details class="card dash-info-card dash-collapsible">
+  <summary><span>آخرین فاکتورها</span><small>برای مشاهده باز کن</small></summary>
+  <div id="recent" class="dash-list"></div>
+ </details>
 </div>
 </section>
 
@@ -3323,6 +3343,8 @@ function renderCashClosing(){
 /* داشبورد */
 
 let dashboardTrendPeriod='week';
+let dashboardTopPeriod='today';
+function setDashboardTopPeriod(period){if(!['today','week','month'].includes(period))return;dashboardTopPeriod=period;renderHome();}
 function setDashboardTrendPeriod(period){if(!['week','month','year'].includes(period))return;dashboardTrendPeriod=period;renderHome();}
 function renderHome(){
  const day=today();
@@ -3425,10 +3447,19 @@ function renderHome(){
  $('dTrend').innerHTML=trend.map(x=>'<div class="dash-bar-col"><b>'+money(x.value)+'</b><div class="dash-bar-track"><div class="dash-bar-fill" style="height:'+Math.max(4,Math.round(x.value/max*100))+'%"></div></div><small>'+x.label+'</small></div>').join('');
  document.querySelectorAll('[data-trend]').forEach(b=>{const active=b.dataset.trend===dashboardTrendPeriod;b.classList.toggle('gray',!active);});
  $('lowStock').innerHTML=low.slice(0,5).map(p=>'<div class="dash-list-item"><span>'+escapeHTML(p.name)+' '+escapeHTML(p.color||'')+' '+escapeHTML(p.size||'')+'</span><b class="warn-text">'+money(p.stock)+' عدد</b></div>').join('')||(low.length?'':'<div class="dash-empty">کالای کم‌موجودی وجود ندارد.</div>');
- const top=new Map();
- ss.forEach(x=>(x.items||[]).forEach(it=>{const key=[it.name,it.color,it.size].join('|');const old=top.get(key)||{name:it.name,color:it.color,size:it.size,qty:0};old.qty+=Number(it.qty)||0;top.set(key,old);}));
- const best=[...top.values()].sort((a,b)=>b.qty-a.qty).slice(0,5);
- $('dTopProducts').innerHTML=best.map((x,i)=>'<div class="dash-list-item"><span><i class="dash-rank">'+(i+1)+'</i>'+escapeHTML(x.name)+' '+escapeHTML(x.color||'')+' '+escapeHTML(x.size||'')+'</span><b>'+money(x.qty)+' عدد</b></div>').join('')||'<div class="dash-empty">هنوز فروشی برای امروز ثبت نشده است.</div>';
+  const top=new Map();
+  const topNow=new Date();topNow.setHours(12,0,0,0);
+  const topStart=new Date(topNow);
+  if(dashboardTopPeriod==='week')topStart.setDate(topStart.getDate()-6);
+  if(dashboardTopPeriod==='month')topStart.setDate(1);
+  const topStartKey=localDay(topStart),topEndKey=localDay(topNow);
+  const topSales=db.sales.filter(x=>!x.voided&&x.day>=topStartKey&&x.day<=topEndKey);
+  topSales.forEach(x=>(x.items||[]).forEach(it=>{const key=[it.name,it.color,it.size].join('|');const old=top.get(key)||{name:it.name,color:it.color,size:it.size,qty:0};old.qty+=Number(it.qty)||0;top.set(key,old);}));
+  const best=[...top.values()].sort((a,b)=>b.qty-a.qty).slice(0,5);
+  const topPeriodLabel=dashboardTopPeriod==='today'?'امروز':dashboardTopPeriod==='week'?'۷ روز اخیر':'ماه جاری';
+  $('dTopPeriodLabel').textContent=topPeriodLabel;
+  document.querySelectorAll('[data-top-period]').forEach(b=>{const active=b.dataset.topPeriod===dashboardTopPeriod;b.classList.toggle('gray',!active);});
+  $('dTopProducts').innerHTML=best.map((x,i)=>'<div class="dash-list-item"><span><i class="dash-rank">'+(i+1)+'</i>'+escapeHTML(x.name)+' '+escapeHTML(x.color||'')+' '+escapeHTML(x.size||'')+'</span><b>'+money(x.qty)+' عدد</b></div>').join('')||'<div class="dash-empty">در این بازه فروشی ثبت نشده است.</div>';
  $('recent').innerHTML=db.sales.slice().reverse().slice(0,10).map(x=>'<div class="dash-list-item"><span><b>فاکتور '+escapeHTML(x.invoiceNo)+(x.voided?' · باطل‌شده':'')+'</b><small>'+escapeHTML(x.customer||'مشتری آزاد')+' · '+escapeHTML(x.timeText||x.dateText||'')+'</small></span><span><b>'+money(x.total)+' تومان</b><br><button class="action" onclick="showInvoice(\''+x.id+'\')">جزئیات</button></span></div>').join('')||'<div class="dash-empty">فروشی ثبت نشده است.</div>';
 }
 /* گزارش‌ها */
