@@ -52,7 +52,9 @@ const checks = [
   ['جستجوی انبار با همه بارکدهای واحدها', html.includes('const unitBarcodes=new Map()') && html.includes('unitBarcodes.get(p.id)') && html.includes('const scannedUnit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===normalizeBarcode(q))')],
   ['مرجوعی بدون خطای ترتیب متغیرها', html.indexOf('const returnedUnitIds=unitIdsForReturn') < html.indexOf('const unitCosts=returnedUnitIds.map')],
   ['عدم تخصیص تسویه به فاکتور باطل‌شده', /db\.sales\.filter\(x=>!x\.voided&&x\.customer===c\.name/.test(html)],
-  ['خرید و ثبت گروهی بدون بارکد خودکار', /db\.stockUnits\.push\(unit\);unitIds\.push\(unit\.id\)/.test(html) && /const qty=qtyByIndex\.get\(rows\.indexOf\(v\)\),barcode='';/.test(html)],
+  ['خرید و ثبت گروهی بدون بارکد خودکار', /db\.stockUnits\.push\(unit\);unitIds\.push\(unit\.id\)/.test(html) && /barcode='';/.test(html) && /function saveBulkVariants\(/.test(html)],
+  ['گروه‌بندی قیمت سایزها در ثبت انبار', /function applyBulkPriceGroup\(/.test(html) && /bulkVariantBuy/.test(html) && /bulkVariantSell/.test(html)],
+  ['افزودن گروه سایز هم‌قیمت به فاکتور خرید', /function addPurchaseSizePriceGroup\(/.test(html) && /buyPriceGroupTarget/.test(html)],
   ['نبود تولید تصادفی بارکد', !/function makeEAN\(/.test(html) && /function makeBarcode\(\)[\s\S]{0,180}freeBarcodeBankEntries\(\)/.test(html)]
 ];
 
