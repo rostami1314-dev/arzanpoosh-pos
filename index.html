@@ -555,14 +555,11 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <small class="muted">این مشخصه فقط برای مدل‌های شلوار استفاده می‌شود و اختیاری است.</small>
 </div>
 <datalist id="productNameOptions">
-<option value="بلوز"></option><option value="تیشرت"></option><option value="شلوار لی"></option><option value="شلوار"></option>
-<option value="کاپشن"></option><option value="سارافون"></option><option value="پیراهن"></option><option value="مانتو"></option>
-<option value="هودی"></option><option value="سویشرت"></option><option value="بافت"></option><option value="پلیور"></option>
-<option value="ژاکت"></option><option value="جلیقه"></option><option value="کت"></option><option value="پالتو"></option>
-<option value="بارانی"></option><option value="تونیک"></option><option value="دامن"></option><option value="لگ"></option>
-<option value="شلوارک"></option><option value="شلوارک لی"></option><option value="شلوارک راحتی"></option><option value="شلوار راحتی"></option><option value="تاپ"></option><option value="زیرپوش"></option><option value="لباس راحتی"></option>
-<option value="لباس خواب"></option><option value="ست لباس"></option><option value="لباس مجلسی"></option><option value="لباس نوزادی"></option>
-<option value="بادی"></option><option value="سرهمی"></option><option value="جوراب"></option><option value="کلاه"></option>
+<option value="بلوز تک دخترانه"></option><option value="بلوز تک پسرانه"></option><option value="بلوز و شلوار دخترانه"></option><option value="بلوز و شلوار پسرانه"></option><option value="تیشرت دخترانه"></option><option value="تیشرت پسرانه"></option><option value="تیشرت و شلوارک دخترانه"></option><option value="تیشرت و شلوارک پسرانه"></option><option value="شلوارک لی"></option><option value="شلوارک راحتی"></option><option value="شلوار لی"></option><option value="شلوار راحتی"></option><option value="شلوار"></option>
+<option value="بلوز"></option><option value="تیشرت"></option><option value="کاپشن"></option><option value="سارافون"></option><option value="پیراهن"></option><option value="مانتو"></option>
+<option value="هودی"></option><option value="سویشرت"></option><option value="بافت"></option><option value="پلیور"></option><option value="ژاکت"></option><option value="جلیقه"></option><option value="کت"></option><option value="پالتو"></option>
+<option value="بارانی"></option><option value="تونیک"></option><option value="دامن"></option><option value="لگ"></option><option value="شلوارک"></option><option value="تاپ"></option><option value="زیرپوش"></option><option value="لباس راحتی"></option>
+<option value="لباس خواب"></option><option value="ست لباس"></option><option value="لباس مجلسی"></option><option value="لباس نوزادی"></option><option value="بادی"></option><option value="سرهمی"></option><option value="جوراب"></option><option value="کلاه"></option>
 <option value="شال"></option><option value="روسری"></option><option value="لباس ورزشی"></option><option value="مایو"></option>
 </datalist>
 <div class="grid">
@@ -1756,7 +1753,7 @@ function refreshQuickKeyboard(target){
  }else{
   const products=(db.products||[]).filter(p=>p.active!==false);
   const map={
-   pName:['بلوز','شلوار','تیشرت','شلوارک','شلوار لی','شلوارک لی','شلوارک راحتی','شلوار راحتی','هودی','سویشرت','مانتو','پیراهن','کاپشن',...products.map(p=>p.name)],
+   pName:['بلوز تک دخترانه','بلوز تک پسرانه','بلوز و شلوار دخترانه','بلوز و شلوار پسرانه','تیشرت دخترانه','تیشرت پسرانه','تیشرت و شلوارک دخترانه','تیشرت و شلوارک پسرانه','شلوارک لی','شلوارک راحتی','شلوار لی','شلوار راحتی','شلوار','بلوز','تیشرت','شلوارک','هودی','سویشرت','مانتو','پیراهن','کاپشن',...products.map(p=>p.name)],
    pBrand:products.map(p=>p.brand),
    pColor:['مشکی','سفید','طوسی','ذغالی','کرم','نسکافه‌ای','قهوه‌ای','سرمه‌ای','آبی','جین','سبز','زرشکی','صورتی','سایر',...products.map(p=>p.color)],
    pFit:['بگ','نیم‌بگ','فول‌بگ','مام‌فیت','مام‌استایل','شافل','چاکدار','اسکینی','راسته','بوت‌کات','وایدلگ','کارگو','جاگر','اسلش','آزاد','سایر'],
@@ -1823,10 +1820,11 @@ document.addEventListener('click',event=>{
 function refreshVoiceSuggestions(){
  if(typeof db==='undefined'||!db)return;
  const unique=a=>[...new Set(a.map(x=>String(x||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fa'));
- const put=(id,values)=>{const el=$(id);if(el)el.innerHTML=unique(values).map(v=>'<option value="'+escapeHTML(v)+'"></option>').join('');};
+ const put=(id,values,priorityFirst=[])=>{const el=$(id);if(!el)return;const first=[...new Set(priorityFirst)];const rest=unique(values).filter(v=>!first.includes(v));el.innerHTML=[...first,...rest].map(v=>'<option value="'+escapeHTML(v)+'"></option>').join('');};
  const products=(db.products||[]).filter(p=>p.active!==false);
- const models=['بلوز','تیشرت','شلوار لی','شلوار','شلوار راحتی','شلوارک','شلوارک لی','شلوارک راحتی','کاپشن','سارافون','پیراهن','مانتو','هودی','سویشرت','بافت','پلیور','ژاکت','جلیقه','کت','پالتو','بارانی','تونیک','دامن','لگ','تاپ','زیرپوش','لباس راحتی','لباس خواب','ست لباس','لباس مجلسی','لباس نوزادی','بادی','سرهمی','جوراب','کلاه','شال','روسری','لباس ورزشی','مایو'];
- put('productNameOptions',[...models,...products.map(p=>p.name)]);
+ const priorityNames=['بلوز تک دخترانه','بلوز تک پسرانه','بلوز و شلوار دخترانه','بلوز و شلوار پسرانه','تیشرت دخترانه','تیشرت پسرانه','تیشرت و شلوارک دخترانه','تیشرت و شلوارک پسرانه','شلوارک لی','شلوارک راحتی','شلوار لی','شلوار راحتی','شلوار'];
+  const models=[...priorityNames,'بلوز','تیشرت','شلوارک','کاپشن','سارافون','پیراهن','مانتو','هودی','سویشرت','بافت','پلیور','ژاکت','جلیقه','کت','پالتو','بارانی','تونیک','دامن','لگ','تاپ','زیرپوش','لباس راحتی','لباس خواب','ست لباس','لباس مجلسی','لباس نوزادی','بادی','سرهمی','جوراب','کلاه','شال','روسری','لباس ورزشی','مایو'];
+ put('productNameOptions',[...priorityNames,...models,...products.map(p=>p.name)],priorityNames);
  put('brandOptions',products.map(p=>p.brand));
  put('printOptions',products.map(p=>p.print));
  put('fabricOptions',products.map(p=>p.fabric));
@@ -1871,7 +1869,9 @@ function showAutocomplete(input){
  };
  const values=[...new Set([...(list?[...list.querySelectorAll('option')].map(o=>String(o.value||o.textContent||'').trim()):[]),...(searchSources[input.id]||[])].filter(Boolean).map(v=>String(v).trim()))];
  if(!list&&!Object.prototype.hasOwnProperty.call(searchSources,input.id)){closeAutocomplete();return;}
- const matches=values.filter(v=>autocompleteNormalize(v).startsWith(query)).sort((a,b)=>a.localeCompare(b,'fa')).slice(0,30);
+ const priorityNames=['بلوز تک دخترانه','بلوز تک پسرانه','بلوز و شلوار دخترانه','بلوز و شلوار پسرانه','تیشرت دخترانه','تیشرت پسرانه','تیشرت و شلوارک دخترانه','تیشرت و شلوارک پسرانه','شلوارک لی','شلوارک راحتی','شلوار لی','شلوار راحتی','شلوار'];
+  const priorityRank=new Map(priorityNames.map((name,index)=>[autocompleteNormalize(name),index]));
+  const matches=values.filter(v=>autocompleteNormalize(v).startsWith(query)).sort((a,b)=>input.id==='pName'?((priorityRank.get(autocompleteNormalize(a))??999)-(priorityRank.get(autocompleteNormalize(b))??999)||a.localeCompare(b,'fa')):a.localeCompare(b,'fa')).slice(0,30);
  if(!matches.length){closeAutocomplete();return;}
  activeAutocompleteInput=input;activeAutocompleteIndex=-1;
  autocompletePopup.innerHTML=matches.map((v,i)=>'<button type="button" class="autocomplete-option" role="option" aria-selected="false" data-autocomplete-index="'+i+'">'+escapeHTML(v)+'</button>').join('');
