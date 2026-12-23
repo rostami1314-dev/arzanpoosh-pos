@@ -471,6 +471,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 .bulk-size-collapsible>summary small{font-size:11px;font-weight:500;color:#64748b;margin-right:auto}
 .bulk-size-collapsible[open]>summary{border-bottom:1px solid #e2e8f0;margin-bottom:10px}
 
+.stock-ledger-collapsible>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;padding:4px 0;color:#303568;font-weight:700}.stock-ledger-collapsible>summary::-webkit-details-marker{display:none}.stock-ledger-collapsible>summary:after{content:'＋';font-size:18px;color:#64748b}.stock-ledger-collapsible[open]>summary:after{content:'−'}.stock-ledger-collapsible>summary small{font-size:11px;font-weight:500;color:#64748b}.stock-ledger-collapsible[open]>summary{padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #e5e9f2}.stock-ledger-content{padding-top:2px}
 /* انتخابگر لمسی و جدول ترکیب‌های مستقل */
 .bulk-choice-picker{display:flex;flex-wrap:wrap;gap:7px;margin:7px 0 10px;align-items:center}.bulk-choice-chip{border:1px solid #dbe2ef;background:#fff;color:#344054;border-radius:999px;min-height:40px;padding:8px 12px;font:600 12px Tahoma;display:inline-flex;align-items:center;gap:7px}.bulk-choice-chip.is-selected{background:#eef2ff;border:2px solid #4f46e5;color:#312e81;padding:7px 11px}.bulk-color-dot{width:15px;height:15px;border-radius:50%;border:1px solid #0002;display:inline-block;flex:0 0 15px}.bulk-picker-add{display:flex;gap:6px;width:100%;margin-top:4px}.bulk-picker-add input{flex:1;min-width:0;margin:0;min-height:42px}.bulk-picker-add button{flex:0 0 auto;min-height:42px}.bulk-matrix-wrap{overflow-x:auto;border:1px solid #e4e8f2;border-radius:12px;margin:12px 0;background:#fff}.bulk-matrix{width:100%;min-width:590px;border-collapse:separate;border-spacing:0;font-size:12px}.bulk-matrix th{position:sticky;top:0;background:#eef2ff;z-index:1}.bulk-matrix td,.bulk-matrix th{padding:8px 6px}.bulk-matrix-input{width:100px;min-width:78px;min-height:42px;margin:0;padding:7px;text-align:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.bulk-matrix-qty{width:72px;min-width:65px}.bulk-matrix-row-label{font-weight:700;white-space:nowrap}.bulk-matrix-toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 10px;background:#f8faff;border-bottom:1px solid #e4e8f2;font-size:11px}
 /* انتخابگر لمسی و کارت‌های ترکیب رنگ/سایز */
@@ -779,10 +780,14 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="row"><button class="action green" onclick="finalizeStocktake()">ثبت نهایی مغایرت‌ها</button><button class="action gray" onclick="cancelStocktake()">لغو دوره باز</button></div>
 </div>
 <div class="card" id="stockMovementCard">
-<h3>دفتر گردش موجودی</h3>
+<details class="stock-ledger-collapsible">
+<summary><b>دفتر گردش موجودی</b><small>برای مشاهده ورود و خروج کالا لمس کن</small></summary>
+<div class="stock-ledger-content">
 <p class="muted">ورود و خروج ناشی از فروش، خرید، مرجوعی سالم و اصلاح دستی در این دفتر ثبت می‌شود. سوابق قدیمی پیش از فعال‌سازی دفتر، به‌صورت موجودی آغاز دفتر ثبت می‌شوند و تاریخچه گذشته را بازسازی نمی‌کنند.</p>
 <div class="row"><input id="inventoryMovementSearch" placeholder="جستجو نام کالا، بارکد، نوع یا فاکتور" oninput="renderInventoryMovements()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('inventoryMovementSearch')">📷</button></div>
 <div id="inventoryMovementList"></div>
+</div>
+</details>
 </div>
 <div class="card" id="stockCardexCard">
 <h3>کاردکس کالا؛ تاریخچه کامل ورود و خروج</h3>
