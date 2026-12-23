@@ -1395,27 +1395,42 @@ function makeEAN(){
 function currentBarcodeAssignment(unitId){return (db.barcodeAssignments||[]).find(a=>a.unitId===unitId&&!a.releasedAt);}
 function assignUnitBarcode(unit,code,reason){
  code=normalizeBarcode(code);
- if(!unit||!/^\d{13}$/.test(code))throw Error('بارکد واحد معتبر نیست');
+ if(!unit||!/^d{13}$/.test(code))throw Error('بارکد واحد معتبر نیست');
  const collision=(db.stockUnits||[]).find(u=>u.id!==unit.id&&normalizeBarcode(u.barcode)===code);
  if(collision)throw Error('این بارکد اکنون به واحد دیگری اختصاص دارد.');
+ const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
+ if(entry&&entry.status!=='free'&&!(entry.status==='assigned'&&entry.unitId===unit.id))throw Error('این بارکد در بانک آزاد نیست.');
  unit.barcode=code;db.barcodeAssignments=db.barcodeAssignments||[];
  db.barcodeAssignments.push({id:uid(),barcode:code,unitId:unit.id,productId:unit.productId,assignedAt:Date.now(),reason:reason||'تخصیص بارکد'});
+ if(entry){entry.status='assigned';entry.assignedAt=Date.now();entry.unitId=unit.id;entry.productId=unit.productId;}
 }
 function releaseUnitBarcode(unit,reason){
- if(!unit)return;const active=currentBarcodeAssignment(unit.id);
- if(active){active.releasedAt=Date.now();active.releaseReason=reason||'آزادسازی بارکد';}
- unit.barcode='';
-}
-function returnUnitBarcodeToBank(unit,reason){
  if(!unit)return false;
- const code=normalizeBarcode(unit.barcode);
- if(!code)return false;
+ const code=normalizeBarcode(unit.barcode);if(!code)return false;
+ const active=currentBarcodeAssignment(unit.id);
+ if(active){active.releasedAt=Date.now();active.releaseReason=reason||'آزادسازی بارکد';}
  const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
- releaseUnitBarcode(unit,reason||'بازگشت به بانک');
  if(entry){
   entry.lastUnitId=unit.id;entry.lastProductId=unit.productId;
-  entry.releasedAt=Date.now();entry.releaseReason=reason||'بازگشت به بانک';
+  entry.releasedAt=Date.now();entry.releaseReason=reason||'آزادسازی بارکد';
   entry.status='free';delete entry.unitId;delete entry.productId;delete entry.assignedAt;
+  unit.barcode='';
+ }
+ // بارکدهای قدیمی خارج از بانک حفظ می‌شوند تا اتیکت و سابقه قبلی بی‌اعتبار نشود.
+ return !!entry;
+}
+function returnUnitBarcodeToBank(unit,reason){return releaseUnitBarcode(unit,reason||'بازگشت بارکد به بانک');}
+function retireUnitBarcode(unit,reason){
+ if(!unit)return false;
+ const code=normalizeBarcode(unit.barcode);if(!code)return false;
+ const active=currentBarcodeAssignment(unit.id);
+ if(active){active.releasedAt=Date.now();active.releaseReason=reason||'خروج دائمی بارکد';}
+ const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
+ if(entry){
+  entry.status='retired';entry.retiredAt=Date.now();entry.retireReason=reason||'خروج دائمی بارکد';
+  entry.lastUnitId=unit.id;entry.lastProductId=unit.productId;
+  delete entry.unitId;delete entry.productId;delete entry.assignedAt;
+  unit.barcode='';
  }
  return !!entry;
 }
@@ -2799,7 +2814,7 @@ async function returnPurchase(purchaseId){
  purchaseReturnProcessing=true;
  const purchaseReturnSnapshot=JSON.stringify(db);
  product.stock-=qty;
- returnUnits.forEach(unit=>{releaseUnitBarcode(unit,'برگشت به تأمین‌کننده');unit.status='returned_to_supplier';unit.returnedToSupplierAt=Date.now();});
+ returnUnits.forEach(unit=>{retireUnitBarcode(unit,'برگشت به تأمین‌کننده');unit.status='returned_to_supplier';unit.returnedToSupplierAt=Date.now();});
  const lot= db.inventoryLots.find(x=>x.id===purchase.inventoryLotId) || db.inventoryLots.filter(x=>x.productId===product.id&&Math.abs((Number(x.unitCost)||0)-(Number(purchase.cost)||0))<0.0001).sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0))[0];
  if(lot)lot.qty=Math.max(0,(Number(lot.qty)||0)-qty);
  addStockMovement(product,-qty,'برگشت به تأمین‌کننده','برگشت خرید '+purchase.id,purchase.id);
