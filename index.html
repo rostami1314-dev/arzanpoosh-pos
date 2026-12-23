@@ -3689,6 +3689,43 @@ async function startFieldBarcodeScan(targetId){
 function closeFieldBarcodePanel(){stopFieldBarcodeScan();$('fieldBarcodePanel')?.remove();}
 /* اسکن بارکد با دوربین */
 async function loadZXingScanner(){
+ /* اولویت با موتور بومی مرورگر اندروید است؛ در Chrome سازگار، این مسیر از BarcodeDetector خود مرورگر استفاده می‌کند و به دانلود کتابخانه وابسته نیست. */
+ if('BarcodeDetector' in window && typeof BarcodeDetector.getSupportedFormats==='function'){
+  try{
+   const available=await BarcodeDetector.getSupportedFormats();
+   const formats=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf'].filter(x=>available.includes(x));
+   if(formats.length){
+    class NativeBarcodeReader{
+     constructor(){this.timer=null;this.detector=null;}
+     decodeFromVideoElement(video,callback){
+      this.detector=new BarcodeDetector({formats});
+      let busy=false,lastText='',lastAt=0,stopped=false;
+      const tick=async()=>{
+       if(stopped||busy||!video||video.readyState<2)return;
+       busy=true;
+       try{
+        const hits=await this.detector.detect(video);
+        if(hits&&hits.length){
+         const raw=(hits.find(x=>x.rawValue)?.rawValue||'').trim();
+         const now=Date.now();
+         if(raw&&(raw!==lastText||now-lastAt>900)){
+          lastText=raw;lastAt=now;
+          callback({getText:()=>raw},undefined);
+         }
+        }
+       }catch(error){callback(undefined,error);}
+       finally{busy=false;}
+      };
+      this.timer=setInterval(tick,70);
+      tick();
+      return Promise.resolve({stop:()=>{stopped=true;if(this.timer)clearInterval(this.timer);this.timer=null;}});
+     }
+     reset(){if(this.timer)clearInterval(this.timer);this.timer=null;}
+    }
+    return {BrowserMultiFormatReader:NativeBarcodeReader};
+   }
+  }catch(error){console.warn('Native BarcodeDetector unavailable; using ZXing fallback:',error);}
+ }
  if(window.ZXingBrowser?.BrowserMultiFormatReader)return window.ZXingBrowser;
  if(cameraZXingLoading)return cameraZXingLoading;
  cameraZXingLoading=new Promise((resolve,reject)=>{
@@ -3696,7 +3733,7 @@ async function loadZXingScanner(){
   script.src='https://unpkg.com/@zxing/browser@0.1.5/umd/zxing-browser.min.js';
   script.async=true;
   script.onload=()=>window.ZXingBrowser?.BrowserMultiFormatReader?resolve(window.ZXingBrowser):reject(Error('کتابخانه تخصصی اسکن بارکد بارگذاری نشد'));
-  script.onerror=()=>reject(Error('دریافت موتور بارکدخوان ناموفق بود؛ اتصال اینترنت را بررسی کن.'));
+  script.onerror=()=>reject(Error('موتور اسکن بومی در دسترس نیست و دریافت کتابخانه جایگزین ناموفق بود؛ اتصال اینترنت را بررسی کن.'));
   document.head.appendChild(script);
  });
  try{return await cameraZXingLoading;}finally{cameraZXingLoading=null;}
