@@ -5,8 +5,12 @@ const html = fs.readFileSync('index.html', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const workflow = fs.readFileSync('.github/workflows/build-android.yml', 'utf8');
 
-const inlineScripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
-  .map(match => match[2])
+const inlineScripts = html.split('<script').slice(1)
+  .map(part => {
+    const start = part.indexOf('>');
+    const end = part.indexOf('</script>');
+    return start >= 0 && end > start ? part.slice(start + 1, end) : '';
+  })
   .filter(source => source.trim());
 let scriptSyntaxOk = true;
 for (const source of inlineScripts) {
