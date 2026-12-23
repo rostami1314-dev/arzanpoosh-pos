@@ -668,15 +668,14 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  <div><label>قیمت فروش (تومان)</label><input id="bulkGroup3Sell" type="number" min="0" placeholder="قیمت فروش"></div>
  <div><label>تعداد برای هر سایز و رنگ</label><input id="bulkGroup3Qty" type="number" min="0" step="1" value="0"></div>
 </div></div>
-<div class="row"><button class="action gray" type="button" onclick="buildBulkVariantMatrix()">ساخت / به‌روزرسانی جدول</button></div>
-<div id="bulkVariantMatrix" class="tablewrap"></div>
-<button class="action green" type="button" onclick="saveBulkVariants()">ثبت ترکیب‌های جدید</button>
+<div id="bulkVariantMatrix" class="tablewrap" hidden></div>
+<p class="muted">با زدن دکمه «ثبت کالا» ترکیب‌های رنگ و سایز به‌صورت خودکار بررسی و ثبت می‌شوند؛ نیازی به ساخت جدول یا ثبت جداگانه نیست.</p>
 </div>
 <div class="grid"><div><label>حد هشدار موجودی</label><input id="pMin" type="number" min="0" value="2"></div></div>
 <label>بارکد (فعلاً خالی بگذار؛ بعداً از انبار بارکد اختصاص بده)</label>
 <div class="row"><input id="pBarcode" inputmode="numeric"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pBarcode')">📷 دوربین</button></div>
 <div class="product-register-actions">
-<button class="action green product-save-primary" type="button" onclick="saveProduct()">ثبت کالا</button>
+<button class="action green product-save-primary" type="button" onclick="saveBulkVariants()">ثبت کالا</button>
 <div class="row product-secondary-actions">
 <button class="action gray" type="button" onclick="makeBarcode()">انتخاب بارکد از بانک</button>
 <button class="action" type="button" onclick="clearProduct()">پاک‌کردن فرم</button>
