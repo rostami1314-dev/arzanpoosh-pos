@@ -560,7 +560,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  <a href="#stockMovementCard">↕️ گردش موجودی</a>
  <a href="#stockCardexCard">📒 کاردکس</a>
 </div>
-<div class="card">
+<div class="card" id="stockRegisterCard">
 <h3 id="pTitle">ثبت کالا / تنوع جدید</h3>
 <input type="hidden" id="pId">
 <input type="hidden" id="pModelId">
@@ -654,8 +654,8 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <p class="muted">هر ترکیب رنگ و سایز یک تنوع مستقل با بارکد جداگانه دارد. بارکد کالا پس از ثبت، هنگام ویرایش ثابت می‌ماند مگر اینکه خودت آن را تغییر بدهی.</p>
 </div>
 
-<div class="card">
-<div class="card">
+<div>
+<div class="card" id="stockOverviewCard">
 <h3>گزارش هوشمند وضعیت انبار</h3>
 <div class="grid">
  <div class="stat">تعداد کل واحدهای موجود<b id="invTotalUnits">۰</b></div>
@@ -672,12 +672,13 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 </div>
 <div id="inventoryOverviewList"></div>
 </div>
+<div class="card" id="stockSearchCard">
 <h3>جستجوی کالا و انبار</h3>
 <div class="row"><input id="pSearch" placeholder="نام، بارکد، رنگ، سایز..." oninput="renderProducts()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pSearch')">📷</button></div>
 <div class="card" style="background:#f8fafc;margin:10px 0;padding:12px"><b>بانک بارکد ارزان‌پوش</b><div id="barcodeBankSummary" class="muted" style="margin:7px 0">در حال محاسبه...</div><small class="muted">سری اول ۵۰۰۰ بارکد یکتا؛ هر زمان لازم شد می‌توانی ۵۰۰۰ عدد دیگر اضافه کنی.</small><button class="action purple" type="button" onclick="addBarcodeBankSeries()">افزودن ۵۰۰۰ بارکد جدید</button></div><input id="barcodeAssignScanInput" type="text" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px" aria-hidden="true"><div id="pList"></div>
 </div>
 
-<div class="card">
+<div class="card" id="stockAdjustCard">
 <h3>اصلاح موجودی با ثبت سابقه</h3>
 <label>بارکد یا نام کالا</label>
 <div class="row"><input id="adjustSearch" list="productOptions"><button class="action gray" type="button" onclick="startFieldBarcodeScan('adjustSearch')">📷</button></div>
@@ -688,7 +689,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 </div>
 <button class="action orange" onclick="adjustStock()">ثبت اصلاح موجودی</button>
 </div>
-<div class="card">
+<div class="card" id="stocktakeCard">
 <h3>انبارگردانی دوره‌ای</h3>
 <p class="muted">ابتدا یک دوره شمارش بساز؛ تعداد واقعی هر کالا را ثبت کن و در پایان مغایرت‌ها به‌صورت سند اصلاح موجودی ثبت می‌شوند.</p>
 <div id="stocktakeStatus"></div>
@@ -696,13 +697,13 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div id="stocktakeList"></div>
 <div class="row"><button class="action green" onclick="finalizeStocktake()">ثبت نهایی مغایرت‌ها</button><button class="action gray" onclick="cancelStocktake()">لغو دوره باز</button></div>
 </div>
-<div class="card">
+<div class="card" id="stockMovementCard">
 <h3>دفتر گردش موجودی</h3>
 <p class="muted">ورود و خروج ناشی از فروش، خرید، مرجوعی سالم و اصلاح دستی در این دفتر ثبت می‌شود. سوابق قدیمی پیش از فعال‌سازی دفتر، به‌صورت موجودی آغاز دفتر ثبت می‌شوند و تاریخچه گذشته را بازسازی نمی‌کنند.</p>
 <div class="row"><input id="inventoryMovementSearch" placeholder="جستجو نام کالا، بارکد، نوع یا فاکتور" oninput="renderInventoryMovements()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('inventoryMovementSearch')">📷</button></div>
 <div id="inventoryMovementList"></div>
 </div>
-<div class="card">
+<div class="card" id="stockCardexCard">
 <h3>کاردکس کالا؛ تاریخچه کامل ورود و خروج</h3>
 <p class="muted">یک کالا را با نام یا بارکد جستجو و انتخاب کن تا موجودی اول دفتر، تمام گردش‌ها، ورودی، خروجی و مانده فعلی همان تنوع را ببینی.</p>
 <div class="row"><input id="productCardexSearch" list="productCardexOptions" placeholder="نام کالا، رنگ، سایز یا بارکد" oninput="renderProductCardex()"><datalist id="productCardexOptions"></datalist><button class="action gray" type="button" onclick="startFieldBarcodeScan('productCardexSearch')">📷 اسکن</button></div>
