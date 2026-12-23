@@ -734,7 +734,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div><label>تخفیف کل فاکتور</label><input id="buyInvoiceDiscount" type="number" min="0" value="0" oninput="updatePurchaseDraftTotals()"></div>
 <div><label>کرایه و هزینه جانبی</label><input id="buyShipping" type="number" min="0" value="0" oninput="updatePurchaseDraftTotals()"></div>
 <div><label>مبلغ پرداخت‌شده</label><input id="buyPaid" type="number" min="0" value="0" oninput="updatePurchaseDraftTotals()"></div>
-<div><label>نحوه پرداخت</label><select id="buyPayMethod" onchange="handlePurchasePaymentMethod()"><option value="کارت‌خوان">پرداخت با کارت‌خوان</option><option value="نقدی">پرداخت نقدی</option><option value="نسیه">نسیه کامل (بدون پرداخت فعلی)</option></select><small class="muted">برای پرداخت بخشی، کارت‌خوان یا نقدی را انتخاب کن و مبلغ پرداخت‌شده را وارد کن؛ باقی‌مانده خودکار بدهی می‌شود.</small></div>
+<div><label>نحوه پرداخت</label><select id="buyPayMethod" onchange="handlePurchasePaymentMethod()"><option value="کارت‌خوان">کارت‌خوان فروشگاه</option><option value="کارت‌به‌کارت">کارت‌به‌کارت</option><option value="حواله بانکی">حواله بانکی</option><option value="نقدی">نقدی</option><option value="نسیه">نسیه کامل (بدون پرداخت فعلی)</option></select><small class="muted">برای پرداخت بخشی، کارت‌خوان یا نقدی را انتخاب کن و مبلغ پرداخت‌شده را وارد کن؛ باقی‌مانده خودکار بدهی می‌شود.</small></div>
 </div>
 <div id="purchaseDraftTotals" class="notice">جمع فاکتور: ۰ تومان</div>
 <button class="action green" onclick="recordPurchase()">ثبت نهایی فاکتور خرید</button>
@@ -793,7 +793,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <select id="supplierPayName"></select>
 <div class="grid">
 <div><label>مبلغ پرداخت</label><input id="supplierPayAmount" type="number" min="1"></div>
-<div><label>روش پرداخت</label><select id="supplierPayMethod"><option>نقدی</option><option>کارت‌خوان</option></select></div>
+<div><label>روش پرداخت</label><select id="supplierPayMethod"><option>نقدی</option><option>کارت‌خوان</option><option>کارت‌به‌کارت</option><option>حواله بانکی</option></select></div>
 </div>
 <button class="action green" onclick="paySupplier()">ثبت پرداخت</button>
 </div>
@@ -2752,7 +2752,7 @@ async function recordPurchase(){
  const supplier=$('buySupplier')?.value.trim(),rows=[...document.querySelectorAll('.purchase-line')],method=$('buyPayMethod')?.value||'کارت‌خوان',paid=method==='نسیه'?0:Number($('buyPaid')?.value),discount=Number($('buyInvoiceDiscount')?.value)||0,shipping=Number($('buyShipping')?.value)||0;
  if(!supplier)return alert('نام تأمین‌کننده را وارد کن.');
  if(!rows.length)return alert('حداقل یک قلم کالا به فاکتور اضافه کن.');
- if(!['کارت‌خوان','نقدی','نسیه'].includes(method)||!Number.isSafeInteger(paid)||paid<0||!Number.isSafeInteger(discount)||discount<0||!Number.isSafeInteger(shipping)||shipping<0)return alert('روش پرداخت یا مبلغ پرداخت، تخفیف و کرایه معتبر نیست.');
+ if(!['کارت‌خوان','کارت‌به‌کارت','حواله بانکی','نقدی','نسیه'].includes(method)||!Number.isSafeInteger(paid)||paid<0||!Number.isSafeInteger(discount)||discount<0||!Number.isSafeInteger(shipping)||shipping<0)return alert('روش پرداخت یا مبلغ پرداخت، تخفیف و کرایه معتبر نیست.');
  const lines=[];let gross=0,lineDiscount=0;
  for(const row of rows){
   const productId=row.querySelector('.buy-line-product-id')?.value,p=db.products.find(x=>x.id===productId&&x.active!==false),qty=Number(row.querySelector('.buy-line-qty')?.value),cost=Number(row.querySelector('.buy-line-cost')?.value),ld=Number(row.querySelector('.buy-line-discount')?.value)||0,sellPrice=Number(row.querySelector('.buy-line-price')?.value)||0;
@@ -3057,6 +3057,8 @@ function renderCash(){
  <div class="stat">خروجی کارت‌خوان<b>${money(totals.cardOut)}</b></div>
  <div class="stat">نقد مورد انتظار صندوق<b>${money(totals.expectedCash)}</b></div>
  <div class="stat">خالص کارت‌خوان<b>${money(totals.expectedCard)}</b></div>
+ <div class="stat">خروجی کارت‌به‌کارت<b>${money(totals.cardToCardOut)}</b></div>
+ <div class="stat">خروجی حواله بانکی<b>${money(totals.bankTransferOut)}</b></div>
  </div>`;
  renderCashClosing();
  const expenses=db.expenses.filter(e=>e.day===day);
@@ -3136,10 +3138,12 @@ function cashDayTotals(day=today()){
  const purchasePaid=db.purchases.filter(p=>p.day===day&&p.paymentMethod);
  const cashPurchaseOut=purchasePaid.filter(p=>p.paymentMethod==='نقدی').reduce((a,p)=>a+(Number(p.paid)||0),0);
  const cardPurchaseOut=purchasePaid.filter(p=>p.paymentMethod==='کارت‌خوان').reduce((a,p)=>a+(Number(p.paid)||0),0);
+ const cardToCardOut=purchasePaid.filter(p=>p.paymentMethod==='کارت‌به‌کارت').reduce((a,p)=>a+(Number(p.paid)||0),0)+expenses.filter(e=>e.method==='کارت‌به‌کارت').reduce((a,e)=>a+(Number(e.amount)||0),0);
+ const bankTransferOut=purchasePaid.filter(p=>p.paymentMethod==='حواله بانکی').reduce((a,p)=>a+(Number(p.paid)||0),0)+expenses.filter(e=>e.method==='حواله بانکی').reduce((a,e)=>a+(Number(e.amount)||0),0);
  const cashOut=expenses.filter(e=>e.method==='نقدی').reduce((a,e)=>a+(Number(e.amount)||0),0)+cashPurchaseOut+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cashRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundCash)||0),0);
  const cardOut=expenses.filter(e=>e.method==='کارت‌خوان').reduce((a,e)=>a+(Number(e.amount)||0),0)+cardPurchaseOut+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cardRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundCard)||0),0);
  const opening=db.cash.day===day?(Number(db.cash.opening)||0):0;
- return {opening,cashIn,cardIn,cashOut,cardOut,expectedCash:opening+cashIn-cashOut,expectedCard:cardIn-cardOut};
+ return {opening,cashIn,cardIn,cashOut,cardOut,cardToCardOut,bankTransferOut,expectedCash:opening+cashIn-cashOut,expectedCard:cardIn-cardOut};
 }
 async function closeCashDay(){
  const day=today();db.cashClosings=db.cashClosings||[];
