@@ -43,6 +43,8 @@ const checks = [
   ['جلوگیری از دوباره‌نویسی کلیدهای تکراری فروش', /idempotencyKey/.test(html) && /saleProcessing/.test(html)],
   ['تأیید تکمیل واقعی ذخیره IndexedDB', /await flushPrimarySaves\(\)/.test(html) && /primaryPut\(serialized\)\)\.then/.test(html)],
   ['گردش ناخالص صندوق و داشبورد خالص', /گردش صندوق باید دریافت واقعی اولیه/.test(html) && /شاخص‌های داشبورد خالص‌اند/.test(html)],
+  ['مرجوعی اسکن‌شده بر اساس واحد و فاکتور دقیق', html.includes("(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code)") && html.includes('commitScannedReturn(sale.id,unit.productId,unit.id)') && html.includes('async function commitScannedReturn(') && html.includes('await processReturn(sid,pid,unitId)')],
+  ['جستجوی انبار با همه بارکدهای واحدها', html.includes('const unitBarcodes=new Map()') && html.includes('unitBarcodes.get(p.id)') && html.includes('const scannedUnit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===normalizeBarcode(q))')],
   ['مرجوعی بدون خطای ترتیب متغیرها', html.indexOf('const returnedUnitIds=unitIdsForReturn') < html.indexOf('const unitCosts=returnedUnitIds.map')],
   ['عدم تخصیص تسویه به فاکتور باطل‌شده', /db\.sales\.filter\(x=>!x\.voided&&x\.customer===c\.name/.test(html)],
   ['خرید و ثبت گروهی بدون بارکد خودکار', /db\.stockUnits\.push\(unit\);unitIds\.push\(unit\.id\)/.test(html) && /const qty=qtyByIndex\.get\(rows\.indexOf\(v\)\),barcode='';/.test(html)],
