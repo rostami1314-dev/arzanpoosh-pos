@@ -14,6 +14,11 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      BUILD_VARIANT: debug
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -43,9 +48,29 @@ jobs:
           cp index.html manifest.json service-worker.js sw.js www/
           npm run android:bundle-scanner
           npm run android:bundle-voice
+          npm run android:bundle-drive
 
       - name: Generate Android project
         run: npx cap add android
+
+      - name: Install native Google Drive authorization plugin
+        run: |
+          PACKAGE_DIR="android/app/src/main/java/ir/arzanpoosh/store"
+          mkdir -p "$PACKAGE_DIR"
+          cp src/android/GoogleDrivePlugin.java "$PACKAGE_DIR/"
+          cp src/android/DriveAuthorizationActivity.java "$PACKAGE_DIR/"
+          cp src/android/MainActivity.java "$PACKAGE_DIR/MainActivity.java"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          needle = "dependencies {"
+          if needle not in s:
+              raise SystemExit("Gradle dependencies block not found")
+          s = s.replace(needle, needle + "\\n    implementation 'com.google.android.gms:play-services-auth:21.6.0'", 1)
+          p.write_text(s)
+          print("Google Play services authorization dependency added.")
+          PY
 
       - name: Apply Android privacy and media permissions
         run: |
@@ -71,6 +96,9 @@ jobs:
           app = root.find("application")
           if app is None:
               raise SystemExit("Android application node missing")
+          drive_activity = app.find("activity[@android:name='.DriveAuthorizationActivity']", {"android": "http://schemas.android.com/apk/res/android"})
+          if drive_activity is None:
+              ET.SubElement(app, "activity", {ns + "name": ".DriveAuthorizationActivity", ns + "exported": "false"})
           app.set(ns + "allowBackup", "false")
           app.set(ns + "usesCleartextTraffic", "false")
           # Use the bundled ML Kit barcode-scanning library from the Capacitor plugin.
@@ -82,19 +110,62 @@ jobs:
       - name: Sync Android project
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Configure release signing when GitHub secrets are available
+        if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
+        run: |
+          KEYSTORE_PATH="$RUNNER_TEMP/arzanpoosh-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "BUILD_VARIANT=release" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle")
+          s = p.read_text()
+          if "signingConfigs {" not in s:
+              s = s.replace("    buildTypes {", """    signingConfigs {
+              release {
+                  storeFile file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                  storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                  keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+              }
+          }
+          \\n    buildTypes {""", 1)
+          if "signingConfig signingConfigs.release" not in s:
+              s = s.replace("        release {", "        release {\\n            signingConfig signingConfigs.release", 1)
+          p.write_text(s)
+          PY
+
+      - name: Select build variant
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "BUILD_VARIANT=debug" >> "$GITHUB_ENV"
+            echo "Release signing secrets are not configured; building a debug APK. Google Drive OAuth will require the matching release signing key."
+          fi
+
+      - name: Build Android APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          if [ "$BUILD_VARIANT" = "release" ]; then
+            ./gradlew assembleRelease --no-daemon
+          else
+            ./gradlew assembleDebug --no-daemon
+          fi
 
       - name: Verify APK exists
-        run: test -s android/app/build/outputs/apk/debug/app-debug.apk
+        run: |
+          if [ "$BUILD_VARIANT" = "release" ]; then
+            test -s android/app/build/outputs/apk/release/app-release.apk
+          else
+            test -s android/app/build/outputs/apk/debug/app-debug.apk
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: arzanpoosh-android-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: arzanpoosh-android-${{ env.BUILD_VARIANT }}
+          path: android/app/build/outputs/apk/${{ env.BUILD_VARIANT }}/app-${{ env.BUILD_VARIANT }}.apk
           if-no-files-found: error
           retention-days: 14

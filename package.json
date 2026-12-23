@@ -7,7 +7,8 @@
     "android:prepare": "npx cap add android",
     "android:sync": "npx cap sync android",
     "android:bundle-scanner": "esbuild src/native-scanner.js --bundle --format=iife --target=es2020 --outfile=www/native-scanner.js",
-    "android:bundle-voice": "esbuild src/native-voice.js --bundle --format=iife --target=es2020 --outfile=www/native-voice.js"
+    "android:bundle-voice": "esbuild src/native-voice.js --bundle --format=iife --target=es2020 --outfile=www/native-voice.js",
+    "android:bundle-drive": "esbuild src/native-drive.js --bundle --format=iife --target=es2020 --outfile=www/native-drive.js"
   },
   "dependencies": {
     "@capacitor/android": "6.1.2",

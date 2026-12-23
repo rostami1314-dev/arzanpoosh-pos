@@ -787,6 +787,13 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <p class="muted">اطلاعات در حافظه محلی دستگاه ذخیره می‌شود. مرتب نسخه پشتیبان تهیه کنید و فایل پشتیبان را در محل دیگری نگه دارید.</p>
 <div id="backupAutoStatus" class="notice">پشتیبان‌گیری خودکار روزانه: در حال بررسی وضعیت...</div>
 <div class="card" style="margin-top:12px">
+ <h3>پشتیبان ابری Google Drive</h3>
+ <div id="driveBackupStatus" class="notice" aria-live="polite">برای نگهداری یک نسخه خارج از گوشی، حساب گوگل را متصل کنید. اطلاعات محلی و حالت آفلاین همچنان فعال می‌ماند.</div>
+ <button class="action green" type="button" onclick="connectAndBackupDrive()">اتصال به گوگل و پشتیبان‌گیری همین الان</button>
+ <button class="action orange" type="button" onclick="restoreFromDrive()">بازیابی نسخه از Google Drive</button>
+ <div class="muted">پس از اتصال موفق، برنامه روزی یک‌بار در صورت دسترسی به اینترنت نسخه پشتیبان را به‌روزرسانی می‌کند. فایل با نام arzanpoosh-backup.json در Drive ذخیره می‌شود.</div>
+</div>
+<div class="card" style="margin-top:12px">
  <h3>فضای ذخیره‌سازی دستگاه</h3>
  <div id="storageStatus" class="notice" aria-live="polite">در حال بررسی فضای ذخیره‌سازی...</div>
  <div class="grid">
@@ -3577,6 +3584,108 @@ async function importData(){
   alert('بازیابی کامل نشد؛ اطلاعات قبلی بازگردانده شد.');
  }
 }
+
+/* پشتیبان ابری Google Drive؛ منبع اصلی اطلاعات همچنان IndexedDB محلی است. */
+let driveBackupBusy=false;
+const DRIVE_BACKUP_FILENAME='arzanpoosh-backup.json';
+function driveStatus(message,isError=false){
+ const el=$('driveBackupStatus');
+ if(el){el.textContent=message;el.style.color=isError?'#991b1b':'';}
+}
+async function driveGetAccessToken(){
+ if(!navigator.onLine)throw Error('برای اتصال به Google Drive اینترنت لازم است.');
+ const bridge=window.ArzanPooshGoogleDrive;
+ if(!bridge||typeof bridge.authorize!=='function')throw Error('ماژول Google Drive در این نسخه APK موجود نیست.');
+ const result=await bridge.authorize();
+ if(!result||!result.accessToken)throw Error('مجوز دسترسی به Google Drive دریافت نشد.');
+ return result.accessToken;
+}
+async function driveApi(url,token,options={}){
+ const response=await fetch(url,{...options,headers:{...(options.headers||{}),Authorization:'Bearer '+token}});
+ if(!response.ok){
+  let detail='';try{detail=(await response.text()).slice(0,350);}catch(e){}
+  throw Error('خطای Google Drive ('+response.status+'). '+detail);
+ }
+ return response;
+}
+async function driveFindBackup(token){
+ const q=encodeURIComponent("name = '"+DRIVE_BACKUP_FILENAME+"' and trashed = false");
+ const url='https://www.googleapis.com/drive/v3/files?q='+q+'&spaces=drive&fields=files(id,name,modifiedTime)&pageSize=10';
+ const data=await (await driveApi(url,token)).json();
+ return Array.isArray(data.files)?data.files:[];
+}
+async function driveUploadWithToken(token,enableAuto=true){
+ if(!save())throw Error('ذخیره اطلاعات محلی کامل نشد.');
+ await flushPrimarySaves();
+ const backupCopy=JSON.parse(JSON.stringify(db));
+ const canonical=JSON.stringify(backupCopy);
+ const checksum=await backupSha256(canonical);
+ if(!checksum)throw Error('بررسی سلامت پشتیبان در این دستگاه در دسترس نیست.');
+ backupCopy._backupIntegrity={algorithm:'SHA-256',checksum,createdAt:new Date().toISOString()};
+ const json=JSON.stringify(backupCopy);
+ const existing=await driveFindBackup(token);
+ const boundary='----ArzanPooshDrive'+Date.now().toString(16);
+ const metadata={name:DRIVE_BACKUP_FILENAME,mimeType:'application/json'};
+ const body='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(metadata)+'\r\n--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+json+'\r\n--'+boundary+'--';
+ const isUpdate=existing.length>0;
+ const endpoint=isUpdate
+  ?'https://www.googleapis.com/upload/drive/v3/files/'+encodeURIComponent(existing[0].id)+'?uploadType=multipart'
+  :'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+ const method=isUpdate?'PATCH':'POST';
+ const response=await driveApi(endpoint,token,{method,headers:{'Content-Type':'multipart/related; boundary='+boundary},body});
+ const saved=await response.json();
+ if(!saved.id)throw Error('Google Drive شناسه فایل پشتیبان را برنگرداند.');
+ if(enableAuto)localStorage.setItem('arzanpoosh_drive_backup_enabled_v1','1');
+ localStorage.setItem('arzanpoosh_drive_backup_day_v1',today());
+ driveStatus('پشتیبان‌گیری Google Drive موفق بود. آخرین ذخیره: '+dateText(new Date())+'، فایل: '+DRIVE_BACKUP_FILENAME);
+ return saved;
+}
+async function connectAndBackupDrive(){
+ if(driveBackupBusy)return;
+ driveBackupBusy=true;driveStatus('در حال اتصال امن به حساب گوگل...');
+ try{
+  const token=await driveGetAccessToken();
+  await driveUploadWithToken(token,true);
+ }catch(error){
+  driveStatus('پشتیبان ابری انجام نشد: '+(error.message||'خطای نامشخص')+'؛ اطلاعات محلی تغییری نکرده است.',true);
+  alert('اتصال یا پشتیبان‌گیری Google Drive موفق نشد.\n'+(error.message||'خطای نامشخص'));
+ }finally{driveBackupBusy=false;}
+}
+async function restoreFromDrive(){
+ if(driveBackupBusy)return;
+ if(!confirm('نسخه موجود در Google Drive پس از بررسی سلامت، جایگزین اطلاعات فعلی می‌شود. قبل از جایگزینی، برنامه یک نسخه داخلی از اطلاعات فعلی می‌سازد. ادامه می‌دهید؟'))return;
+ driveBackupBusy=true;driveStatus('در حال دریافت نسخه پشتیبان از Google Drive...');
+ try{
+  const token=await driveGetAccessToken();
+  const files=await driveFindBackup(token);
+  if(!files.length)throw Error('فایل پشتیبان ارزان‌پوش در این حساب Google Drive پیدا نشد.');
+  const payload=await (await driveApi('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(files[0].id)+'?alt=media',token)).json();
+  if(!payload||!Array.isArray(payload.products)||!Array.isArray(payload.sales))throw Error('ساختار فایل پشتیبان معتبر نیست.');
+  const transfer=new DataTransfer();
+  transfer.items.add(new File([JSON.stringify(payload)],'arzanpoosh-drive-backup.json',{type:'application/json'}));
+  $('importFile').files=transfer.files;
+  driveStatus('فایل دریافت شد؛ بررسی سلامت و تأیید نهایی بازیابی در پنجره بعدی انجام می‌شود.');
+  await importData();
+ }catch(error){
+  driveStatus('بازیابی از Google Drive انجام نشد: '+(error.message||'خطای نامشخص')+'؛ اطلاعات فعلی دست‌نخورده ماند.',true);
+  alert('بازیابی Google Drive موفق نشد.\n'+(error.message||'خطای نامشخص'));
+ }finally{driveBackupBusy=false;}
+}
+async function initializeDriveAutoBackup(){
+ if(localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1')return;
+ if(!navigator.onLine||localStorage.getItem('arzanpoosh_drive_backup_day_v1')===today())return;
+ setTimeout(async()=>{
+  if(driveBackupBusy)return;
+  driveBackupBusy=true;
+  try{
+   const token=await driveGetAccessToken();
+   await driveUploadWithToken(token,true);
+  }catch(error){
+   driveStatus('پشتیبان ابری امروز هنوز انجام نشده است. با اتصال اینترنت و لمس دکمه پشتیبان‌گیری دوباره تلاش کنید. '+(error.message||''),true);
+  }finally{driveBackupBusy=false;}
+ },2500);
+}
+
 /* قفل برنامه */
 
 function setPin(){
@@ -4783,7 +4892,7 @@ updateProductSizeOptions(false);
   checkPin();
   save();
   startLiveClock();refresh();paymentFields();
-  initializeDailyBackup();updateStorageStatus();verifyStoredBackups();
+  initializeDailyBackup();updateStorageStatus();verifyStoredBackups();initializeDriveAutoBackup();
   window.addEventListener('focus',updateStorageStatus);
   updateAssistantConnectivity();
   if(result.migrated){
@@ -4803,6 +4912,7 @@ updateProductSizeOptions(false);
 <script src="capacitor.js"></script>
 <script src="./native-voice.js"></script>
 <script src="./native-scanner.js"></script>
+<script src="./native-drive.js"></script>
  <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
