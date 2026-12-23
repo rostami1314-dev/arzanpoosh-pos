@@ -684,12 +684,16 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <select id="payType" onchange="paymentFields()">
 <option value="card" selected>کارت‌خوان</option>
 <option value="cash">نقدی</option>
-<option value="mixed">ترکیبی</option>
+<option value="transfer">کارت‌به‌کارت</option>
+<option value="bank">حواله بانکی</option>
+<option value="mixed">ترکیبی (چند روش)</option>
 <option value="credit">نسیه</option>
 </select>
 <div id="mixedFields" class="hidden grid">
 <div><label>نقدی</label><input id="cashPart" type="number" min="0" value="0"></div>
 <div><label>کارت‌خوان</label><input id="cardPart" type="number" min="0" value="0"></div>
+<div><label>کارت‌به‌کارت</label><input id="transferPart" type="number" min="0" value="0"></div>
+<div><label>حواله بانکی</label><input id="bankPart" type="number" min="0" value="0"></div>
 </div>
 <button class="action green" onclick="completeSale()">ثبت نهایی و صدور فاکتور</button>
 </div>
@@ -769,7 +773,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <select id="settleCustomer"></select>
 <div class="grid">
 <div><label>مبلغ</label><input id="settleAmount" type="number" min="1"></div>
-<div><label>روش</label><select id="settleMethod"><option>نقدی</option><option>کارت‌خوان</option></select></div>
+<div><label>روش</label><select id="settleMethod"><option>نقدی</option><option>کارت‌خوان</option><option>کارت‌به‌کارت</option><option>حواله بانکی</option></select></div>
 </div>
 <button class="action green" onclick="settleDebt()">ثبت تسویه</button>
 </div>
@@ -2135,16 +2139,19 @@ async function completeSale(fromVoice=false){
  if(!['cash','card','mixed','credit'].includes(type))return alert('روش پرداخت معتبر نیست');
  if(type==='credit'&&!customer)return alert('برای نسیه نام مشتری را وارد کنید');
 
- let cash=0,card=0,paid=0;
+ let cash=0,card=0,transfer=0,bank=0,paid=0;
  if(type==='cash'){cash=total;paid=total;}
  if(type==='card'){card=total;paid=total;}
+ if(type==='transfer'){transfer=total;paid=total;}
+ if(type==='bank'){bank=total;paid=total;}
  if(type==='mixed'){
   cash=Number($('cashPart').value||0);
   card=Number($('cardPart').value||0);
-  if(!Number.isSafeInteger(cash)||!Number.isSafeInteger(card)||cash<0||card<0)
-   return alert('مبالغ نقدی و کارت‌خوان باید عدد صحیح و غیرمنفی باشند');
-  paid=cash+card;
-  if(paid!==total)return alert('مجموع نقدی و کارت‌خوان باید دقیقاً برابر مبلغ نهایی باشد');
+  transfer=Number($('transferPart').value||0);
+  bank=Number($('bankPart').value||0);
+  if(![cash,card,transfer,bank].every(v=>Number.isSafeInteger(v)&&v>=0))return alert('مبالغ روش‌های پرداخت باید عدد صحیح و غیرمنفی باشند');
+  paid=cash+card+transfer+bank;
+  if(paid!==total)return alert('مجموع روش‌های پرداخت باید دقیقاً برابر مبلغ نهایی باشد');
  }
  if(type==='credit'){paid=0;}
  if(!Number.isSafeInteger(paid)||paid<0||paid>total)return alert('مبلغ دریافتی معتبر نیست یا از مبلغ فاکتور بیشتر است');
@@ -2194,7 +2201,7 @@ async function completeSale(fromVoice=false){
   id:uid(),idempotencyKey:saleAttemptKey,invoiceNo,...now,customer,items,
   subtotal:sub,discount,total,paid,debt:total-paid,
   debtRemaining:total-paid,
-  type,cash,card,profit,
+  type,cash,card,transfer,bank,profit,
   returnedTotal:0
  };
 
@@ -2222,6 +2229,8 @@ async function completeSale(fromVoice=false){
  $('saleDiscount').value=0;
  $('cashPart').value=0;
  $('cardPart').value=0;
+ $('transferPart').value=0;
+ $('bankPart').value=0;
 
  refresh();
  showInvoice(s.id,false);
@@ -2234,7 +2243,7 @@ function escapeHTML(value){
  return String(value??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
 }
 let currentInvoiceId=null;
-function invoicePaymentLabel(s){return s.type==='cash'?'نقدی':s.type==='card'?'کارت‌خوان':s.type==='mixed'?'ترکیبی':'نسیه';}
+function invoicePaymentLabel(s){return s.type==='cash'?'نقدی':s.type==='card'?'کارت‌خوان':s.type==='transfer'?'کارت‌به‌کارت':s.type==='bank'?'حواله بانکی':s.type==='mixed'?'ترکیبی':'نسیه';}
 function invoiceMarkup(s){
  const items=(s.items||[]).map((i,index)=>{
   const product=db.products.find(p=>p.id===i.id);
@@ -2266,6 +2275,8 @@ function invoiceMarkup(s){
   <div class="invoice-summary-cell">سود ناخالص فاکتور<b class="invoice-profit">${money(s.profit||0)} تومان</b></div>
   <div class="invoice-summary-cell">دریافت نقدی<b>${money(s.cash||0)} تومان</b></div>
   <div class="invoice-summary-cell">دریافت کارت‌خوان<b>${money(s.card||0)} تومان</b></div>
+   <div class="invoice-summary-cell">دریافت کارت‌به‌کارت<b>${money(s.transfer||0)} تومان</b></div>
+   <div class="invoice-summary-cell">دریافت حواله بانکی<b>${money(s.bank||0)} تومان</b></div>
  </div>`;
 }
 function showInvoice(id){
@@ -3053,6 +3064,8 @@ function renderCash(){
  <div class="grid">
  <div class="stat">ورودی نقدی<b>${money(totals.cashIn)}</b></div>
  <div class="stat">ورودی کارت‌خوان<b>${money(totals.cardIn)}</b></div>
+ <div class="stat">دریافتی کارت‌به‌کارت<b>${money(totals.transferIn)}</b></div>
+ <div class="stat">دریافتی حواله بانکی<b>${money(totals.bankIn)}</b></div>
  <div class="stat">خروجی نقدی<b>${money(totals.cashOut)}</b></div>
  <div class="stat">خروجی کارت‌خوان<b>${money(totals.cardOut)}</b></div>
  <div class="stat">نقد مورد انتظار صندوق<b>${money(totals.expectedCash)}</b></div>
@@ -3134,6 +3147,8 @@ function cashDayTotals(day=today()){
  const expenses=db.expenses.filter(e=>e.day===day);
  const cashIn=sales.reduce((a,s)=>a+(Number(s.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0);
  const cardIn=sales.reduce((a,s)=>a+(Number(s.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0);
+ const transferIn=sales.reduce((a,s)=>a+(Number(s.transfer)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌به‌کارت').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0);
+ const bankIn=sales.reduce((a,s)=>a+(Number(s.bank)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='حواله بانکی').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0);
  const voids=(db.voids||[]).filter(v=>v.day===day);
  const purchasePaid=db.purchases.filter(p=>p.day===day&&p.paymentMethod);
  const cashPurchaseOut=purchasePaid.filter(p=>p.paymentMethod==='نقدی').reduce((a,p)=>a+(Number(p.paid)||0),0);
@@ -3143,7 +3158,7 @@ function cashDayTotals(day=today()){
  const cashOut=expenses.filter(e=>e.method==='نقدی').reduce((a,e)=>a+(Number(e.amount)||0),0)+cashPurchaseOut+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cashRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundCash)||0),0);
  const cardOut=expenses.filter(e=>e.method==='کارت‌خوان').reduce((a,e)=>a+(Number(e.amount)||0),0)+cardPurchaseOut+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cardRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundCard)||0),0);
  const opening=db.cash.day===day?(Number(db.cash.opening)||0):0;
- return {opening,cashIn,cardIn,cashOut,cardOut,cardToCardOut,bankTransferOut,expectedCash:opening+cashIn-cashOut,expectedCard:cardIn-cardOut};
+ return {opening,cashIn,cardIn,transferIn,bankIn,cashOut,cardOut,cardToCardOut,bankTransferOut,expectedCash:opening+cashIn-cashOut,expectedCard:cardIn-cardOut};
 }
 async function closeCashDay(){
  const day=today();db.cashClosings=db.cashClosings||[];
