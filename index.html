@@ -57,8 +57,8 @@ th{background:#eff6ff}
 hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 #camera{width:100%;max-height:280px;background:#111;border-radius:10px}
 .suggest{max-height:220px;overflow:auto}
-.autocomplete-pop{position:fixed;z-index:25000;max-height:250px;overflow:auto;background:#fff;border:1px solid #c7d2fe;border-radius:12px;box-shadow:0 12px 30px #17255426;padding:5px;direction:rtl}
-.autocomplete-option{display:block;width:100%;border:0;border-radius:8px;background:#fff;color:#1e293b;text-align:right;padding:10px 12px;font:13px Tahoma;min-height:40px}
+.autocomplete-pop{position:fixed;z-index:25000;max-height:116px;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid #c7d2fe;border-radius:9px;box-shadow:0 5px 16px #17255420;padding:3px;direction:rtl}
+.autocomplete-option{display:block;width:100%;border:0;border-radius:6px;background:#fff;color:#1e293b;text-align:right;padding:5px 8px;font:12px Tahoma;min-height:30px;line-height:1.35}
 .autocomplete-option[aria-selected="true"],.autocomplete-option:active{background:#eef2ff;color:#312e81}
 .suggest .item{cursor:pointer}
 .clockbox{background:#1e40af;color:white;padding:12px;border-radius:10px;text-align:center;margin-top:10px}
@@ -801,8 +801,8 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <div class="card">
 <h3>گزارش عملکرد</h3>
 <div class="grid">
-<div><label>از تاریخ شمسی</label><div class="row"><input type="text" id="fromDate" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" autocomplete="off"><button type="button" class="action gray" onclick="openReportDatePicker('fromDate','fromDateNative')">📅 انتخاب</button></div><input id="fromDateNative" type="date" lang="fa-IR" aria-label="انتخاب تاریخ شروع" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></div>
-<div><label>تا تاریخ شمسی</label><div class="row"><input type="text" id="toDate" inputmode="numeric" placeholder="۱۴۰۵/۱۲/۲۹" autocomplete="off"><button type="button" class="action gray" onclick="openReportDatePicker('toDate','toDateNative')">📅 انتخاب</button></div><input id="toDateNative" type="date" lang="fa-IR" aria-label="انتخاب تاریخ پایان" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"></div>
+<div><label for="fromDate">از تاریخ (هجری شمسی)</label><input type="text" id="fromDate" inputmode="numeric" dir="ltr" placeholder="۱۴۰۵/۱۰/۰۱" autocomplete="off"><small class="muted">سال/ماه/روز شمسی</small></div>
+<div><label for="toDate">تا تاریخ (هجری شمسی)</label><input type="text" id="toDate" inputmode="numeric" dir="ltr" placeholder="۱۴۰۵/۱۱/۳۰" autocomplete="off"><small class="muted">سال/ماه/روز شمسی</small></div>
 </div>
 <button class="action" onclick="renderReports()">نمایش گزارش</button>
 <button class="action gray" onclick="printReports()">🖨 چاپ گزارش</button>
@@ -1663,9 +1663,15 @@ function closeAutocomplete(){autocompletePopup.style.display='none';autocomplete
 function positionAutocomplete(){
  if(!activeAutocompleteInput||!document.contains(activeAutocompleteInput)){closeAutocomplete();return;}
  const r=activeAutocompleteInput.getBoundingClientRect();
- autocompletePopup.style.left=Math.max(8,Math.min(r.left,window.innerWidth-Math.max(r.width,220)-8))+'px';
- autocompletePopup.style.top=Math.min(window.innerHeight-12,r.bottom+4)+'px';
- autocompletePopup.style.width=Math.min(Math.max(r.width,220),window.innerWidth-16)+'px';
+ const vv=window.visualViewport;
+ const viewTop=vv?vv.offsetTop:0,viewBottom=vv?vv.offsetTop+vv.height:window.innerHeight;
+ const width=Math.min(Math.max(r.width,190),window.innerWidth-16);
+ autocompletePopup.style.left=Math.max(8,Math.min(r.left,window.innerWidth-width-8))+'px';
+ autocompletePopup.style.width=width+'px';
+ const maxH=Math.min(116,Math.max(64,viewBottom-viewTop-20));
+ autocompletePopup.style.maxHeight=maxH+'px';
+ const below=viewBottom-r.bottom-8,above=r.top-viewTop-8;
+ autocompletePopup.style.top=(below>=Math.min(maxH,76)?r.bottom+3:Math.max(viewTop+4,r.top-Math.min(maxH,above)+-3))+'px';
 }
 function showAutocomplete(input){
  if(!input||!input.matches('input[list]')||input.id==='voiceManualCommand'){closeAutocomplete();return;}
@@ -1674,7 +1680,7 @@ function showAutocomplete(input){
  const products=(db?.products||[]).filter(p=>p.active!==false);
  const productValues=products.flatMap(p=>[p.name,p.barcode,p.color,p.size,p.brand,p.category,p.fit,p.print,p.fabric,p.detail]);
  const searchSources={
-  pSearch:productValues,inventoryOverviewSearch:productValues,inventoryMovementSearch:productValues,
+  pName:products.map(p=>p.name),pSearch:productValues,inventoryOverviewSearch:productValues,inventoryMovementSearch:productValues,
   productCardexSearch:productValues,labelSearch:productValues,adjustSearch:productValues,
   sellSearch:productValues,saleCustomer:(db?.customers||[]).map(c=>c.name),
   buySupplier:(db?.suppliers||[]).map(x=>x.name),
@@ -1710,7 +1716,7 @@ document.addEventListener('keydown',event=>{
 });
 autocompletePopup.addEventListener('pointerdown',event=>{const option=event.target.closest('.autocomplete-option');if(!option)return;event.preventDefault();chooseAutocomplete(Number(option.dataset.autocompleteIndex));});
 document.addEventListener('pointerdown',event=>{if(activeAutocompleteInput&&!event.target.closest('.autocomplete-pop')&&event.target!==activeAutocompleteInput)closeAutocomplete();});
-window.addEventListener('resize',positionAutocomplete);window.addEventListener('scroll',positionAutocomplete,true);
+window.addEventListener('resize',positionAutocomplete);window.addEventListener('scroll',positionAutocomplete,true);if(window.visualViewport){visualViewport.addEventListener('resize',positionAutocomplete);visualViewport.addEventListener('scroll',positionAutocomplete);}
 
 function renderInventoryOverview(){
  const host=$('inventoryOverviewList');if(!host)return;
@@ -3022,14 +3028,6 @@ function reportGregorianToJalali(iso){
  const p=new Intl.DateTimeFormat('en-US-u-ca-persian-nu-latn',{year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(date);
  const v={};p.forEach(x=>{if(x.type!=='literal')v[x.type]=x.value;});
  return [v.year,v.month,v.day].join('/');
-}
-function openReportDatePicker(textId,nativeId){
- const textInput=$(textId),picker=$(nativeId);if(!picker)return;
- const current=jalaliReportDateToISO(textInput.value);
- if(current)picker.value=current;
- else if(!picker.value)picker.value=new Date().toISOString().slice(0,10);
- picker.onchange=()=>{if(picker.value)textInput.value=reportGregorianToJalali(picker.value);};
- try{if(typeof picker.showPicker==='function')picker.showPicker();else picker.click();}catch(e){picker.click();}
 }
 function printReports(){
  renderReports();
