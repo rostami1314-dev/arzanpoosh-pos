@@ -1115,8 +1115,11 @@ function save(){
  try{(db.products||[]).forEach(syncProductUnits);}catch(error){showPrimaryStorageError(error);return false;}
  let serialized;
  try{serialized=JSON.stringify(db);}catch(e){showPrimaryStorageError(e);return false;}
- lastSavedDB=serialized;primarySavePending++;
- primarySaveQueue=primarySaveQueue.catch(()=>{}).then(()=>primaryPut(serialized)).catch(e=>{showPrimaryStorageError(e);throw e;}).finally(()=>{primarySavePending=Math.max(0,primarySavePending-1);});
+ primarySavePending++;
+ primarySaveQueue=primarySaveQueue.catch(()=>{}).then(()=>primaryPut(serialized)).then(()=>{
+  // فقط آخرین snapshot که واقعاً در IndexedDB ثبت شده به‌عنوان ذخیره‌شده شناخته شود.
+  lastSavedDB=serialized;
+ }).catch(e=>{showPrimaryStorageError(e);throw e;}).finally(()=>{primarySavePending=Math.max(0,primarySavePending-1);});
  primarySaveQueue.catch(()=>{});
  if(typeof autoBackupAfterSave==='function'&&backupReady)autoBackupAfterSave();
  if($('backup')&&$('backup').getClientRects().length)updateStorageStatus();
@@ -1407,7 +1410,12 @@ function syncProductUnits(p){
   if(units.length===0&&p.barcode&&!db.stockUnits.some(u=>u.id!==unit.id&&normalizeBarcode(u.barcode)===normalizeBarcode(p.barcode)))assignUnitBarcode(unit,p.barcode,'بارکد دستی هنگام ثبت کالا');
   units.push(unit);
  }
- while(units.length>target){const unit=units.pop();releaseUnitBarcode(unit,'کاهش موجودی / اصلاح انبار');unit.status='removed';unit.removedAt=Date.now();}
+ while(units.length>target){
+  const unit=units.pop();
+  // کاهش موجودی فقط واحد را از موجودی فعال خارج می‌کند؛ بارکد بانک‌دار آزاد می‌شود و بارکد قدیمی حفظ می‌گردد.
+  releaseUnitBarcode(unit,'کاهش موجودی / اصلاح انبار');
+  unit.status='removed';unit.removedAt=Date.now();
+ }
  const first=availableUnits(p.id)[0];p.barcode=first?.barcode||'';
 }
 function unitIdsForReturn(item,saleId,qty){
