@@ -1785,6 +1785,8 @@ async function saveEditedVariantFromGroups(){
  if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(price)||price<0)return alert('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشد.');
  if(!Number.isInteger(stock)||stock<0||!Number.isInteger(minStock)||minStock<0)return alert('موجودی و حد هشدار باید عدد صحیح و غیرمنفی باشند.');
  const name=$('pName').value.trim();if(!name)return alert('نام کالا الزامی است.');
+ const duplicate=db.products.find(x=>x.id!==id&&x.active!==false&&(x.modelId||x.id)===(old.modelId||old.id)&&String(x.color||'').trim()===colors[0]&&normalizeSizeGroupValue(x.size)===normalizeSizeGroupValue(sizes[0]));
+ if(duplicate)return alert('این ترکیب رنگ و سایز برای همین مدل قبلاً ثبت شده است.');
  const barcode=normalizeBarcode(old.barcode||''),snapshot=JSON.stringify(db),delta=stock-(Number(old.stock)||0);
  Object.assign(old,{
   name,category:$('pCategory').value.trim(),brand:$('pBrand').value.trim(),
