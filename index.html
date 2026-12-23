@@ -1414,12 +1414,12 @@ function assignUnitBarcode(unit,code,reason){
 function releaseUnitBarcode(unit,reason){
  if(!unit)return false;
  const code=normalizeBarcode(unit.barcode);if(!code)return false;
- const active=currentBarcodeAssignment(unit.id);
- if(active){active.releasedAt=Date.now();active.releaseReason=reason||'آزادسازی بارکد';}
  const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
  const otherUse=(db.stockUnits||[]).find(x=>x.id!==unit.id&&normalizeBarcode(x.barcode)===code);
  if(entry&&otherUse)return false;
  if(entry&&entry.unitId&&entry.unitId!==unit.id)return false;
+ const active=currentBarcodeAssignment(unit.id);
+ if(active){active.releasedAt=Date.now();active.releaseReason=reason||'آزادسازی بارکد';}
  if(entry){
   entry.lastUnitId=unit.id;entry.lastProductId=unit.productId;
   entry.releasedAt=Date.now();entry.releaseReason=reason||'آزادسازی بارکد';
@@ -1433,12 +1433,12 @@ function returnUnitBarcodeToBank(unit,reason){return releaseUnitBarcode(unit,rea
 function retireUnitBarcode(unit,reason){
  if(!unit)return false;
  const code=normalizeBarcode(unit.barcode);if(!code)return false;
- const active=currentBarcodeAssignment(unit.id);
- if(active){active.releasedAt=Date.now();active.releaseReason=reason||'خروج دائمی بارکد';}
  const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
  const otherUse=(db.stockUnits||[]).find(x=>x.id!==unit.id&&normalizeBarcode(x.barcode)===code);
  if(entry&&otherUse)return false;
  if(entry&&entry.unitId&&entry.unitId!==unit.id)return false;
+ const active=currentBarcodeAssignment(unit.id);
+ if(active){active.releasedAt=Date.now();active.releaseReason=reason||'خروج دائمی بارکد';}
  if(entry){
   entry.status='retired';entry.retiredAt=Date.now();entry.retireReason=reason||'خروج دائمی بارکد';
   entry.lastUnitId=unit.id;entry.lastProductId=unit.productId;
@@ -2308,7 +2308,8 @@ async function voidSale(id){
    (item.unitIds||[]).forEach(unitId=>{
     const unit=db.stockUnits.find(u=>u.id===unitId);
     if(unit){
-     returnUnitBarcodeToBank(unit,'بازگشت بارکد به بانک به‌علت ابطال فاکتور '+sale.invoiceNo);
+     // ابطال فروش همان واحد فیزیکی را به انبار برمی‌گرداند؛ بارکد قبلی باید به همان واحد متصل بماند.
+     // آزادسازی بارکد فقط هنگام خروج واقعی واحد از چرخه موجودی انجام می‌شود.
      unit.status='available';unit.saleId=null;unit.soldAt=null;
     }
    });
