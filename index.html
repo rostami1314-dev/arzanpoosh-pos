@@ -2656,7 +2656,7 @@ async function recordPurchase(){
  p.buy=cost;p.price=newSellingPrice;
  for(let n=0;n<qty;n++){
   const unit={id:uid(),productId:p.id,barcode:'',status:'available',unitCost:cost,purchaseId,purchaseLotId:lotId,createdAt:Date.now()+n,source:'خرید'};
-  db.stockUnits.push(unit);assignUnitBarcode(unit,makeEAN(),'خرید جدید');unitIds.push(unit.id);
+  db.stockUnits.push(unit);unitIds.push(unit.id);
  }
  sp.creditBalance=Math.max(0,(Number(sp.creditBalance)||0)-creditApplied);
  sp.debt+=remainingDebt;
@@ -2665,8 +2665,8 @@ async function recordPurchase(){
   debt:remainingDebt,creditApplied,inventoryLotId:lotId,unitIds,...stamp()
  });
 
- log('ثبت خرید',supplier+'؛ '+p.name+'؛ '+qty);
- if(!save())return;
+ log('ثبت خرید',supplier+'؛ '+p.name+'؛ '+qty+'؛ بدون بارکد');
+ if(!save()){db=JSON.parse(purchaseSnapshot);normalizeDB();refresh();return;}
  if(!await commitCriticalMutation(purchaseSnapshot,'خرید'))return;
  refresh();
  $('buyNewPrice').value=String(p.price);
@@ -2847,7 +2847,7 @@ async function settleDebt(){
  });
 
  log('تسویه مشتری',c.name+'؛ '+amount);
- if(!save())return;
+ if(!save()){db=JSON.parse(settlementSnapshot);normalizeDB();refresh();return;}
  if(!await commitCriticalMutation(settlementSnapshot,'تسویه مشتری'))return;
 
  $('settleAmount').value='';
@@ -2877,7 +2877,7 @@ async function paySupplier(){
  });
 
  log('پرداخت تأمین‌کننده',s.name+'؛ '+a);
- if(!save())return;
+ if(!save()){db=JSON.parse(supplierPaySnapshot);normalizeDB();refresh();return;}
  if(!await commitCriticalMutation(supplierPaySnapshot,'پرداخت تأمین‌کننده'))return;
 
  $('supplierPayAmount').value='';
@@ -2900,7 +2900,7 @@ async function addExpense(){
  });
 
  log('ثبت هزینه',title+'؛ '+amount);
- if(!save())return;
+ if(!save()){db=JSON.parse(expenseSnapshot);normalizeDB();refresh();return;}
  if(!await commitCriticalMutation(expenseSnapshot,'هزینه'))return;
 
  $('expenseTitle').value='';
