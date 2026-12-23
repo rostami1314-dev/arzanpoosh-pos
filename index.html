@@ -1173,13 +1173,15 @@ function normalizeDB(){
     if(code){
      const bankEntry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
      db.barcodeAssignments.push({id:uid(),barcode:code,unitId:unit.id,productId:p.id,assignedAt:Date.now(),reason:'مهاجرت موجودی'});
-     if(bankEntry){bankEntry.unitId=unit.id;bankEntry.productId=p.id;}
+     if(bankEntry){bankEntry.status='assigned';bankEntry.assignedAt=Date.now();bankEntry.unitId=unit.id;bankEntry.productId=p.id;}
     }
    }
    if(count===0&&legacy&&!used.has(legacy)){
     const unit={id:uid(),productId:p.id,barcode:legacy,status:'legacy_sold',unitCost:Math.max(0,Number(p.buy)||0),createdAt:Date.now(),source:'بارکد قدیمی بدون موجودی'};
     db.stockUnits.push(unit);used.add(legacy);
     db.barcodeAssignments.push({id:uid(),barcode:legacy,unitId:unit.id,productId:p.id,assignedAt:Date.now(),reason:'حفظ سابقه بارکد قدیمی'});
+    const bankEntry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===legacy);
+    if(bankEntry){bankEntry.status='retired';bankEntry.retiredAt=Date.now();bankEntry.retireReason='بارکد قدیمی بدون موجودی';bankEntry.lastUnitId=unit.id;bankEntry.lastProductId=p.id;delete bankEntry.unitId;delete bankEntry.productId;delete bankEntry.assignedAt;}
    }
   });
   db.settings.stockUnitSchema=1;
