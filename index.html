@@ -3365,7 +3365,11 @@ function updateBarcodeRecycleQueue(){
   if(!['waiting','ready'].includes(q.status))return;
   const unit=q.unitId?(db.stockUnits||[]).find(u=>u.id===q.unitId):null;
   const sale=db.sales.find(s=>s.id===q.saleId);
-  if(unit&&unit.status!=='sold'){q.status='cancelled';q.cancelReason='واحد دیگر در وضعیت فروش نیست';q.cancelledAt=new Date().toISOString();return;}
+  const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===normalizeBarcode(q.barcode));
+  if(!unit||!entry||entry.status!=='assigned'||entry.unitId!==unit.id||normalizeBarcode(unit.barcode)!==normalizeBarcode(q.barcode)){
+   q.status='cancelled';q.cancelReason='مالکیت بارکد دیگر با این واحد منطبق نیست';q.cancelledAt=new Date().toISOString();return;
+  }
+  if(unit.status!=='sold'){q.status='cancelled';q.cancelReason='واحد دیگر در وضعیت فروش نیست';q.cancelledAt=new Date().toISOString();return;}
   if(sale?.voided||(unit&&db.returns.some(r=>r.saleId===q.saleId&&(r.unitIds||[]).includes(unit.id)))){
    q.status='cancelled';q.cancelReason='ابطال یا مرجوعی';q.cancelledAt=new Date().toISOString();return;
   }
