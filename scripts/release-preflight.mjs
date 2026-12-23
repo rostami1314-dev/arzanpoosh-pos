@@ -42,6 +42,7 @@ const checks = [
   ['پاک‌سازی صف بازیافت با مالکیت نامعتبر', html.includes('مالکیت بارکد دیگر با این واحد منطبق نیست')],
   ['حفظ بارکد همان واحد در ابطال فاکتور', html.includes('async function voidSale(') && html.includes('ابطال فروش همان واحد فیزیکی را به انبار برمی‌گرداند') && !html.includes("returnUnitBarcodeToBank(unit,'بازگشت بارکد به بانک به‌علت ابطال فاکتور")],
   ['دفتر حساب مشتری فقط بدهی برگشتی فاکتور باطل‌شده را اصلاح می‌کند', html.includes('function voidedSaleDebtReversal(') && html.includes('credit:voidedSaleDebtReversal(v,sale)')],
+  ['بازگردانی امن فروش ناموفق و آزادشدن قفل ثبت', html.includes('db=JSON.parse(saleSnapshot);normalizeDB();saleProcessing=false;refresh();return;') && html.includes("ثبت فروش کامل نشد؛ اطلاعات قبلی حفظ شد")],
   ['جلوگیری از دوباره‌نویسی کلیدهای تکراری فروش', /idempotencyKey/.test(html) && /saleProcessing/.test(html)],
   ['تأیید تکمیل واقعی ذخیره IndexedDB', /await flushPrimarySaves\(\)/.test(html) && /primaryPut\(serialized\)\)\.then/.test(html)],
   ['گردش ناخالص صندوق و داشبورد خالص', /گردش صندوق باید دریافت واقعی اولیه/.test(html) && /شاخص‌های داشبورد خالص‌اند/.test(html)],
