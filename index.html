@@ -1865,10 +1865,13 @@ function buildBulkVariantMatrix(){
  const total=groups.reduce((a,g)=>a+g.sizes.length*g.colors.length,0);if(total>200)return alert('تعداد ترکیب‌ها بیشتر از ۲۰۰ است؛ رنگ‌ها یا سایزها را محدودتر کن.');
  const name=$('pName').value.trim(),category=$('pCategory').value.trim(),brand=$('pBrand').value.trim(),modelId=$('pModelId').value||(name?findModelId(name,category,brand):'');
  const members=$('pId').value?(editingBulkGroupLegacyIds.length?db.products.filter(p=>editingBulkGroupLegacyIds.includes(p.id)):db.products.filter(p=>p.bulkGroupInfo?.id===editingBulkGroupId)):[];
- const rows=[];groups.forEach(g=>g.colors.forEach(color=>g.sizes.forEach(size=>{
-  const existing=members.find(p=>String(p.color||'').trim()===color&&normalizeSizeGroupValue(p.size)===normalizeSizeGroupValue(size))||(!members.length?db.products.find(p=>p.active!==false&&(p.modelId||p.id)===modelId&&String(p.color||'').trim()===color&&normalizeSizeGroupValue(p.size)===normalizeSizeGroupValue(size)):null);
-  rows.push({group:g.group,color,size,qty:existing?Math.max(0,Number(existing.stock)||0):g.qty,buy:existing?Number(existing.buy)||g.buy:g.buy,sell:existing?Number(existing.price)||g.sell:g.sell,existingId:existing?.id||'',existingStock:Number(existing?.stock)||0});
- })));
+ const rows=[];groups.forEach(g=>{
+  const distributed=distributeBulkGroupQuantity(g.qty,g.colors,g.sizes);
+  g.colors.forEach(color=>g.sizes.forEach(size=>{
+   const existing=members.find(p=>String(p.color||'').trim()===color&&normalizeSizeGroupValue(p.size)===normalizeSizeGroupValue(size))||(!members.length?db.products.find(p=>p.active!==false&&(p.modelId||p.id)===modelId&&String(p.color||'').trim()===color&&normalizeSizeGroupValue(p.size)===normalizeSizeGroupValue(size)):null);
+   rows.push({group:g.group,color,size,qty:existing?Math.max(0,Number(existing.stock)||0):(distributed.get(color+'\\u0000'+normalizeSizeGroupValue(size))||0),buy:existing?Number(existing.buy)||g.buy:g.buy,sell:existing?Number(existing.price)||g.sell:g.sell,existingId:existing?.id||'',existingStock:Number(existing?.stock)||0});
+  }));
+ });
  const totalQty=rows.reduce((a,x)=>a+(Number(x.qty)||0),0);
  const cards=rows.map((x,i)=>'<article class="bulk-variant-card"><div class="bulk-variant-card-head"><div class="bulk-variant-identity"><span class="bulk-color-dot" style="background:'+bulkColorHex(x.color)+'"></span><b>'+escapeHTML(x.color)+'</b><span class="bulk-variant-size">سایز '+escapeHTML(x.size)+'</span></div><span class="bulk-variant-status '+(x.existingId?'is-existing':'is-new')+'">'+(x.existingId?'ثبت‌شده':'جدید')+'</span></div><div class="bulk-variant-fields"><label>تعداد<input class="bulk-matrix-input bulk-matrix-qty" type="number" min="0" step="1" inputmode="numeric" data-bulk-field="qty" data-bulk-index="'+i+'" value="'+x.qty+'"></label><label>قیمت خرید<input class="bulk-matrix-input" type="number" min="0" step="1" inputmode="numeric" data-bulk-field="buy" data-bulk-index="'+i+'" value="'+x.buy+'"></label><label>قیمت فروش<input class="bulk-matrix-input" type="number" min="0" step="1" inputmode="numeric" data-bulk-field="sell" data-bulk-index="'+i+'" value="'+x.sell+'"></label></div>'+(x.existingId?'<div class="bulk-variant-history">موجودی قبلی: '+money(x.existingStock)+'</div>':'')+'</article>').join('');
  const host=$('bulkVariantMatrix');host.innerHTML='<div class="bulk-matrix-toolbar"><b>ترکیب‌ها: '+rows.length+'</b><span>جمع تعداد: <strong id="bulkMatrixTotal">'+money(totalQty)+'</strong></span></div><div class="bulk-matrix-grid">'+cards+'</div><div class="muted">تعداد و قیمت هر ترکیب را جداگانه وارد کن؛ در موبایل نیازی به اسکرول افقی نیست.</div>';host.dataset.rows=JSON.stringify(rows);host.dataset.signature=bulkMatrixSignature(groups);host.hidden=false;
@@ -1883,7 +1886,11 @@ function readBulkMatrixRows(groups){
 function applyBulkDefaultQuantities(){
  const host=$('bulkVariantMatrix');if(!host?.dataset.rows){buildBulkVariantMatrix();if(!host?.dataset.rows)return;}
  let rows=[];try{rows=JSON.parse(host.dataset.rows)}catch(e){return buildBulkVariantMatrix()}
- host.querySelectorAll('[data-bulk-field="qty"]').forEach(input=>{const row=rows[Number(input.dataset.bulkIndex)];if(row){input.value=Math.max(0,Number($('bulkGroup'+row.group+'Qty').value)||0);row.qty=Number(input.value);}});
+ const groups=readBulkSizeGroups();
+ groups.forEach(g=>{
+  const allocation=distributeBulkGroupQuantity(g.qty,g.colors,g.sizes);
+  rows.forEach((row,index)=>{if(row.group!==g.group)return;const qty=allocation.get(row.color+'\\u0000'+normalizeSizeGroupValue(row.size))||0;row.qty=qty;const input=host.querySelector('[data-bulk-field="qty"][data-bulk-index="'+index+'"]');if(input)input.value=qty;});
+ });
  host.dataset.rows=JSON.stringify(rows);const target=$('bulkMatrixTotal');if(target)target.textContent=money(rows.reduce((a,x)=>a+(Number(x.qty)||0),0));
 }
 document.addEventListener('input',event=>{const input=event.target;if(!input?.matches?.('[data-bulk-field]'))return;const host=$('bulkVariantMatrix');let rows=[];try{rows=JSON.parse(host.dataset.rows||'[]')}catch(e){}const i=Number(input.dataset.bulkIndex),field=input.dataset.bulkField,value=Number(input.value);if(rows[i]&&['qty','buy','sell'].includes(field)&&Number.isSafeInteger(value)&&value>=0){rows[i][field]=value;host.dataset.rows=JSON.stringify(rows);}if(field==='qty'){const total=[...host.querySelectorAll('[data-bulk-field="qty"]')].reduce((a,x)=>a+Math.max(0,Number(x.value)||0),0),target=$('bulkMatrixTotal');if(target)target.textContent=money(total);}});
@@ -1959,7 +1966,7 @@ function editProduct(id){
  $('bulkGroup'+groupNo+'Colors').value=colors.join('، ');
  $('bulkGroup'+groupNo+'Buy').value=Number(info?.buy??p.buy)||0;
  $('bulkGroup'+groupNo+'Sell').value=Number(info?.sell??p.price)||0;
- $('bulkGroup'+groupNo+'Qty').value=Number(p.stock)||0;
+ $('bulkGroup'+groupNo+'Qty').value=siblings.reduce((sum,item)=>sum+(Number(item.stock)||0),0);
  renderAllBulkPickers();
  const saveButton=document.querySelector('.product-save-primary');if(saveButton)saveButton.textContent='ذخیره تغییرات';
  $('pTitle').textContent='ویرایش کالا · گروه '+groupNo;
