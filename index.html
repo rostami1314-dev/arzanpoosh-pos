@@ -506,6 +506,17 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 .bulk-matrix-toolbar{border:1px solid #e3e8f2;border-radius:11px;background:#f7f8ff}
 @media(max-width:600px){.bulk-matrix-grid{grid-template-columns:1fr}.bulk-variant-card{padding:10px}.bulk-choice-list{max-height:145px}.bulk-variant-fields{gap:7px}}
 
+
+/* دسته‌بندی چندسطحی و کشویی موجودی انبار */
+.stock-category-group{border-color:#c7d2fe;background:#f8faff;margin:9px 0}
+.stock-category-group>summary{padding:13px;font-size:13px;color:#29256f}
+.stock-category-group>.stock-type-rows{padding:0 9px 10px}
+.stock-child-gender{background:#fff;border-color:#dbeafe;margin:8px 0}
+.stock-child-gender>summary{font-size:12px;padding:11px}
+.stock-type-nested{background:#f8fafc;margin:7px 0;border-color:#e5e7eb}
+.stock-type-nested>summary{font-size:11px;padding:10px}
+.stock-model-card{background:#fff}
+
 </style>
 </head>
 <body>
@@ -2242,39 +2253,81 @@ function copyBarcodeValue(code){
 }
 function editingSizeGroupBucket(p){const n=normalizeSizeGroupValue(p.size);if(['35','40','45'].includes(n))return '1';if(['50','55'].includes(n))return '2';if(['60','65','70'].includes(n))return '3';return n;}
 function editSizeGroup(productId){editProduct(productId);}
+function stockProductType(product){
+ const name=String(product.name||'').trim().toLowerCase();
+ if(/بلوز\s*(?:و|&|\+)\s*شلوار|شلوار\s*(?:و|&|\+)\s*بلوز/.test(name))return 'بلوز و شلوار';
+ if(/تیشرت\s*(?:و|&|\+)\s*شلوارک|تی.?شرت\s*(?:و|&|\+)\s*شلوارک/.test(name))return 'تیشرت و شلوارک';
+ if(/شلوارک/.test(name))return 'شلوارک';
+ if(/شلوار|لگ|جاگر|اسلش/.test(name))return 'شلوار';
+ if(/تی.?شرت|تیشرت/.test(name))return 'تیشرت';
+ if(/بلوز|تونیک/.test(name))return 'بلوز';
+ return 'سایر پوشاک';
+}
+function stockChildGender(product){
+ const name=String(product.name||'').toLowerCase();
+ if(/دخترانه|دخترونه|دختر/.test(name))return 'دخترانه';
+ if(/پسرانه|پسرونه|پسر/.test(name))return 'پسرانه';
+ return 'جنسیت نامشخص';
+}
 function renderProducts(){
  updateBarcodeBankSummary();
- let q=($('pSearch').value||'').trim().toLowerCase();
+ const q=($('pSearch').value||'').trim().toLowerCase();
  const unitBarcodes=new Map();
  (db.stockUnits||[]).forEach(u=>{const code=normalizeBarcode(u.barcode);if(code){if(!unitBarcodes.has(u.productId))unitBarcodes.set(u.productId,[]);unitBarcodes.get(u.productId).push(code);}});
- let arr=db.products.filter(p=>p.active!==false&&
- [p.name,p.barcode,p.category,p.fit,p.print,p.fabric,p.detail,p.color,p.size,p.brand,...(unitBarcodes.get(p.id)||[])].join(' ').toLowerCase().includes(q)).slice(0,400);
- const groups=new Map();
- arr.forEach(p=>{const k=p.modelId||p.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);});
- $('pList').innerHTML=[...groups.entries()].map(([modelId,items])=>{
-  const first=items[0],stock=items.reduce((a,p)=>a+(Number(p.stock)||0),0);
-  const sizeGroups=new Map();items.forEach(p=>{const key=p.bulkGroupInfo?.id||('legacy-'+String(p.buy)+'-'+String(p.price)+'-'+(editingSizeGroupBucket(p)));if(!sizeGroups.has(key))sizeGroups.set(key,[]);sizeGroups.get(key).push(p);});
-  const groupEditorHtml=[...sizeGroups.entries()].map(([key,members])=>{const g=members[0].bulkGroupInfo||{},sizes=g.sizes?.length?g.sizes:[...new Set(members.map(x=>String(x.size||'').trim()).filter(Boolean))],colors=g.colors?.length?g.colors:[...new Set(members.map(x=>String(x.color||'').trim()).filter(Boolean))],qty=members.reduce((a,x)=>a+(Number(x.stock)||0),0);return `<div class="bulk-group-editor-row"><div><b>گروه سایزی ${escapeHTML(g.number||'')}</b><div class="muted">${sizes.length} سایز · ${colors.length} رنگ · موجودی ${money(qty)}</div></div><button class="action purple" type="button" onclick="editSizeGroup('${members[0].id}')">ویرایش گروه</button></div>`;}).join('');
-  return `<div class="card" style="border:1px solid #dbeafe;margin:10px 0;padding:10px">
-   <div class="row"><b>${escapeHTML(first.name)}</b><span class="muted">${items.length} تنوع | مجموع موجودی ${money(stock)}</span></div>
-   <div class="muted">${escapeHTML(first.category||'')} | ${escapeHTML(first.brand||'')}</div>
-   <div class="bulk-group-editor-list"><b>مدیریت گروه‌های سایزی</b>${groupEditorHtml}</div>
-   ${items.map(p=>`<div class="item">
-    <b>${escapeHTML(p.color||'بدون رنگ')} / ${escapeHTML(p.size||'بدون سایز')}${p.fit?' / مدل '+escapeHTML(p.fit):''}${p.print?' / چاپ '+escapeHTML(p.print):''}</b>
-    <div class="muted">${[p.fabric?'پارچه '+p.fabric:'',p.detail?'ویژگی '+p.detail:''].filter(Boolean).map(escapeHTML).join(' | ')}</div>
-    <div class="muted">بارکد: ${escapeHTML(p.barcode)} | شناسه تنوع: ${escapeHTML(p.id)}</div>
-    <div>موجودی: <b class="${p.stock<=(p.min||0)?'bad':'good'}">${money(p.stock)}</b> | خرید ${money(p.buy)} | فروش ${money(p.price)} تومان</div>
-        <button class="action green" onclick="assignBarcodesForProduct('${p.id}')">اختصاص از بانک به همه موجودی</button>
-    <button class="action" onclick="toggleProductBarcodeList('${p.id}')">مشاهده بارکدهای این جنس</button>
-    <div id="unitBarcodes_${p.id}" class="card" style="display:none;margin:8px 0;background:#f8fafc"></div>
-    <button class="action purple" onclick="window.pendingBarcodeAssignProductId='${p.id}';startFieldBarcodeScan('barcodeAssignScanInput')">📷 اسکن و اتصال یک بارکد</button>
-    <button class="action red" onclick="deleteProduct('${p.id}')">غیرفعال‌سازی</button>
-   </div>`).join('')}
-  </div>`;
- }).join('')||'کالایی پیدا نشد';
+ const arr=db.products.filter(p=>p.active!==false&&[p.name,p.barcode,p.category,p.fit,p.print,p.fabric,p.detail,p.color,p.size,p.brand,...(unitBarcodes.get(p.id)||[])].join(' ').toLowerCase().includes(q)).slice(0,400);
+ const modelGroups=new Map();
+ arr.forEach(p=>{const key=p.modelId||p.id;if(!modelGroups.has(key))modelGroups.set(key,[]);modelGroups.get(key).push(p);});
+ const renderModel=items=>{
+  const first=items[0],stock=items.reduce((a,p)=>a+(Number(p.stock)||0),0),sizeGroups=new Map();
+  items.forEach(p=>{const key=p.bulkGroupInfo?.id||('legacy-'+String(p.buy)+'-'+String(p.price)+'-'+editingSizeGroupBucket(p));if(!sizeGroups.has(key))sizeGroups.set(key,[]);sizeGroups.get(key).push(p);});
+  const groupEditorHtml=[...sizeGroups.values()].map(members=>{
+   const g=members[0].bulkGroupInfo||{},sizes=g.sizes?.length?g.sizes:[...new Set(members.map(x=>String(x.size||'').trim()).filter(Boolean))],colors=g.colors?.length?g.colors:[...new Set(members.map(x=>String(x.color||'').trim()).filter(Boolean))],qty=members.reduce((a,x)=>a+(Number(x.stock)||0),0);
+   return '<div class="bulk-group-editor-row"><div><b>گروه سایزی '+escapeHTML(g.number||'')+'</b><div class="muted">'+sizes.length+' سایز · '+colors.length+' رنگ · موجودی '+money(qty)+'</div></div><button class="action purple" type="button" onclick="editSizeGroup(\''+members[0].id+'\')">ویرایش گروه</button></div>';
+  }).join('');
+  return '<div class="card stock-model-card" style="border:1px solid #dbeafe;margin:9px 0;padding:10px">'+
+   '<div class="row"><b>'+escapeHTML(first.name)+'</b><span class="muted">'+items.length+' تنوع | مجموع موجودی '+money(stock)+'</span></div>'+
+   '<div class="muted">'+escapeHTML(first.category||'')+' | '+escapeHTML(first.brand||'')+'</div>'+
+   '<div class="bulk-group-editor-list"><b>مدیریت گروه‌های سایزی</b>'+groupEditorHtml+'</div>'+
+   items.map(p=>'<div class="item"><b>'+escapeHTML(p.color||'بدون رنگ')+' / '+escapeHTML(p.size||'بدون سایز')+(p.fit?' / مدل '+escapeHTML(p.fit):'')+(p.print?' / چاپ '+escapeHTML(p.print):'')+'</b>'+
+    '<div class="muted">'+[p.fabric?'پارچه '+p.fabric:'',p.detail?'ویژگی '+p.detail:''].filter(Boolean).map(escapeHTML).join(' | ')+'</div>'+
+    '<div class="muted">بارکد: '+escapeHTML(p.barcode)+' | شناسه تنوع: '+escapeHTML(p.id)+'</div>'+
+    '<div>موجودی: <b class="'+(p.stock<=(p.min||0)?'bad':'good')+'">'+money(p.stock)+'</b> | خرید '+money(p.buy)+' | فروش '+money(p.price)+' تومان</div>'+
+    '<button class="action green" onclick="assignBarcodesForProduct(\''+p.id+'\')">اختصاص از بانک به همه موجودی</button>'+
+    '<button class="action" onclick="toggleProductBarcodeList(\''+p.id+'\')">مشاهده بارکدهای این جنس</button>'+
+    '<div id="unitBarcodes_'+p.id+'" class="card" style="display:none;margin:8px 0;background:#f8fafc"></div>'+
+    '<button class="action purple" onclick="window.pendingBarcodeAssignProductId=\''+p.id+'\';startFieldBarcodeScan(\'barcodeAssignScanInput\')">📷 اسکن و اتصال یک بارکد</button>'+
+    '<button class="action red" onclick="deleteProduct(\''+p.id+'\')">غیرفعال‌سازی</button></div>').join('')+'</div>';
+ };
+ const categoryOrder=['بچگانه','زنانه','مردانه','سایر','بدون دسته'],categoryMap=new Map();
+ for(const [modelId,items] of modelGroups){const category=String(items[0].category||'بدون دسته').trim()||'بدون دسته';if(!categoryMap.has(category))categoryMap.set(category,[]);categoryMap.get(category).push({modelId,items});}
+ const sortCategories=(a,b)=>{const ia=categoryOrder.indexOf(a),ib=categoryOrder.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b,'fa');};
+ const renderTypes=groups=>{
+  const order=['بلوز و شلوار','تیشرت و شلوارک','شلوار','شلوارک','تیشرت','بلوز','سایر پوشاک'];
+  return [...groups.entries()].sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0])).map(([type,models])=>{
+   const items=models.flatMap(x=>x.items),qty=items.reduce((n,p)=>n+(Number(p.stock)||0),0);
+   return '<details class="stock-type-group stock-type-nested"'+(q?' open':'')+'><summary><span>'+escapeHTML(type)+'</span><span class="stock-type-meta">'+models.length+' مدل · موجودی '+money(qty)+'</span></summary><div class="stock-type-rows">'+models.map(x=>renderModel(x.items)).join('')+'</div></details>';
+  }).join('');
+ };
+ $('pList').innerHTML=[...categoryMap.entries()].sort((a,b)=>sortCategories(a[0],b[0])).map(([category,models])=>{
+  const allItems=models.flatMap(x=>x.items),qty=allItems.reduce((n,p)=>n+(Number(p.stock)||0),0);
+  let inner='';
+  if(category==='بچگانه'){
+   const genders=new Map();
+   models.forEach(model=>{const gender=stockChildGender(model.items[0]);if(!genders.has(gender))genders.set(gender,new Map());const types=genders.get(gender),type=stockProductType(model.items[0]);if(!types.has(type))types.set(type,[]);types.get(type).push(model);});
+   const genderOrder=['دخترانه','پسرانه','جنسیت نامشخص'];
+   inner=[...genders.entries()].sort((a,b)=>genderOrder.indexOf(a[0])-genderOrder.indexOf(b[0])).map(([gender,types])=>{
+    const items=[...types.values()].flatMap(x=>x.flatMap(m=>m.items)),gQty=items.reduce((n,p)=>n+(Number(p.stock)||0),0),gModels=[...types.values()].reduce((n,x)=>n+x.length,0);
+    return '<details class="stock-type-group stock-child-gender"'+(q?' open':'')+'><summary><span>'+gender+'</span><span class="stock-type-meta">'+gModels+' مدل · موجودی '+money(gQty)+'</span></summary><div class="stock-type-rows">'+renderTypes(types)+'</div></details>';
+   }).join('');
+  }else{
+   const types=new Map();
+   models.forEach(model=>{const type=stockProductType(model.items[0]);if(!types.has(type))types.set(type,[]);types.get(type).push(model);});
+   inner=renderTypes(types);
+  }
+  return '<details class="stock-type-group stock-category-group"'+(q?' open':'')+'><summary><span>'+escapeHTML(category)+'</span><span class="stock-type-meta">'+models.length+' مدل · '+allItems.length+' تنوع · موجودی '+money(qty)+'</span></summary><div class="stock-type-rows">'+inner+'</div></details>';
+ }).join('')||'<div class="muted">کالایی پیدا نشد</div>';
  refreshVoiceSuggestions();
- $('productOptions').innerHTML=db.products.filter(p=>p.active!==false).map(p=>
- `<option value="${escapeHTML(p.barcode)}">${escapeHTML(p.name)} ${escapeHTML(p.color)} ${escapeHTML(p.size)}</option>`).join('');
+ $('productOptions').innerHTML=db.products.filter(p=>p.active!==false).map(p=>'<option value="'+escapeHTML(p.barcode)+'">'+escapeHTML(p.name)+' '+escapeHTML(p.color)+' '+escapeHTML(p.size)+'</option>').join('');
 }
 async function adjustStock(){
  const q=$('adjustSearch').value.trim();
