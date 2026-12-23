@@ -153,13 +153,19 @@ jobs:
                       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
                       keyAlias System.getenv("ANDROID_KEY_ALIAS")
                       keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+                      storeType "pkcs12"
                   }
               }
 
           """
+              if "    buildTypes {" not in s:
+                  raise SystemExit("Gradle buildTypes block not found")
               s = s.replace("    buildTypes {", signing + "    buildTypes {", 1)
           if "signingConfig signingConfigs.release" not in s:
-              s = s.replace("        release {", "        release {\n            signingConfig signingConfigs.release", 1)
+              import re
+              s, count = re.subn(r"(buildTypes\\s*\\{\\s*release\\s*\\{)", r"\\1\\n            signingConfig signingConfigs.release", s, count=1)
+              if count != 1:
+                  raise SystemExit("Could not locate buildTypes.release block for signing configuration")
           p.write_text(s)
           PY
 
