@@ -1631,7 +1631,7 @@ function clearProduct(){
  const saveButton=document.querySelector('.product-save-primary');if(saveButton)saveButton.textContent='ثبت کالا';
  const title=$('pTitle');if(title)title.textContent='ثبت کالا / تنوع جدید';
  editingBulkGroupId='';editingBulkGroupNumber=1;editingBulkGroupOriginalQty=null;editingBulkGroupLegacyIds=[];
- updateBulkSizePresetOptions();
+ updateBulkSizePresetOptions();renderAllBulkPickers();delete matrix.dataset.signature;
 }
 function findModelId(name,category,brand){
  const norm=v=>String(v||'').trim().toLowerCase().replace(/\\s+/g,' ');
@@ -1912,6 +1912,7 @@ function editProduct(id){
  $('bulkGroup'+groupNo+'Buy').value=Number(info?.buy??p.buy)||0;
  $('bulkGroup'+groupNo+'Sell').value=Number(info?.sell??p.price)||0;
  $('bulkGroup'+groupNo+'Qty').value=Number(info?.qty??p.stock)||0;
+ renderAllBulkPickers();
  const saveButton=document.querySelector('.product-save-primary');if(saveButton)saveButton.textContent='ذخیره تغییرات';
  $('pTitle').textContent='ویرایش کالا · گروه '+groupNo;
  $('products').scrollIntoView({behavior:'smooth'});
@@ -5526,7 +5527,10 @@ window.addEventListener('beforeunload',(event)=>{
  stopCamera();stopReturnCamera();stopPurchaseReturnCamera();
  if(primarySavePending>0){event.preventDefault();event.returnValue='ذخیره اطلاعات هنوز کامل نشده است.';}
 });
-$('pCategory').addEventListener('change',()=>updateProductSizeOptions(false));
+$('pCategory').addEventListener('change',()=>{updateProductSizeOptions(false);updateBulkSizePresetOptions();renderAllBulkPickers();});
+initializeBulkPickers();
+for(let n=1;n<=3;n++){const q=$('bulkGroup'+n+'Qty');if(q?.previousElementSibling)q.previousElementSibling.textContent='تعداد پیش‌فرض هر ترکیب';}
+const bulkMatrixHost=$('bulkVariantMatrix');if(bulkMatrixHost){const toolbar=document.createElement('div');toolbar.className='row';toolbar.style.marginTop='10px';toolbar.innerHTML='<button type="button" class="action purple" onclick="buildBulkVariantMatrix()">ساخت / به‌روزرسانی جدول ترکیب‌ها</button><button type="button" class="action gray" onclick="applyBulkDefaultQuantities()">اعمال تعداد پیش‌فرض به همه</button>';bulkMatrixHost.parentNode.insertBefore(toolbar,bulkMatrixHost);const note=document.createElement('p');note.className='muted';note.textContent='تعداد و قیمت خرید و فروش هر ترکیب را مستقل تغییر بده؛ سپس ثبت کالا را بزن.';bulkMatrixHost.insertAdjacentElement('afterend',note);}
 $('pName').addEventListener('input',()=>updateProductSizeOptions(true));
 updateProductSizeOptions(false);
 (async()=>{
