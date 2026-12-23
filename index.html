@@ -425,6 +425,25 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  .tablewrap table,.table-wrap table{font-size:11px}
 }
 
+
+/* نمای فشرده انبار و دسترسی سریع */
+.stock-quick-nav{position:sticky;top:48px;z-index:7;display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding:7px;margin:0 0 8px;background:rgba(245,247,251,.97);border:1px solid #e3e8f4;border-radius:11px;scrollbar-width:thin}
+.stock-quick-nav a{flex:0 0 auto;text-decoration:none;background:#fff;border:1px solid #e1e6f0;color:#37336f;border-radius:9px;padding:7px 10px;font-size:11px;font-weight:700}
+.stock-quick-nav a:active{background:#eef2ff}
+#products [id^="stock"]{scroll-margin-top:105px}
+#products .card{padding:10px;margin:7px 0;border-radius:12px}
+#products h3{font-size:14px;margin:2px 0 9px}
+#products h4{font-size:12px;margin:5px 0 7px}
+#products .muted{font-size:10px;line-height:1.6}
+#products input,#products select{min-height:38px;padding:8px 9px;margin:3px 0 7px;font-size:12px;border-radius:9px}
+#products .action{padding:8px 10px;font-size:11px;margin:2px}
+#products .grid{gap:6px}
+#products .stat{padding:8px 5px;font-size:10px}
+#products .stat b{font-size:15px;margin-top:3px}
+#products .item{padding:8px 1px}
+#stockOverviewCard{background:#fbfcff}
+#stockSearchCard>h3{margin-top:4px}
+@media(max-width:600px){.stock-quick-nav{top:45px;padding:5px;gap:5px}.stock-quick-nav a{padding:7px 9px;font-size:10px}#products .card{padding:9px}#products .grid{gap:5px}}
 </style>
 </head>
 <body>
@@ -532,6 +551,15 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 </section>
 
 <section id="products">
+<div class="stock-quick-nav" aria-label="دسترسی سریع انبار">
+ <a href="#stockSearchCard">🔎 جستجو و کالاها</a>
+ <a href="#stockOverviewCard">📊 خلاصه موجودی</a>
+ <a href="#stockRegisterCard">＋ ثبت کالا</a>
+ <a href="#stockAdjustCard">✏️ اصلاح موجودی</a>
+ <a href="#stocktakeCard">📋 انبارگردانی</a>
+ <a href="#stockMovementCard">↕️ گردش موجودی</a>
+ <a href="#stockCardexCard">📒 کاردکس</a>
+</div>
 <div class="card">
 <h3 id="pTitle">ثبت کالا / تنوع جدید</h3>
 <input type="hidden" id="pId">
