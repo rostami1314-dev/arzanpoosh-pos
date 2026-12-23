@@ -1336,31 +1336,34 @@ function updateBarcodeBankSummary(){
  const assigned=(db.barcodeBank||[]).filter(x=>x.status==='assigned').length;
  host.textContent='کل: '+money(total)+' | آزاد: '+money(free)+' | اختصاص‌یافته: '+money(assigned);
 }
-function addBarcodeBankSeries(){
+async function addBarcodeBankSeries(){
+ const snapshot=JSON.stringify(db);
  try{
   const count=appendBarcodeBank(5000);
-  if(!save())return;
+  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
+  if(!await commitCriticalMutation(snapshot,'افزودن سری بارکد'))return;
   updateBarcodeBankSummary();
   alert(count+' بارکد جدید به بانک اضافه شد. بانک اکنون '+(db.barcodeBank||[]).length+' بارکد دارد.');
- }catch(e){alert('افزودن سری جدید ناموفق بود: '+(e.message||'خطای نامشخص'));}
+ }catch(e){db=JSON.parse(snapshot);normalizeDB();refresh();alert('افزودن سری جدید انجام نشد و اطلاعات قبلی حفظ شد: '+(e.message||'خطای نامشخص'));}
 }
-function assignScannedBarcodeToProduct(productId,rawCode){
+async function assignScannedBarcodeToProduct(productId,rawCode){
  const p=db.products.find(x=>x.id===productId&&x.active!==false);
  if(!p)return alert('کالا پیدا نشد.');
  const code=normalizeBarcode(rawCode);
- if(!/^\d{13}$/.test(code))return alert('بارکد اسکن‌شده باید ۱۳ رقم معتبر داشته باشد.');
+ if(!/^\\d{13}$/.test(code))return alert('بارکد اسکن‌شده باید ۱۳ رقم معتبر داشته باشد.');
  const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
  if(!entry)return alert('این بارکد در بانک ارزان‌پوش وجود ندارد؛ از برچسب‌های همین بانک استفاده کن.');
  if(entry.status!=='free')return alert('این بارکد قبلاً استفاده شده یا آزاد نیست.');
  const unit=availableUnits(productId).find(x=>!normalizeBarcode(x.barcode));
  if(!unit)return alert('برای این کالا واحد موجودی بدون بارکد باقی نمانده است.');
+ const snapshot=JSON.stringify(db);
  try{
   assignUnitBarcode(unit,code,'اسکن و اتصال از انبار');
-  entry.status='assigned';entry.assignedAt=Date.now();entry.unitId=unit.id;entry.productId=productId;
   p.barcode=availableUnits(productId)[0]?.barcode||code;p.updatedAt=Date.now();
-  if(!save())return;
+  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
+  if(!await commitCriticalMutation(snapshot,'اتصال بارکد اسکن‌شده'))return;
   refresh();alert('بارکد با موفقیت به یک عدد از موجودی متصل شد.');
- }catch(e){alert('اتصال بارکد انجام نشد: '+(e.message||'خطای نامشخص'));}
+ }catch(e){db=JSON.parse(snapshot);normalizeDB();refresh();alert('اتصال بارکد انجام نشد و اطلاعات قبلی حفظ شد: '+(e.message||'خطای نامشخص'));}
 }
 function makeEAN(){
  let code='',tries=0;
