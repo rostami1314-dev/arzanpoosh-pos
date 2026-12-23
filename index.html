@@ -591,7 +591,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 </div>
 <h3>جستجوی کالا و انبار</h3>
 <div class="row"><input id="pSearch" placeholder="نام، بارکد، رنگ، سایز..." oninput="renderProducts()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pSearch')">📷</button></div>
-<div id="pList"></div>
+<div class="card" style="background:#f8fafc;margin:10px 0;padding:12px"><b>بانک بارکد ارزان‌پوش</b><div id="barcodeBankSummary" class="muted" style="margin:7px 0">در حال محاسبه...</div><small class="muted">سری اول ۵۰۰۰ بارکد یکتا؛ هر زمان لازم شد می‌توانی ۵۰۰۰ عدد دیگر اضافه کنی.</small><button class="action purple" type="button" onclick="addBarcodeBankSeries()">افزودن ۵۰۰۰ بارکد جدید</button></div><input id="barcodeAssignScanInput" type="text" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px" aria-hidden="true"><div id="pList"></div>
 </div>
 
 <div class="card">
@@ -943,7 +943,7 @@ const OLDKEYS=['arzanpoosh_pos_v3','arzanpoosh_pos_v2','arzanpoosh_pos_v1'];
 let db={
  products:[],sales:[],customers:[],settlements:[],
  returns:[],purchases:[],purchaseReturns:[],suppliers:[],expenses:[],
- inventoryLots:[],inventoryMovements:[],barcodeRecycling:[],barcodeRecycleQueue:[],stockUnits:[],barcodeAssignments:[],inventoryLedgerInitialized:false,
+ inventoryLots:[],inventoryMovements:[],barcodeRecycling:[],barcodeRecycleQueue:[],stockUnits:[],barcodeAssignments:[],barcodeBank:[],inventoryLedgerInitialized:false,
  stocktakes:[],cashClosings:[],
  audit:[],cash:{opening:0,day:''},
  settings:{pin:''},version:4
@@ -1157,10 +1157,11 @@ function save(){
  return true;
 }
 function normalizeDB(){
- const arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryLots','inventoryMovements','barcodeRecycling','barcodeRecycleQueue','stockUnits','barcodeAssignments','audit','stocktakes','cashClosings','voids'];
+ const arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryLots','inventoryMovements','barcodeRecycling','barcodeRecycleQueue','stockUnits','barcodeAssignments','barcodeBank','audit','stocktakes','cashClosings','voids'];
  arrays.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
  db.cash=db.cash&&typeof db.cash==='object'?db.cash:{opening:0,day:''};
  db.settings=db.settings&&typeof db.settings==='object'?db.settings:{pin:''};
+ ensureBarcodeBank();
  if(!Number.isInteger(Number(db.settings.barcodeRecycleDays))||Number(db.settings.barcodeRecycleDays)<1||Number(db.settings.barcodeRecycleDays)>365)db.settings.barcodeRecycleDays=20;
 
  db.products.forEach(p=>{
@@ -1312,6 +1313,74 @@ function eanCheck(base){
  let sum=0;
  for(let i=0;i<12;i++)sum+=Number(base[i])*(i%2?3:1);
  return String((10-sum%10)%10);
+}
+function barcodeBankCode(sequence){
+ const base=String(200000000000+sequence);
+ if(base.length!==12)throw Error('ظرفیت شماره‌گذاری بانک داخلی تمام شده است');
+ return base+eanCheck(base);
+}
+function appendBarcodeBank(count=5000){
+ count=Math.max(1,Math.min(50000,Math.floor(Number(count)||5000)));
+ db.barcodeBank=Array.isArray(db.barcodeBank)?db.barcodeBank:[];
+ const used=new Set([
+  ...db.barcodeBank.map(x=>normalizeBarcode(x.barcode)),
+  ...(db.stockUnits||[]).map(x=>normalizeBarcode(x.barcode)),
+  ...(db.products||[]).map(x=>normalizeBarcode(x.barcode))
+ ].filter(Boolean));
+ let seq=Math.max(0,Math.floor(Number(db.settings.barcodeBankNext)||0)),added=0;
+ while(added<count){
+  if(seq>=1000000000)throw Error('ظرفیت یک میلیارد بارکد این پیش‌شماره تمام شده است');
+  const code=barcodeBankCode(seq++);
+  if(used.has(code))continue;
+  used.add(code);
+  db.barcodeBank.push({id:uid(),barcode:code,status:'free',createdAt:Date.now(),series:Math.floor((seq-1)/5000)+1});
+  added++;
+ }
+ db.settings.barcodeBankNext=seq;
+ return added;
+}
+function ensureBarcodeBank(){
+ db.barcodeBank=Array.isArray(db.barcodeBank)?db.barcodeBank:[];
+ db.settings=db.settings&&typeof db.settings==='object'?db.settings:{};
+ if(!db.settings.barcodeBankInitialized){
+  appendBarcodeBank(5000);
+  db.settings.barcodeBankInitialized=true;
+ }
+}
+function freeBarcodeBankEntries(){
+ return (db.barcodeBank||[]).filter(x=>x.status==='free');
+}
+function updateBarcodeBankSummary(){
+ const host=$('barcodeBankSummary');if(!host)return;
+ const total=(db.barcodeBank||[]).length,free=freeBarcodeBankEntries().length;
+ const assigned=(db.barcodeBank||[]).filter(x=>x.status==='assigned').length;
+ host.textContent='کل: '+money(total)+' | آزاد: '+money(free)+' | اختصاص‌یافته: '+money(assigned);
+}
+function addBarcodeBankSeries(){
+ try{
+  const count=appendBarcodeBank(5000);
+  if(!save())return;
+  updateBarcodeBankSummary();
+  alert(count+' بارکد جدید به بانک اضافه شد. بانک اکنون '+(db.barcodeBank||[]).length+' بارکد دارد.');
+ }catch(e){alert('افزودن سری جدید ناموفق بود: '+(e.message||'خطای نامشخص'));}
+}
+function assignScannedBarcodeToProduct(productId,rawCode){
+ const p=db.products.find(x=>x.id===productId&&x.active!==false);
+ if(!p)return alert('کالا پیدا نشد.');
+ const code=normalizeBarcode(rawCode);
+ if(!/^\\d{13}$/.test(code))return alert('بارکد اسکن‌شده باید ۱۳ رقم معتبر داشته باشد.');
+ const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
+ if(!entry)return alert('این بارکد در بانک ارزان‌پوش وجود ندارد؛ از برچسب‌های همین بانک استفاده کن.');
+ if(entry.status!=='free')return alert('این بارکد قبلاً استفاده شده یا آزاد نیست.');
+ const unit=availableUnits(productId).find(x=>!normalizeBarcode(x.barcode));
+ if(!unit)return alert('برای این کالا واحد موجودی بدون بارکد باقی نمانده است.');
+ try{
+  assignUnitBarcode(unit,code,'اسکن و اتصال از انبار');
+  entry.status='assigned';entry.assignedAt=Date.now();entry.unitId=unit.id;entry.productId=productId;
+  p.barcode=availableUnits(productId)[0]?.barcode||code;p.updatedAt=Date.now();
+  if(!save())return;
+  refresh();alert('بارکد با موفقیت به یک عدد از موجودی متصل شد.');
+ }catch(e){alert('اتصال بارکد انجام نشد: '+(e.message||'خطای نامشخص'));}
 }
 function makeEAN(){
  let code='',tries=0;
@@ -1760,17 +1829,21 @@ function assignBarcodesForProduct(productId){
  if(!units.length)return alert('موجودی قابل بارکددار کردن برای این کالا وجود ندارد.');
  const pending=units.filter(u=>!normalizeBarcode(u.barcode));
  if(!pending.length)return alert('تمام واحدهای موجود این کالا از قبل بارکد دارند.');
- if(!confirm('برای '+pending.length+' عدد از '+(p.name||'این کالا')+' بارکد یکتای جداگانه اختصاص داده شود؟'))return;
+ const free=freeBarcodeBankEntries();
+ if(free.length<pending.length)return alert('تعداد بارکد آزاد بانک کافی نیست؛ ابتدا یک سری ۵۰۰۰تایی اضافه کن.');
+ if(!confirm('برای '+pending.length+' عدد از '+(p.name||'این کالا')+' به ترتیب از بانک بارکد ارزان‌پوش بارکد اختصاص داده شود؟'))return;
  try{
-  pending.forEach(u=>assignUnitBarcode(u,makeEAN(),'بارکددار کردن از بخش کالا و انبار'));
-  p.barcode=availableUnits(productId)[0]?.barcode||'';
-  p.updatedAt=Date.now();
+  pending.forEach((u,i)=>{
+   const entry=free[i];assignUnitBarcode(u,entry.barcode,'اختصاص از بانک بارکد ارزان‌پوش');
+   entry.status='assigned';entry.assignedAt=Date.now();entry.unitId=u.id;entry.productId=productId;
+  });
+  p.barcode=availableUnits(productId)[0]?.barcode||'';p.updatedAt=Date.now();
   if(!save())return;
-  refresh();
-  alert('انجام شد؛ '+pending.length+' بارکد یکتا به واحدهای موجودی اختصاص یافت.');
+  refresh();alert('انجام شد؛ '+pending.length+' بارکد از بانک به موجودی اختصاص یافت.');
  }catch(e){alert('اختصاص بارکد کامل نشد: '+(e.message||'خطای نامشخص'));}
 }
 function renderProducts(){
+ updateBarcodeBankSummary();
  let q=($('pSearch').value||'').trim().toLowerCase();
  let arr=db.products.filter(p=>p.active!==false&&
  [p.name,p.barcode,p.category,p.fit,p.print,p.fabric,p.detail,p.color,p.size,p.brand].join(' ').toLowerCase().includes(q)).slice(0,400);
@@ -1788,7 +1861,8 @@ function renderProducts(){
     <div>موجودی: <b class="${p.stock<=(p.min||0)?'bad':'good'}">${money(p.stock)}</b> | خرید ${money(p.buy)} | فروش ${money(p.price)} تومان</div>
     <button class="action" onclick="editProduct('${p.id}')">ویرایش تنوع</button>
     <button class="action purple" onclick="addVariantFrom('${p.id}')">افزودن رنگ/سایز</button>
-    <button class="action green" onclick="assignBarcodesForProduct('${p.id}')">اختصاص بارکد به موجودی</button>
+    <button class="action green" onclick="assignBarcodesForProduct('${p.id}')">اختصاص از بانک به همه موجودی</button>
+    <button class="action purple" onclick="window.pendingBarcodeAssignProductId='${p.id}';startFieldBarcodeScan('barcodeAssignScanInput')">📷 اسکن و اتصال یک بارکد</button>
     <button class="action red" onclick="deleteProduct('${p.id}')">غیرفعال‌سازی</button>
    </div>`).join('')}
   </div>`;
@@ -3956,6 +4030,7 @@ function handleFieldBarcodeValue(raw){
  else if(id==='returnSearch')findReturn();
  else if(id==='purchaseReturnBarcode')findPurchaseForReturn();
  else if(id==='pSearch')renderProducts();
+ else if(id==='barcodeAssignScanInput'&&window.pendingBarcodeAssignProductId){const pid=window.pendingBarcodeAssignProductId;window.pendingBarcodeAssignProductId=null;assignScannedBarcodeToProduct(pid,value);}
  else if(id==='inventoryMovementSearch')renderInventoryMovements();
  else if(id==='productCardexSearch')renderProductCardex();
  else if(id==='labelSearch')renderLabels();
