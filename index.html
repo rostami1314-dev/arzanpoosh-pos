@@ -359,22 +359,22 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 @keyframes voicePulse{from{transform:scaleY(.45)}to{transform:scaleY(2.4)}}
 @media(prefers-reduced-motion:reduce){.voice-assistant-listening .voice-wave i{animation:none;transform:scaleY(1.4)}}
 
-/* چیدمان نهایی موبایل: ناوبری پایین و دسترسی سریع */
+/* چیدمان موبایل: منوی اصلی ثابت در بالای صفحه */
 @media(max-width:700px){
-  body{padding-bottom:calc(82px + env(safe-area-inset-bottom, 0px))}
+  body{padding-bottom:12px}
   nav#nav{
-    position:fixed!important;top:auto!important;right:0;left:0;bottom:0;
+    position:sticky!important;top:0!important;right:auto;left:auto;bottom:auto;
     width:100%;z-index:1200;display:flex;flex-wrap:nowrap;justify-content:flex-start;
-    gap:6px;padding:7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
+    gap:6px;padding:8px;
     overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
     background:rgba(255,255,255,.97);backdrop-filter:blur(16px);
-    border-top:1px solid #e3e7f0;border-bottom:0;border-radius:15px 15px 0 0;
-    box-shadow:0 -7px 24px rgba(15,23,42,.10);
+    border:0;border-bottom:1px solid #e3e7f0;border-radius:0 0 15px 15px;
+    box-shadow:0 5px 18px rgba(15,23,42,.08);
     -webkit-overflow-scrolling:touch
   }
   nav#nav::-webkit-scrollbar{display:none}
   nav#nav button{
-    flex:0 0 auto;min-width:76px;min-height:50px;padding:8px 10px;
+    flex:0 0 auto;min-width:76px;min-height:46px;padding:8px 10px;
     display:flex;align-items:center;justify-content:center;
     border:1px solid transparent;border-radius:12px;
     font-size:11px;font-weight:700;line-height:1.35;white-space:nowrap
@@ -391,9 +391,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 @media(min-width:701px){
   nav#nav{position:sticky;top:0;z-index:1200}
 }
-@media print{
-  nav#nav{display:none!important}
-}
+@media print{nav#nav{display:none!important}}
 
 </style>
 </head>
