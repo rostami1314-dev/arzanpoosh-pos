@@ -1,0 +1,34 @@
+import fs from 'node:fs';
+
+const html = fs.readFileSync('index.html', 'utf8');
+const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+const workflow = fs.readFileSync('.github/workflows/build-android.yml', 'utf8');
+
+const checks = [
+  ['ذخیره‌سازی اصلی و IndexedDB', /initializePrimaryStorage/.test(html) && /indexedDB/.test(html)],
+  ['شماره فاکتور و جزئیات فاکتور', /invoiceNo/.test(html) && /function showInvoice\(/.test(html) && /invoice-profit/.test(html)],
+  ['ابطال فاکتور با حفظ سابقه', /async function voidSale\(/.test(html) && /سابقه فاکتور حفظ خواهد شد/.test(html)],
+  ['روش پرداخت پیش‌فرض کارت‌خوان', /<option value="card" selected>کارت‌خوان<\/option>/.test(html)],
+  ['مرجوعی فروش و خرید', /function scanReturnBarcode\(/.test(html) && /async function returnPurchase\(/.test(html)],
+  ['اسکن دوربین فیلدهای بارکد', /async function startFieldBarcodeScan\(/.test(html) && /startFieldBarcodeScan\('pBarcode'\)/.test(html) && /startFieldBarcodeScan\('purchaseReturnBarcode'\)/.test(html)],
+  ['طراح و چاپ لیبل', /function renderLabelDesigner\(/.test(html) && /function saveLabelDesign\(/.test(html) && /function printLabels\(/.test(html)],
+  ['پشتیبان محلی روزانه', /async function createLocalBackup\(/.test(html) && /async function initializeDailyBackup\(/.test(html)],
+  ['بازیابی و پشتیبان Google Drive', /async function connectAndBackupDrive\(/.test(html) && /async function restoreFromDrive\(/.test(html)],
+  ['دستیار صوتی و تشخیص فرمان طبیعی', /function voiceNaturalCommand\(/.test(html) && /async function runVoiceCommand\(/.test(html)],
+  ['ثبت کالا با تأیید صوتی', /function voiceRegisterProduct\(/.test(html) && /تأیید ثبت کالا/.test(html)],
+  ['سبد فروش چندقلمی و تأیید نهایی', /function voiceAppendPendingItem\(/.test(html) && /function resolvePendingVoiceSale\(/.test(html) && /تأیید فروش/.test(html)],
+  ['ساعت زنده و ۲۴ ساعته', /function startLiveClock\(/.test(html) && /function timeText\(/.test(html)],
+  ['بسته‌های بومی دوربین، گفتار و Drive', ['@capacitor-mlkit/barcode-scanning','@capacitor-community/speech-recognition'].every(x => JSON.stringify(packageJson.dependencies || {}).includes(x)) && /android:bundle-drive/.test(packageJson.scripts?.['android:bundle-drive'] || '')],
+  ['ساخت نسخه Release با امضای امن', /BUILD_VARIANT=release/.test(workflow) && /signingConfigs\.release/.test(workflow) && /ANDROID_KEYSTORE_BASE64/.test(workflow)]
+];
+
+let failed = false;
+for (const [name, ok] of checks) {
+  console.log((ok ? 'PASS' : 'FAIL') + '  ' + name);
+  if (!ok) failed = true;
+}
+if (failed) {
+  console.error('Pre-release checks failed. APK build must not be published.');
+  process.exit(1);
+}
+console.log('All ' + checks.length + ' pre-release checks passed.');
