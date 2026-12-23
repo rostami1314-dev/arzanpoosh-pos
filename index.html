@@ -712,7 +712,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 
 <div class="grid">
 <div><label>وضعیت کالا</label><select id="scanReturnCondition"><option value="good">سالم؛ بازگشت به موجودی</option><option value="defective">معیوب؛ عدم بازگشت به موجودی</option></select></div>
-<div><label>روش بازپرداخت</label><select id="scanReturnMethod"><option value="cash">نقدی</option><option value="card">کارت‌خوان</option></select></div>
+<div><label>روش بازپرداخت</label><select id="scanReturnMethod"><option value="cash">نقدی</option><option value="card">کارت‌خوان</option><option value="transfer">کارت‌به‌کارت</option><option value="bank">حواله بانکی</option></select></div>
 </div>
 <div id="scanReturnStatus" class="muted"></div>
 <hr>
@@ -2151,7 +2151,9 @@ async function completeSale(fromVoice=false){
   bank=Number($('bankPart').value||0);
   if(![cash,card,transfer,bank].every(v=>Number.isSafeInteger(v)&&v>=0))return alert('مبالغ روش‌های پرداخت باید عدد صحیح و غیرمنفی باشند');
   paid=cash+card+transfer+bank;
-  if(paid!==total)return alert('مجموع روش‌های پرداخت باید دقیقاً برابر مبلغ نهایی باشد');
+  if(paid>total)return alert('مجموع روش‌های پرداخت نمی‌تواند از مبلغ فاکتور بیشتر باشد');
+  if(paid<total&&!customer)return alert('برای پرداخت بخشی و ثبت مانده بدهی، نام مشتری را وارد کنید.');
+  if(paid===0)return alert('اگر هیچ مبلغی دریافت نشده، روش پرداخت نسیه را انتخاب کنید.');
  }
  if(type==='credit'){paid=0;}
  if(!Number.isSafeInteger(paid)||paid<0||paid>total)return alert('مبلغ دریافتی معتبر نیست یا از مبلغ فاکتور بیشتر است');
@@ -2529,7 +2531,7 @@ function openReturnInvoice(id,preferredUnitId=null){
   <option value="defective">معیوب</option>
   </select>
   <input id="rr_${i.id}" placeholder="علت مرجوعی">
-   <select id="rm_${i.id}"><option value="cash">بازپرداخت نقدی</option><option value="card">بازپرداخت کارت‌خوان</option></select>
+   <select id="rm_${i.id}"><option value="cash">بازپرداخت نقدی</option><option value="card">بازپرداخت کارت‌خوان</option><option value="transfer">بازپرداخت کارت‌به‌کارت</option><option value="bank">بازپرداخت حواله بانکی</option></select>
   </div>
   <button class="action orange" onclick="processReturn('${s.id}','${i.id}','${preferredUnitId||''}')">ثبت مرجوعی</button>
   </div>`;
@@ -2550,7 +2552,7 @@ async function processReturn(sid,pid,preferredUnitId=null){
  let already=db.returns.filter(r=>r.saleId===sid&&r.productId===pid)
   .reduce((a,r)=>a+r.qty,0);
 
- if(!Number.isInteger(qty)||qty<1||qty>item.qty-already||!reason||!['cash','card'].includes(refundMethod))
+ if(!Number.isInteger(qty)||qty<1||qty>item.qty-already||!reason||!['cash','card','transfer','bank'].includes(refundMethod))
   return alert('تعداد صحیح، علت مرجوعی و روش بازپرداخت معتبر را وارد کنید');
  if(preferredUnitId&&qty!==1)return alert('بارکد به یک واحد مشخص تعلق دارد؛ برای این اسکن تعداد مرجوعی باید یک عدد باشد.');
 
@@ -2586,7 +2588,7 @@ async function processReturn(sid,pid,preferredUnitId=null){
  /* فقط بدهی باقی‌مانده همین فاکتور قابل کسر است؛ بدهی خریدهای دیگر دست‌کاری نمی‌شود. */
  r.debtReduction=0;
  r.cashRefund=refund;
- r.cardRefund=0;
+ r.cardRefund=0;r.transferRefund=0;r.bankRefund=0;
  r.refundMethod=refundMethod;
  r.legacyDebtReview=!Number.isFinite(s.debtRemaining);
  if(Number.isFinite(s.debtRemaining)&&s.debtRemaining>0&&s.customer){
@@ -2598,10 +2600,14 @@ async function processReturn(sid,pid,preferredUnitId=null){
    r.debtReduction=reduction;
    r.cashRefund=refundMethod==='cash'?refund-reduction:0;
    r.cardRefund=refundMethod==='card'?refund-reduction:0;
+   r.transferRefund=refundMethod==='transfer'?refund-reduction:0;
+   r.bankRefund=refundMethod==='bank'?refund-reduction:0;
   }
  }else{
   r.cashRefund=refundMethod==='cash'?refund:0;
   r.cardRefund=refundMethod==='card'?refund:0;
+  r.transferRefund=refundMethod==='transfer'?refund:0;
+  r.bankRefund=refundMethod==='bank'?refund:0;
  }
 
  s.returnedTotal=(s.returnedTotal||0)+refund;
@@ -2836,7 +2842,7 @@ function renderSupplierLedger(){
  const sel=$('supplierLedgerSelect'),host=$('supplierLedger');if(!sel||!host)return;
  const sp=db.suppliers.find(x=>x.id===sel.value);if(!sp){host.innerHTML='تأمین‌کننده انتخاب نشده';return;}
  const rows=[];
- db.purchases.filter(x=>x.supplier===sp.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'خرید '+x.productName+' × '+x.qty,debit:Number(x.total)||0,credit:Number(x.paid)||0}));
+ db.purchases.filter(x=>x.supplier===sp.name).forEach(x=>{rows.push({date:x.day||'',time:x.timeText||'',label:'خرید '+x.productName+' × '+x.qty,debit:Number(x.total)||0,credit:Number(x.paid)||0});if(Number(x.creditApplied)>0)rows.push({date:x.day||'',time:x.timeText||'',label:'مصرف اعتبار قبلی نزد تأمین‌کننده بابت '+x.productName,debit:0,credit:Number(x.creditApplied)||0});});
  db.expenses.filter(x=>x.type==='supplier'&&x.title==='پرداخت به '+sp.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'پرداخت به تأمین‌کننده ('+(x.method||'')+')',debit:0,credit:Number(x.amount)||0}));
  db.purchaseReturns.filter(x=>x.supplier===sp.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'برگشت '+x.productName+' × '+x.qty,debit:0,credit:Number(x.debtApplied)||0}));
  rows.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
@@ -3153,8 +3159,8 @@ function cashDayTotals(day=today()){
  const purchasePaid=db.purchases.filter(p=>p.day===day&&p.paymentMethod);
  const cashPurchaseOut=purchasePaid.filter(p=>p.paymentMethod==='نقدی').reduce((a,p)=>a+(Number(p.paid)||0),0);
  const cardPurchaseOut=purchasePaid.filter(p=>p.paymentMethod==='کارت‌خوان').reduce((a,p)=>a+(Number(p.paid)||0),0);
- const cardToCardOut=purchasePaid.filter(p=>p.paymentMethod==='کارت‌به‌کارت').reduce((a,p)=>a+(Number(p.paid)||0),0)+expenses.filter(e=>e.method==='کارت‌به‌کارت').reduce((a,e)=>a+(Number(e.amount)||0),0);
- const bankTransferOut=purchasePaid.filter(p=>p.paymentMethod==='حواله بانکی').reduce((a,p)=>a+(Number(p.paid)||0),0)+expenses.filter(e=>e.method==='حواله بانکی').reduce((a,e)=>a+(Number(e.amount)||0),0);
+ const cardToCardOut=purchasePaid.filter(p=>p.paymentMethod==='کارت‌به‌کارت').reduce((a,p)=>a+(Number(p.paid)||0),0)+expenses.filter(e=>e.method==='کارت‌به‌کارت').reduce((a,e)=>a+(Number(e.amount)||0),0)+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.transferRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundTransfer)||0),0);
+ const bankTransferOut=purchasePaid.filter(p=>p.paymentMethod==='حواله بانکی').reduce((a,p)=>a+(Number(p.paid)||0),0)+expenses.filter(e=>e.method==='حواله بانکی').reduce((a,e)=>a+(Number(e.amount)||0),0)+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.bankRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundBank)||0),0);
  const cashOut=expenses.filter(e=>e.method==='نقدی').reduce((a,e)=>a+(Number(e.amount)||0),0)+cashPurchaseOut+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cashRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundCash)||0),0);
  const cardOut=expenses.filter(e=>e.method==='کارت‌خوان').reduce((a,e)=>a+(Number(e.amount)||0),0)+cardPurchaseOut+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cardRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundCard)||0),0);
  const opening=db.cash.day===day?(Number(db.cash.opening)||0):0;
@@ -3195,7 +3201,7 @@ function renderHome(){
  const sales=ss.reduce((a,x)=>a+(Number(x.total)||0),0)-refund;
  // شاخص‌های داشبورد خالص‌اند: فاکتور باطل‌شده و سهم تسویه آن قبلاً از ورودی حذف شده؛ بازپرداختش دوباره کسر نمی‌شود.
  const todayVoids=(db.voids||[]).filter(v=>v.day===day);
- const paid=db.sales.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.paid)||0),0)+db.settlements.filter(x=>x.day===day).reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundTotal)||0),0);
+ const paid=db.sales.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.paid)||0),0)+db.settlements.filter(x=>x.day===day).reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0)+(Number(r.transferRefund)||0)+(Number(r.bankRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundTotal)||0),0);
  const cash=db.sales.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCash)||0),0);
  const card=db.sales.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-todayReturns.reduce((a,r)=>a+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCard)||0),0);
  const stockItems=db.products.filter(p=>p.active!==false);
@@ -3389,7 +3395,7 @@ function renderReports(){
  const periodVoids=(db.voids||[]).filter(v=>valid(v.day));
  let paid=db.sales.filter(s=>valid(s.day)).reduce((a,s)=>a+(Number(s.paid)||0),0)+
  db.settlements.filter(x=>valid(x.day)).reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-
- returns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0)-
+ returns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0)+(Number(r.transferRefund)||0)+(Number(r.bankRefund)||0),0)-
  periodVoids.reduce((a,v)=>a+(Number(v.refundTotal)||0),0);
 
  let profit=arr.reduce((a,s)=>a+(s.profit||0),0)-
