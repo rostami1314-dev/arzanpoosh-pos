@@ -1635,8 +1635,19 @@ function positionAutocomplete(){
 function showAutocomplete(input){
  if(!input||!input.matches('input[list]')||input.id==='voiceManualCommand'){closeAutocomplete();return;}
  const query=autocompleteNormalize(input.value);if(!query){closeAutocomplete();return;}
- const list=$(input.getAttribute('list'));if(!list){closeAutocomplete();return;}
- const values=[...new Set([...list.querySelectorAll('option')].map(o=>String(o.value||o.textContent||'').trim()).filter(Boolean))];
+ const list=input.getAttribute('list')?$(input.getAttribute('list')):null;
+ const products=(db?.products||[]).filter(p=>p.active!==false);
+ const productValues=products.flatMap(p=>[p.name,p.barcode,p.color,p.size,p.brand,p.category,p.fit,p.print,p.fabric,p.detail]);
+ const searchSources={
+  pSearch:productValues,inventoryOverviewSearch:productValues,inventoryMovementSearch:productValues,
+  productCardexSearch:productValues,labelSearch:productValues,adjustSearch:productValues,
+  sellSearch:productValues,saleCustomer:(db?.customers||[]).map(c=>c.name),
+  buySupplier:(db?.suppliers||[]).map(x=>x.name),
+  recycleBarcode:products.map(p=>p.barcode),
+  returnSearch:[...(db?.sales||[]).flatMap(x=>[x.invoiceNo,x.number,x.id]),...products.map(p=>p.barcode)]
+ };
+ const values=[...new Set([...(list?[...list.querySelectorAll('option')].map(o=>String(o.value||o.textContent||'').trim()):[]),...(searchSources[input.id]||[])].filter(Boolean).map(v=>String(v).trim()))];
+ if(!list&&!Object.prototype.hasOwnProperty.call(searchSources,input.id)){closeAutocomplete();return;}
  const matches=values.filter(v=>autocompleteNormalize(v).startsWith(query)).sort((a,b)=>a.localeCompare(b,'fa')).slice(0,30);
  if(!matches.length){closeAutocomplete();return;}
  activeAutocompleteInput=input;activeAutocompleteIndex=-1;
