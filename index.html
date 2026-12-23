@@ -189,7 +189,7 @@ hr{border-top-color:var(--line)}
 .dash-chart-card{padding:15px 12px}
 .dash-trend-tabs{display:flex;gap:7px;justify-content:flex-end;margin-bottom:12px;flex-wrap:wrap}.dash-trend-tabs .action{min-width:58px}
 .dash-stock-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.dash-stock-category{border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}.dash-stock-category span{font-size:12px;color:var(--muted,#64748b)}.dash-stock-category b{font-size:19px}.dash-stock-category small{font-size:10px;color:var(--muted,#64748b)}.dash-stock-subtitle{font-size:12px;font-weight:700;margin:10px 0 6px}
-.cardex-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.cardex-stat{border:1px solid var(--border,#e5e7eb);border-radius:9px;padding:9px}.cardex-stat small{display:block;color:var(--muted,#64748b);font-size:10px}.cardex-stat b{display:block;margin-top:4px;font-size:15px}.cardex-table{width:100%;border-collapse:collapse;font-size:11px}.cardex-table th,.cardex-table td{padding:8px 5px;border-bottom:1px solid var(--border,#e5e7eb);text-align:right;white-space:nowrap}.cardex-table-wrap{overflow-x:auto}.bulk-size-group{border:1px solid #e1e7f5;border-radius:12px;background:#fff;padding:11px;margin:10px 0}
+.cardex-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.cardex-stat{border:1px solid var(--border,#e5e7eb);border-radius:9px;padding:9px}.cardex-stat small{display:block;color:var(--muted,#64748b);font-size:10px}.cardex-stat b{display:block;margin-top:4px;font-size:15px}.cardex-table{width:100%;border-collapse:collapse;font-size:11px}.cardex-table th,.cardex-table td{padding:8px 5px;border-bottom:1px solid var(--border,#e5e7eb);text-align:right;white-space:nowrap}.cardex-table-wrap{overflow-x:auto} .bulk-group-editor-list{border:1px solid #dbeafe;border-radius:10px;padding:9px;margin:10px 0;background:#f8fbff}.bulk-group-editor-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #e5eaf5}.bulk-group-editor-row:first-of-type{border-top:0}.bulk-size-group{border:1px solid #e1e7f5;border-radius:12px;background:#fff;padding:11px;margin:10px 0}
 .product-register-actions{display:flex;flex-direction:column;gap:8px;margin-top:12px}.product-save-primary{width:100%;min-height:58px;font-size:17px;font-weight:800;border-radius:13px;letter-spacing:0;box-shadow:0 5px 14px rgba(5,150,105,.2)}.product-secondary-actions{margin:0}.product-secondary-actions>*{min-height:42px}.bulk-size-group h4{margin:2px 0 8px;color:#37336f}.bulk-variant-existing{color:var(--muted,#64748b);font-size:10px}.bulk-variant-new{color:var(--success,#16803c);font-size:10px}
 .stock-type-breakdown{display:flex;flex-direction:column;gap:7px;margin:8px 0 12px}.stock-type-group{border:1px solid var(--border,#e5e7eb);border-radius:10px;overflow:hidden}.stock-type-group summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;font-size:12px;font-weight:700}.stock-type-group summary::-webkit-details-marker{display:none}.stock-type-group summary:after{content:'＋';font-size:15px;color:var(--muted,#64748b)}.stock-type-group[open] summary:after{content:'−'}.stock-type-meta{font-size:10px;font-weight:400;color:var(--muted,#64748b);white-space:nowrap}.stock-type-rows{padding:0 10px 8px}.stock-type-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--border,#e5e7eb);font-size:11px}.stock-type-row small{color:var(--muted,#64748b);font-size:10px}
 .dash-trend{height:190px;display:flex;align-items:flex-end;justify-content:space-around;gap:8px;padding:8px 2px 0}
@@ -1110,7 +1110,7 @@ let db={
 };
 
 let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false,lastSavedDB=null;
-let editingBulkGroupId='',editingBulkGroupNumber=1,editingBulkGroupOriginalQty=null,editingBulkGroupLegacyIds=[];
+let editingBulkGroupId='',editingBulkGroupNumber=1,editingBulkGroupOriginalQty=null,editingBulkGroupOriginalBuy=null,editingBulkGroupOriginalSell=null,editingBulkGroupLegacyIds=[];
 let cameraZXingReader=null,cameraZXingLoading=null,cameraZXingControls=null;
 let voiceContext={lastProductIds:[],lastSection:'home',lastCustomer:''};
 let returnCameraStream=null,returnDetector=null,returnCameraTimer=null,returnScanBusy=false;
@@ -1674,7 +1674,7 @@ function clearProduct(){
  const matrix=$('bulkVariantMatrix');if(matrix){matrix.innerHTML='';delete matrix.dataset.rows;}
  const saveButton=document.querySelector('.product-save-primary');if(saveButton)saveButton.textContent='ثبت کالا';
  const title=$('pTitle');if(title)title.textContent='ثبت کالا / تنوع جدید';
- editingBulkGroupId='';editingBulkGroupNumber=1;editingBulkGroupOriginalQty=null;editingBulkGroupLegacyIds=[];
+ editingBulkGroupId='';editingBulkGroupNumber=1;editingBulkGroupOriginalQty=null;editingBulkGroupOriginalBuy=null;editingBulkGroupOriginalSell=null;editingBulkGroupLegacyIds=[];
  updateBulkSizePresetOptions();renderAllBulkPickers();delete matrix.dataset.signature;
 }
 function findModelId(name,category,brand){
@@ -1874,7 +1874,8 @@ function buildBulkVariantMatrix(){
   const distributed=distributeBulkGroupQuantity(g.qty,g.colors,g.sizes);
   g.colors.forEach(color=>g.sizes.forEach(size=>{
    const existing=members.find(p=>String(p.color||'').trim()===color&&normalizeSizeGroupValue(p.size)===normalizeSizeGroupValue(size))||(!members.length?db.products.find(p=>p.active!==false&&(p.modelId||p.id)===modelId&&String(p.color||'').trim()===color&&normalizeSizeGroupValue(p.size)===normalizeSizeGroupValue(size)):null);
-   rows.push({group:g.group,color,size,qty:existing?Math.max(0,Number(existing.stock)||0):(distributed.get(color+'\\u0000'+normalizeSizeGroupValue(size))||0),buy:existing?Number(existing.buy)||g.buy:g.buy,sell:existing?Number(existing.price)||g.sell:g.sell,existingId:existing?.id||'',existingStock:Number(existing?.stock)||0});
+   const editingThisGroup=Boolean($('pId').value),groupQtyChanged=editingThisGroup&&editingBulkGroupOriginalQty!==null&&Number(g.qty)!==Number(editingBulkGroupOriginalQty),groupBuyChanged=editingThisGroup&&editingBulkGroupOriginalBuy!==null&&Number(g.buy)!==Number(editingBulkGroupOriginalBuy),groupSellChanged=editingThisGroup&&editingBulkGroupOriginalSell!==null&&Number(g.sell)!==Number(editingBulkGroupOriginalSell);
+   rows.push({group:g.group,color,size,qty:existing&&!groupQtyChanged?Math.max(0,Number(existing.stock)||0):(distributed.get(color+'\\u0000'+normalizeSizeGroupValue(size))||0),buy:existing&&!groupBuyChanged?Number(existing.buy)||g.buy:g.buy,sell:existing&&!groupSellChanged?Number(existing.price)||g.sell:g.sell,existingId:existing?.id||'',existingStock:Number(existing?.stock)||0});
   }));
  });
  const totalQty=rows.reduce((a,x)=>a+(Number(x.qty)||0),0);
@@ -1958,7 +1959,7 @@ function editProduct(id){
  groupNo=Number(groupNo)||1;
  editingBulkGroupNumber=groupNo;editingBulkGroupId=info?.id||uid();
  editingBulkGroupLegacyIds=info?.id?[]:siblings.map(x=>x.id);
- editingBulkGroupOriginalQty=Number(info?.qty??p.stock)||0;
+ editingBulkGroupOriginalQty=siblings.reduce((sum,item)=>sum+(Number(item.stock)||0),0);editingBulkGroupOriginalBuy=Number(info?.buy??p.buy)||0;editingBulkGroupOriginalSell=Number(info?.sell??p.price)||0;
  for(let n=1;n<=3;n++){
   const details=$('bulkGroup'+n+'Preset')?.closest('details');if(details)details.open=n===groupNo;
   ['Sizes','Colors','Buy','Sell'].forEach(suffix=>{const el=$('bulkGroup'+n+suffix);if(el)el.value='';});
@@ -1974,9 +1975,9 @@ function editProduct(id){
  $('bulkGroup'+groupNo+'Qty').value=siblings.reduce((sum,item)=>sum+(Number(item.stock)||0),0);
  renderAllBulkPickers();
  const saveButton=document.querySelector('.product-save-primary');if(saveButton)saveButton.textContent='ذخیره تغییرات';
- $('pTitle').textContent='ویرایش کالا · گروه '+groupNo;
+ $('pTitle').textContent='ویرایش گروه سایزی '+groupNo+' · '+(p.name||'');
  $('products').scrollIntoView({behavior:'smooth'});
- $('bulkGroup'+groupNo+'Colors').focus();
+ $('bulkGroup'+groupNo+'Sizes').focus();
 }
 async function deleteProduct(id){
  const p=db.products.find(x=>x.id===id);
@@ -2239,6 +2240,8 @@ function copyBarcodeValue(code){
  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(code).then(()=>alert('شماره بارکد کپی شد.')).catch(()=>alert(code));
  else alert(code);
 }
+function editingSizeGroupBucket(p){const n=normalizeSizeGroupValue(p.size);if(['35','40','45'].includes(n))return '1';if(['50','55'].includes(n))return '2';if(['60','65','70'].includes(n))return '3';return n;}
+function editSizeGroup(productId){editProduct(productId);}
 function renderProducts(){
  updateBarcodeBankSummary();
  let q=($('pSearch').value||'').trim().toLowerCase();
@@ -2250,16 +2253,18 @@ function renderProducts(){
  arr.forEach(p=>{const k=p.modelId||p.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);});
  $('pList').innerHTML=[...groups.entries()].map(([modelId,items])=>{
   const first=items[0],stock=items.reduce((a,p)=>a+(Number(p.stock)||0),0);
+  const sizeGroups=new Map();items.forEach(p=>{const key=p.bulkGroupInfo?.id||('legacy-'+String(p.buy)+'-'+String(p.price)+'-'+(editingSizeGroupBucket(p)));if(!sizeGroups.has(key))sizeGroups.set(key,[]);sizeGroups.get(key).push(p);});
+  const groupEditorHtml=[...sizeGroups.entries()].map(([key,members])=>{const g=members[0].bulkGroupInfo||{},sizes=g.sizes?.length?g.sizes:[...new Set(members.map(x=>String(x.size||'').trim()).filter(Boolean))],colors=g.colors?.length?g.colors:[...new Set(members.map(x=>String(x.color||'').trim()).filter(Boolean))],qty=members.reduce((a,x)=>a+(Number(x.stock)||0),0);return `<div class="bulk-group-editor-row"><div><b>گروه سایزی ${escapeHTML(g.number||'')}</b><div class="muted">${sizes.length} سایز · ${colors.length} رنگ · موجودی ${money(qty)}</div></div><button class="action purple" type="button" onclick="editSizeGroup('${members[0].id}')">ویرایش گروه</button></div>`;}).join('');
   return `<div class="card" style="border:1px solid #dbeafe;margin:10px 0;padding:10px">
    <div class="row"><b>${escapeHTML(first.name)}</b><span class="muted">${items.length} تنوع | مجموع موجودی ${money(stock)}</span></div>
    <div class="muted">${escapeHTML(first.category||'')} | ${escapeHTML(first.brand||'')}</div>
+   <div class="bulk-group-editor-list"><b>مدیریت گروه‌های سایزی</b>${groupEditorHtml}</div>
    ${items.map(p=>`<div class="item">
     <b>${escapeHTML(p.color||'بدون رنگ')} / ${escapeHTML(p.size||'بدون سایز')}${p.fit?' / مدل '+escapeHTML(p.fit):''}${p.print?' / چاپ '+escapeHTML(p.print):''}</b>
     <div class="muted">${[p.fabric?'پارچه '+p.fabric:'',p.detail?'ویژگی '+p.detail:''].filter(Boolean).map(escapeHTML).join(' | ')}</div>
     <div class="muted">بارکد: ${escapeHTML(p.barcode)} | شناسه تنوع: ${escapeHTML(p.id)}</div>
     <div>موجودی: <b class="${p.stock<=(p.min||0)?'bad':'good'}">${money(p.stock)}</b> | خرید ${money(p.buy)} | فروش ${money(p.price)} تومان</div>
-    <button class="action" onclick="editProduct('${p.id}')">ویرایش</button>
-    <button class="action green" onclick="assignBarcodesForProduct('${p.id}')">اختصاص از بانک به همه موجودی</button>
+        <button class="action green" onclick="assignBarcodesForProduct('${p.id}')">اختصاص از بانک به همه موجودی</button>
     <button class="action" onclick="toggleProductBarcodeList('${p.id}')">مشاهده بارکدهای این جنس</button>
     <div id="unitBarcodes_${p.id}" class="card" style="display:none;margin:8px 0;background:#f8fafc"></div>
     <button class="action purple" onclick="window.pendingBarcodeAssignProductId='${p.id}';startFieldBarcodeScan('barcodeAssignScanInput')">📷 اسکن و اتصال یک بارکد</button>
