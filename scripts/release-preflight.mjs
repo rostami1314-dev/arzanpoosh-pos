@@ -38,6 +38,8 @@ const checks = [
   ['اسکرول افقی محدود به محفظه جدول‌ها', html.includes('.tablewrap,.table-wrap,.invoice-table-wrap,.cardex-table-wrap{') && html.includes('overflow-x:auto;overflow-y:hidden')],
   ['بانک بارکد داخلی و سری افزایشی', /function appendBarcodeBank\(/.test(html) && /function barcodeBankCode\(/.test(html) && /function ensureBarcodeBank\(/.test(html)],
   ['چرخه تخصیص، آزادسازی و بازنشستگی بارکد', /function assignUnitBarcode\(/.test(html) && /function releaseUnitBarcode\(/.test(html) && /function retireUnitBarcode\(/.test(html)],
+  ['بازیافت فقط برای بارکد داخلی با مالکیت قطعی و مقصد بدون بارکد', html.includes("bankEntry.status!=='assigned'||bankEntry.unitId!==unit.id") && html.includes("availableUnits(p.id).some(u=>!normalizeBarcode(u.barcode))") && html.includes("find(u=>!normalizeBarcode(u.barcode))") && html.includes("if(!releaseUnitBarcode(sourceUnit,'آزادسازی پس از مهلت بازیافت'))throw Error")],
+  ['پاک‌سازی صف بازیافت با مالکیت نامعتبر', html.includes('مالکیت بارکد دیگر با این واحد منطبق نیست')],
   ['حفظ بارکد همان واحد در ابطال فاکتور', html.includes('async function voidSale(') && html.includes('ابطال فروش همان واحد فیزیکی را به انبار برمی‌گرداند') && !html.includes("returnUnitBarcodeToBank(unit,'بازگشت بارکد به بانک به‌علت ابطال فاکتور")],
   ['دفتر حساب مشتری فقط بدهی برگشتی فاکتور باطل‌شده را اصلاح می‌کند', html.includes('function voidedSaleDebtReversal(') && html.includes('credit:voidedSaleDebtReversal(v,sale)')],
   ['جلوگیری از دوباره‌نویسی کلیدهای تکراری فروش', /idempotencyKey/.test(html) && /saleProcessing/.test(html)],
