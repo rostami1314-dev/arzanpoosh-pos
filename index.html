@@ -4917,7 +4917,7 @@ function voiceFindProduct(terms){
 }
 async function voiceHandleBusinessCommand(q){
  let m,amount;
- if((m=q.match(/^(?:تسویه|دریافت از مشتری)\s+(.+?)\s+(?:مبلغ\s+)?([0-9]+)(?:\s+(?:تومان))?(?:\s+(نقدی|کارتخوان|کارت خوان))?$/))){
+ if((m=q.match(/^(?:تسویه|دریافت از مشتری)\s+(.+?)\s+(?:مبلغ\s+)?([0-9]+)(?:\s+(?:تومان))?(?:\s+(نقدی|کارتخوان|کارت خوان|کارت به کارت|کارت‌به‌کارت|حواله بانکی|حواله))?$/))){
   const name=m[1].trim(),value=Number(m[2]),method=/حواله/.test(m[3]||'')?'حواله بانکی':/به کارت|به‌کارت/.test(m[3]||'')?'کارت‌به‌کارت':/کارت/.test(m[3]||'')?'کارت‌خوان':'نقدی';
   const c=db.customers.find(x=>normalizeVoiceText(x.name)===normalizeVoiceText(name));
   if(!c){voiceSay('مشتری با این نام پیدا نشد. ابتدا یک فروش نسیه برای او ثبت کنید.');return true;}
