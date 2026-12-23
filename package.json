@@ -5,13 +5,16 @@
   "description": "Android wrapper for Arzanpoosh offline retail app",
   "scripts": {
     "android:prepare": "npx cap add android",
-    "android:sync": "npx cap sync android"
+    "android:sync": "npx cap sync android",
+    "android:bundle-scanner": "esbuild src/native-scanner.js --bundle --format=iife --target=es2020 --outfile=www/native-scanner.js"
   },
   "dependencies": {
     "@capacitor/android": "6.1.2",
-    "@capacitor/core": "6.1.2"
+    "@capacitor/core": "6.1.2",
+    "@capacitor-mlkit/barcode-scanning": "6.2.0"
   },
   "devDependencies": {
-    "@capacitor/cli": "6.1.2"
+    "@capacitor/cli": "6.1.2",
+    "esbuild": "0.24.2"
   }
 }
