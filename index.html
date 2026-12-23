@@ -3013,13 +3013,8 @@ function cancelStocktake(){
 
 /* بستن صندوق روزانه */
 function cashSettlementEffectiveAmount(settlement){
- const amount=Math.max(0,Number(settlement.amount)||0);
- const voidedAllocations=(settlement.allocations||[]).reduce((sum,a)=>{
-  const sale=db.sales.find(x=>x.id===a.saleId);
-  return sum+(sale&&sale.voided?Math.max(0,Number(a.amount)||0):0);
- },0);
- const recordedOffsets=(settlement.voidedOffsets||[]).reduce((sum,x)=>sum+Math.max(0,Number(x.amount)||0),0);
- return Math.max(0,amount-voidedAllocations-recordedOffsets);
+ // تسویه یک دریافت واقعی در تاریخ خودش است؛ ابطال فاکتور نباید تاریخ دریافت را پاک کند.
+ return Math.max(0,Number(settlement?.amount)||0);
 }
 function cashDayTotals(day=today()){
  // گردش صندوق باید دریافت واقعی اولیه و بازپرداخت بعدی را هر دو نگه دارد؛ ابطال، دریافت تاریخی را حذف نمی‌کند.
@@ -3064,9 +3059,10 @@ function renderHome(){
  const profit=ss.reduce((a,x)=>a+(Number(x.profit)||0),0)-todayReturns.reduce((a,r)=>a+(Number(r.profitImpact)||0),0);
  const sales=ss.reduce((a,x)=>a+(Number(x.total)||0),0)-refund;
  // شاخص‌های داشبورد خالص‌اند: فاکتور باطل‌شده و سهم تسویه آن قبلاً از ورودی حذف شده؛ بازپرداختش دوباره کسر نمی‌شود.
- const paid=db.sales.filter(x=>x.day===day&&!x.voided).reduce((a,x)=>a+(Number(x.paid)||0),0)+db.settlements.filter(x=>x.day===day).reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0);
- const cash=db.sales.filter(x=>x.day===day&&!x.voided).reduce((a,x)=>a+(Number(x.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0),0);
- const card=db.sales.filter(x=>x.day===day&&!x.voided).reduce((a,x)=>a+(Number(x.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-todayReturns.reduce((a,r)=>a+(Number(r.cardRefund)||0),0);
+ const todayVoids=(db.voids||[]).filter(v=>v.day===day);
+ const paid=db.sales.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.paid)||0),0)+db.settlements.filter(x=>x.day===day).reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundTotal)||0),0);
+ const cash=db.sales.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-todayReturns.reduce((a,r)=>a+(Number(r.cashRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCash)||0),0);
+ const card=db.sales.filter(x=>x.day===day).reduce((a,x)=>a+(Number(x.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-todayReturns.reduce((a,r)=>a+(Number(r.cardRefund)||0),0)-todayVoids.reduce((a,v)=>a+(Number(v.refundCard)||0),0);
  const stockItems=db.products.filter(p=>p.active!==false);
  const low=stockItems.filter(p=>(Number(p.stock)||0)<=(Number(p.min)||0));
  $('dSales').textContent=money(Math.max(0,sales));
@@ -3255,9 +3251,11 @@ function renderReports(){
  .reduce((a,e)=>a+e.amount,0);
 
  let sales=arr.reduce((a,s)=>a+s.total,0);
- let paid=arr.reduce((a,s)=>a+s.paid,0)+
+ const periodVoids=(db.voids||[]).filter(v=>valid(v.day));
+ let paid=db.sales.filter(s=>valid(s.day)).reduce((a,s)=>a+(Number(s.paid)||0),0)+
  db.settlements.filter(x=>valid(x.day)).reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-
- returns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0);
+ returns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0)-
+ periodVoids.reduce((a,v)=>a+(Number(v.refundTotal)||0),0);
 
  let profit=arr.reduce((a,s)=>a+(s.profit||0),0)-
  returns.reduce((a,r)=>a+(r.profitImpact||0),0);
