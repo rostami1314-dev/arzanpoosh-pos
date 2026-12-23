@@ -656,7 +656,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  <div><label>رنگ‌های گروه اول</label><input id="bulkGroup1Colors" list="bulkColorSuggestions" autocomplete="off" placeholder="از پیشنهادها انتخاب کن یا چند رنگ را دستی بنویس"></div>
  <div><label>قیمت خرید (تومان)</label><input id="bulkGroup1Buy" type="number" min="0" placeholder="قیمت خرید"></div>
  <div><label>قیمت فروش (تومان)</label><input id="bulkGroup1Sell" type="number" min="0" placeholder="قیمت فروش"></div>
- <div><label>تعداد برای هر سایز و رنگ</label><input id="bulkGroup1Qty" type="number" min="0" step="1" value="0"></div>
+ <div><label>تعداد کل گروه (بین همه سایزها و رنگ‌ها تقسیم می‌شود)</label><input id="bulkGroup1Qty" type="number" min="0" step="1" value="0"></div>
 </div></details>
 <details class="bulk-size-group bulk-size-collapsible">
 <summary>گروه دوم سایزها<small>برای باز کردن لمس کن</small></summary>
@@ -665,7 +665,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  <div><label>رنگ‌های گروه دوم</label><input id="bulkGroup2Colors" list="bulkColorSuggestions" autocomplete="off" placeholder="از پیشنهادها انتخاب کن یا چند رنگ را دستی بنویس"></div>
  <div><label>قیمت خرید (تومان)</label><input id="bulkGroup2Buy" type="number" min="0" placeholder="قیمت خرید"></div>
  <div><label>قیمت فروش (تومان)</label><input id="bulkGroup2Sell" type="number" min="0" placeholder="قیمت فروش"></div>
- <div><label>تعداد برای هر سایز و رنگ</label><input id="bulkGroup2Qty" type="number" min="0" step="1" value="0"></div>
+ <div><label>تعداد کل گروه (بین همه سایزها و رنگ‌ها تقسیم می‌شود)</label><input id="bulkGroup2Qty" type="number" min="0" step="1" value="0"></div>
 </div></details>
 <details class="bulk-size-group bulk-size-collapsible">
 <summary>گروه سوم سایزها<small>برای باز کردن لمس کن</small></summary>
@@ -674,7 +674,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  <div><label>رنگ‌های گروه سوم</label><input id="bulkGroup3Colors" list="bulkColorSuggestions" autocomplete="off" placeholder="از پیشنهادها انتخاب کن یا چند رنگ را دستی بنویس"></div>
  <div><label>قیمت خرید (تومان)</label><input id="bulkGroup3Buy" type="number" min="0" placeholder="قیمت خرید"></div>
  <div><label>قیمت فروش (تومان)</label><input id="bulkGroup3Sell" type="number" min="0" placeholder="قیمت فروش"></div>
- <div><label>تعداد برای هر سایز و رنگ</label><input id="bulkGroup3Qty" type="number" min="0" step="1" value="0"></div>
+ <div><label>تعداد کل گروه (بین همه سایزها و رنگ‌ها تقسیم می‌شود)</label><input id="bulkGroup3Qty" type="number" min="0" step="1" value="0"></div>
 </div></details>
 <datalist id="bulkColorSuggestions"><option value="مشکی"></option><option value="سفید"></option><option value="طوسی"></option><option value="ذغالی"></option><option value="کرم"></option><option value="نسکافه‌ای"></option><option value="قهوه‌ای"></option><option value="شیری"></option><option value="استخوانی"></option><option value="بژ"></option><option value="شتری"></option><option value="سرمه‌ای"></option><option value="آبی"></option><option value="آبی روشن"></option><option value="آبی تیره"></option><option value="جین"></option><option value="آسمانی"></option><option value="فیروزه‌ای"></option><option value="سبز"></option><option value="سبز زیتونی"></option><option value="سبز یشمی"></option><option value="سبز سدری"></option><option value="قرمز"></option><option value="زرشکی"></option><option value="صورتی"></option><option value="گلبهی"></option><option value="یاسی"></option><option value="بنفش"></option><option value="نارنجی"></option><option value="زرد"></option><option value="طلایی"></option><option value="نقره‌ای"></option><option value="مسی"></option><option value="لیمویی"></option><option value="آجری"></option><option value="کله‌غازی"></option><option value="چند رنگ"></option><option value="طرح‌دار"></option><option value="سایر"></option></datalist>
 <datalist id="bulkSizeSuggestions"><option value="۳۰"></option><option value="۳۵"></option><option value="۴۰"></option><option value="۴۵"></option><option value="۵۰"></option><option value="۵۵"></option><option value="۶۰"></option><option value="۶۵"></option><option value="۷۰"></option><option value="۷۵"></option><option value="۸۰"></option><option value="۸۵"></option><option value="۹۰"></option><option value="۹۵"></option><option value="۱۰۰"></option><option value="۱۰۵"></option><option value="S"></option><option value="M"></option><option value="L"></option><option value="XL"></option><option value="XXL"></option><option value="XXXL"></option><option value="فری‌سایز"></option></datalist>
@@ -1762,6 +1762,11 @@ function readBulkSizeGroups(){
  }
  return groups;
 }
+function distributeBulkGroupQuantity(total,colors,sizes){
+ const result=new Map(),sizeBase=Math.floor(total/sizes.length),sizeRemainder=total%sizes.length;
+ sizes.forEach((size,si)=>{const sizeTotal=sizeBase+(si<sizeRemainder?1:0),base=Math.floor(sizeTotal/colors.length),rem=sizeTotal%colors.length;colors.forEach((color,ci)=>result.set(color+'\\u0000'+normalizeSizeGroupValue(size),base+(ci<rem?1:0)));});
+ return result;
+}
 function buildBulkVariantMatrix(){
  let groups;
  try{groups=readBulkSizeGroups()}catch(e){return alert(e.message)}
@@ -1771,10 +1776,7 @@ function buildBulkVariantMatrix(){
  const name=$('pName').value.trim(),category=$('pCategory').value.trim(),brand=$('pBrand').value.trim();
  const modelId=$('pModelId').value||(name?findModelId(name,category,brand):'');
  const rows=[];
- groups.forEach(g=>g.colors.forEach(color=>g.sizes.forEach(size=>{
-  const existing=db.products.find(p=>p.active!==false&&(p.modelId||p.id)===modelId&&String(p.color||'').trim()===color&&String(p.size||'').trim()===size);
-  rows.push({group:g.group,color,size,qty:g.qty,buy:g.buy,sell:g.sell,existingId:existing?.id||'',existingStock:Number(existing?.stock)||0});
- })));
+ groups.forEach(g=>{const allocations=distributeBulkGroupQuantity(g.qty,g.colors,g.sizes);g.colors.forEach(color=>g.sizes.forEach(size=>{const existing=db.products.find(p=>p.active!==false&&(p.modelId||p.id)===modelId&&String(p.color||'').trim()===color&&normalizeSizeGroupValue(p.size)===normalizeSizeGroupValue(size));rows.push({group:g.group,color,size,qty:allocations.get(color+'\\u0000'+normalizeSizeGroupValue(size))||0,buy:g.buy,sell:g.sell,existingId:existing?.id||'',existingStock:Number(existing?.stock)||0});}));});
  $('bulkVariantMatrix').innerHTML='<table><thead><tr><th>گروه</th><th>رنگ</th><th>سایز</th><th>تعداد</th><th>قیمت خرید</th><th>قیمت فروش</th><th>وضعیت</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+x.group+'</td><td>'+escapeHTML(x.color)+'</td><td>'+escapeHTML(x.size)+'</td><td>'+money(x.qty)+'</td><td>'+money(x.buy)+'</td><td>'+money(x.sell)+'</td><td>'+(x.existingId?'<span class="bulk-variant-existing">قبلاً ثبت شده · موجودی '+money(x.existingStock)+'</span>':'<span class="bulk-variant-new">آماده ثبت</span>')+'</td></tr>').join('')+'</tbody></table><div class="muted">کل ترکیب‌ها: '+rows.length+' | قبلاً ثبت‌شده: '+rows.filter(x=>x.existingId).length+' | قابل ثبت جدید: '+rows.filter(x=>!x.existingId).length+'</div>';
  $('bulkVariantMatrix').dataset.rows=JSON.stringify(rows);
 }
@@ -1798,20 +1800,21 @@ async function saveEditedVariantFromGroups(){
   const duplicate=db.products.find(x=>x.active!==false&&!memberIds.has(x.id)&&(x.modelId||x.id)===modelId&&String(x.color||'').trim()===item.color&&normalizeSizeGroupValue(x.size)===normalizeSizeGroupValue(item.size));
   if(duplicate)return alert('ترکیب '+item.color+' / '+item.size+' قبلاً برای این مدل ثبت شده است.');
  }
- const qtyChanged=editingBulkGroupOriginalQty!==null&&qty!==Number(editingBulkGroupOriginalQty);
- const snapshot=JSON.stringify(db),groupId=editingBulkGroupId||uid();
- const groupInfo={id:groupId,number:groupNo,sizes:[...sizes],colors:[...colors],buy,sell,qty},nextMembers=[];
- for(const item of desired){
-  let variant=members.find(x=>String(x.color||'').trim()===item.color&&normalizeSizeGroupValue(x.size)===normalizeSizeGroupValue(item.size));
+ const allocations=distributeBulkGroupQuantity(qty,colors,sizes);
+  const snapshot=JSON.stringify(db),groupId=editingBulkGroupId||uid();
+  const groupInfo={id:groupId,number:groupNo,sizes:[...sizes],colors:[...colors],buy,sell,qty},nextMembers=[];
+  for(const item of desired){
+  const targetQty=allocations.get(item.color+'\\u0000'+normalizeSizeGroupValue(item.size))||0;
+   let variant=members.find(x=>String(x.color||'').trim()===item.color&&normalizeSizeGroupValue(x.size)===normalizeSizeGroupValue(item.size));
   if(variant){
-   const delta=qtyChanged?qty-(Number(variant.stock)||0):0;
-   Object.assign(variant,{name,modelId,category:$('pCategory').value.trim(),brand:$('pBrand').value.trim(),fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),color:item.color,size:item.size,buy,price:sell,min:minStock,active:true,bulkGroupInfo:groupInfo,updatedAt:Date.now()});
+   const delta=targetQty-(Number(variant.stock)||0);
+   Object.assign(variant,{name,modelId,category:$('pCategory').value.trim(),brand:$('pBrand').value.trim(),fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),color:item.color,size:item.size,buy,price:sell,stock:targetQty,min:minStock,active:true,bulkGroupInfo:groupInfo,updatedAt:Date.now()});
    if(delta>0)addInventoryLot(variant,delta,buy,'افزایش موجودی از ویرایش گروه سایزی');
    else if(delta<0)takeInventoryCost(variant,Math.abs(delta));
    if(delta)addStockMovement(variant,delta,'اصلاح از فرم کالا','تغییر تعداد هنگام ویرایش گروه سایزی');
   }else{
-   variant={id:uid(),modelId,name,category:$('pCategory').value.trim(),brand:$('pBrand').value.trim(),fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),color:item.color,size:item.size,buy,price:sell,stock:qty,min:minStock,barcode:'',active:true,bulkGroupInfo:groupInfo,createdAt:Date.now(),updatedAt:Date.now()};
-   db.products.push(variant);if(qty)addStockMovement(variant,qty,'موجودی اولیه','افزودن ترکیب از ویرایش گروه سایزی');
+   variant={id:uid(),modelId,name,category:$('pCategory').value.trim(),brand:$('pBrand').value.trim(),fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),color:item.color,size:item.size,buy,price:sell,stock:targetQty,min:minStock,barcode:'',active:true,bulkGroupInfo:groupInfo,createdAt:Date.now(),updatedAt:Date.now()};
+   db.products.push(variant);if(targetQty)addStockMovement(variant,targetQty,'موجودی اولیه','افزودن ترکیب از ویرایش گروه سایزی');
   }
   nextMembers.push(variant);log('ویرایش گروه سایزی',name+' / '+item.color+' / '+item.size);
  }
