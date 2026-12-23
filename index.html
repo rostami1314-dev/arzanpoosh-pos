@@ -2159,6 +2159,8 @@ async function completeSale(fromVoice=false){
  if(db.sales.some(s=>s.idempotencyKey===saleAttemptKey))return alert('این فروش قبلاً ثبت شده است.');
  saleProcessing=true;
  const saleSnapshot=JSON.stringify(db);
+ let s;
+ try{
  let maxNo=db.sales.reduce((m,s)=>Math.max(m,Number(s.invoiceNo)||0),0);
  let invoiceNo=String(maxNo+1).padStart(6,'0');
  let profit=0,allocatedDiscount=0;
@@ -2181,7 +2183,7 @@ async function completeSale(fromVoice=false){
   return {...x,unitIds:chosen.map(u=>u.id),unitBarcodes:chosen.map(u=>u.barcode),unitCosts:cost.unitCosts,barcode:chosen[0]?.barcode||normalizeBarcode(p.barcode||x.barcode||''),category:x.category||p.category||'',brand:x.brand||p.brand||'',buy:cost.unitCost,unitCost:cost.unitCost,costTotal:cost.costTotal,costAllocations:cost.allocations,price:x.price,discount:lineDiscount,originalCost:cost.unitCost};
  });
 
- let s={
+ s={
   id:uid(),idempotencyKey:saleAttemptKey,invoiceNo,...now,customer,items,
   subtotal:sub,discount,total,paid,debt:total-paid,
   debtRemaining:total-paid,
@@ -2194,8 +2196,17 @@ async function completeSale(fromVoice=false){
  if(s.debt>0)getCustomer(customer).debt+=s.debt;
 
  log('ثبت فروش','فاکتور '+invoiceNo+'؛ '+total);
- if(!save()){saleProcessing=false;return;}
+ if(!save()){
+  db=JSON.parse(saleSnapshot);normalizeDB();saleProcessing=false;refresh();return;
+ }
  if(!await commitCriticalMutation(saleSnapshot,'فروش')){saleProcessing=false;return;}
+ }catch(error){
+  db=JSON.parse(saleSnapshot);normalizeDB();saleProcessing=false;
+  try{if(save())await flushPrimarySaves();}catch(restoreError){showPrimaryStorageError(restoreError);}
+  refresh();
+  alert('ثبت فروش کامل نشد؛ اطلاعات قبلی حفظ شد. علت: '+(error?.message||'خطای نامشخص'));
+  return;
+ }
 
  saleAttemptKey=uid();
  saleProcessing=false;
