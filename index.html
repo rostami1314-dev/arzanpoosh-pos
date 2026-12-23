@@ -2739,6 +2739,15 @@ function renderPurchases(){
  `<option value="${s.name}">`).join('');
 }
 /* دفتر گردش حساب مشتری و تأمین‌کننده */
+function voidedSaleDebtReversal(voidRecord,sale){
+ const recorded=Number(voidRecord?.remainingDebtReversed??sale?.voidedDebt);
+ if(Number.isFinite(recorded))return Math.max(0,recorded);
+ const remaining=Number(sale?.debtRemaining);
+ if(Number.isFinite(remaining)&&remaining>0)return remaining;
+ const original=Math.max(0,Number(sale?.debt)||0);
+ const allocated=(db.settlements||[]).reduce((sum,settlement)=>sum+(settlement.allocations||[]).filter(a=>a.saleId===sale?.id).reduce((n,a)=>n+(Number(a.amount)||0),0),0);
+ return Math.max(0,original-allocated);
+}
 function renderCustomerLedger(){
  const sel=$('customerLedgerSelect'),host=$('customerLedger');if(!sel||!host)return;
  const c=db.customers.find(x=>x.id===sel.value);if(!c){host.innerHTML='مشتری انتخاب نشده';return;}
@@ -2746,7 +2755,7 @@ function renderCustomerLedger(){
  db.sales.filter(x=>x.customer===c.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'فروش فاکتور '+x.invoiceNo,debit:Number(x.total)||0,credit:0}));
  db.settlements.filter(x=>x.customer===c.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'دریافت وجه ('+(x.method||'')+')',debit:0,credit:Number(x.amount)||0}));
  db.returns.filter(x=>{const sale=db.sales.find(s=>s.id===x.saleId);return sale&&sale.customer===c.name;}).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'کسر بدهی بابت مرجوعی فاکتور '+x.invoiceNo,debit:0,credit:Number(x.debtReduction)||0}));
- (db.voids||[]).forEach(v=>{const sale=db.sales.find(s=>s.id===v.saleId);if(sale&&sale.customer===c.name){rows.push({date:v.day||'',time:v.timeText||'',label:'ابطال فاکتور '+v.invoiceNo,debit:0,credit:Number(v.remainingDebtReversed??sale.voidedDebt??sale.debtRemaining??sale.debt)||0});}});
+ (db.voids||[]).forEach(v=>{const sale=db.sales.find(s=>s.id===v.saleId);if(sale&&sale.customer===c.name){rows.push({date:v.day||'',time:v.timeText||'',label:'ابطال فاکتور '+v.invoiceNo,debit:0,credit:voidedSaleDebtReversal(v,sale)});}});
  rows.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
  const movement=rows.reduce((n,x)=>n+x.debit-x.credit,0);
  const opening=(Number(c.debt)||0)-movement;
@@ -2972,46 +2981,20 @@ async function setOpeningCash(){
 }
 function renderCash(){
  if(!$('cashSummary'))return;
-
- const opening=db.cash.day===today()?(Number(db.cash.opening)||0):0;
- $('openingCash').value=opening;
-
- // نمایش گردش ناخالص: دریافت اولیه باقی می‌ماند و بازپرداخت در خروجی جداگانه ثبت می‌شود.
- let sales=db.sales.filter(s=>s.day===today());
- let expenses=db.expenses.filter(e=>e.day===today());
-
- let cashIn=sales.reduce((a,s)=>a+(Number(s.cash)||0),0)+
- db.settlements.filter(x=>x.day===today()&&x.method==='نقدی')
- .reduce((a,x)=>a+(Number(x.amount)||0),0);
-
- let cardIn=sales.reduce((a,s)=>a+(Number(s.card)||0),0)+
- db.settlements.filter(x=>x.day===today()&&x.method==='کارت‌خوان')
- .reduce((a,x)=>a+(Number(x.amount)||0),0);
-
- let cashOut=expenses.filter(e=>e.method==='نقدی')
- .reduce((a,e)=>a+e.amount,0)+
- db.returns.filter(r=>r.day===today())
- .reduce((a,r)=>a+(Number(r.cashRefund)||0),0)+
- (db.voids||[]).filter(v=>v.day===today())
- .reduce((a,v)=>a+(Number(v.refundCash)||0),0);
-
- let cardOut=expenses.filter(e=>e.method==='کارت‌خوان')
- .reduce((a,e)=>a+e.amount,0)+
- db.returns.filter(r=>r.day===today()).reduce((a,r)=>a+(Number(r.cardRefund)||0),0)+
- (db.voids||[]).filter(v=>v.day===today())
- .reduce((a,v)=>a+(Number(v.refundCard)||0),0);
-
+ const day=today(),totals=cashDayTotals(day);
+ $('openingCash').value=totals.opening;
+ // نمایش و بستن صندوق از یک محاسبه مشترک استفاده می‌کنند تا ارقام دو بخش از هم جدا نشوند.
  $('cashSummary').innerHTML=`
  <div class="grid">
- <div class="stat">ورودی نقدی<b>${money(cashIn)}</b></div>
- <div class="stat">ورودی کارت‌خوان<b>${money(cardIn)}</b></div>
- <div class="stat">خروجی نقدی<b>${money(cashOut)}</b></div>
- <div class="stat">خروجی کارت‌خوان<b>${money(cardOut)}</b></div>
- <div class="stat">نقد مورد انتظار صندوق<b>${money(opening+cashIn-cashOut)}</b></div>
- <div class="stat">خالص کارت‌خوان<b>${money(cardIn-cardOut)}</b></div>
+ <div class="stat">ورودی نقدی<b>${money(totals.cashIn)}</b></div>
+ <div class="stat">ورودی کارت‌خوان<b>${money(totals.cardIn)}</b></div>
+ <div class="stat">خروجی نقدی<b>${money(totals.cashOut)}</b></div>
+ <div class="stat">خروجی کارت‌خوان<b>${money(totals.cardOut)}</b></div>
+ <div class="stat">نقد مورد انتظار صندوق<b>${money(totals.expectedCash)}</b></div>
+ <div class="stat">خالص کارت‌خوان<b>${money(totals.expectedCard)}</b></div>
  </div>`;
-
  renderCashClosing();
+ const expenses=db.expenses.filter(e=>e.day===day);
  $('expenseList').innerHTML=expenses.slice().reverse().map(e=>
  `<div class="item">${escapeHTML(e.title)} | ${money(e.amount)} | ${escapeHTML(e.method)} | ${escapeHTML(e.timeText)}</div>`
  ).join('')||'هزینه‌ای امروز ثبت نشده';
@@ -3082,8 +3065,8 @@ function cashDayTotals(day=today()){
  // گردش صندوق باید دریافت واقعی اولیه و بازپرداخت بعدی را هر دو نگه دارد؛ ابطال، دریافت تاریخی را حذف نمی‌کند.
  const sales=db.sales.filter(s=>s.day===day);
  const expenses=db.expenses.filter(e=>e.day===day);
- const cashIn=sales.reduce((a,s)=>a+(Number(s.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+(Number(x.amount)||0),0);
- const cardIn=sales.reduce((a,s)=>a+(Number(s.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+(Number(x.amount)||0),0);
+ const cashIn=sales.reduce((a,s)=>a+(Number(s.cash)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='نقدی').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0);
+ const cardIn=sales.reduce((a,s)=>a+(Number(s.card)||0),0)+db.settlements.filter(x=>x.day===day&&x.method==='کارت‌خوان').reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0);
  const voids=(db.voids||[]).filter(v=>v.day===day);
  const cashOut=expenses.filter(e=>e.method==='نقدی').reduce((a,e)=>a+(Number(e.amount)||0),0)+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cashRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundCash)||0),0);
  const cardOut=expenses.filter(e=>e.method==='کارت‌خوان').reduce((a,e)=>a+(Number(e.amount)||0),0)+db.returns.filter(r=>r.day===day).reduce((a,r)=>a+(Number(r.cardRefund)||0),0)+voids.reduce((a,v)=>a+(Number(v.refundCard)||0),0);
