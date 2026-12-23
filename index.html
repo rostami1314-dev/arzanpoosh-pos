@@ -462,6 +462,14 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 .dash-collapsible>summary small{font-weight:400;color:#64748b;font-size:12px}
 .dash-collapsible>.dash-list{padding:0 12px 12px}
 .dash-top-periods{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 10px}
+
+.bulk-size-collapsible{border:1px solid #dbe3f0;border-radius:12px;padding:0 12px;margin:10px 0;background:#fff}
+.bulk-size-collapsible>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;list-style:none;padding:13px 2px;font-weight:800}
+.bulk-size-collapsible>summary::-webkit-details-marker{display:none}
+.bulk-size-collapsible>summary:after{content:'＋';font-size:18px;color:#475569}
+.bulk-size-collapsible[open]>summary:after{content:'−'}
+.bulk-size-collapsible>summary small{font-size:11px;font-weight:500;color:#64748b;margin-right:auto}
+.bulk-size-collapsible[open]>summary{border-bottom:1px solid #e2e8f0;margin-bottom:10px}
 </style>
 </head>
 <body>
@@ -641,33 +649,33 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="card" id="bulkVariantCard" style="border:1px solid #c7d2fe;background:#f8faff">
 <h4>ثبت کالا در سه گروه سایزبندی</h4>
 <p class="muted">برای هر گروه، سایزها و رنگ‌ها، قیمت خرید و فروش و تعداد را جداگانه وارد کن. تعداد واردشده برای هر ترکیب رنگ و سایز همان گروه اعمال می‌شود.</p>
-<div class="bulk-size-group">
-<h4>گروه اول سایزها</h4>
+<details class="bulk-size-group bulk-size-collapsible">
+<summary>گروه اول سایزها<small>برای باز کردن لمس کن</small></summary>
 <div class="grid">
  <div><label>سایزهای گروه اول</label><select id="bulkGroup1Preset" aria-label="سایزبندی گروه 1" onchange="setBulkSizePreset(1,this.value)"><option value="">انتخاب سایز آماده یا دستی</option><option value="preset">آماده: ۳۵، ۴۰، ۴۵</option><option value="manual">ورود دستی</option></select><input id="bulkGroup1Sizes" list="bulkSizeSuggestions" placeholder="سایزهای گروه 1 را وارد کن">
  <div><label>رنگ‌های گروه اول</label><input id="bulkGroup1Colors" placeholder="مثلاً مشکی، سفید، کرم"></div>
  <div><label>قیمت خرید (تومان)</label><input id="bulkGroup1Buy" type="number" min="0" placeholder="قیمت خرید"></div>
  <div><label>قیمت فروش (تومان)</label><input id="bulkGroup1Sell" type="number" min="0" placeholder="قیمت فروش"></div>
  <div><label>تعداد برای هر سایز و رنگ</label><input id="bulkGroup1Qty" type="number" min="0" step="1" value="0"></div>
-</div></div>
-<div class="bulk-size-group">
-<h4>گروه دوم سایزها</h4>
+</div></details>
+<details class="bulk-size-group bulk-size-collapsible">
+<summary>گروه دوم سایزها<small>برای باز کردن لمس کن</small></summary>
 <div class="grid">
  <div><label>سایزهای گروه دوم</label><select id="bulkGroup2Preset" aria-label="سایزبندی گروه 2" onchange="setBulkSizePreset(2,this.value)"><option value="">انتخاب سایز آماده یا دستی</option><option value="preset">آماده: ۵۰، ۵۵</option><option value="manual">ورود دستی</option></select><input id="bulkGroup2Sizes" list="bulkSizeSuggestions" placeholder="سایزهای گروه 2 را وارد کن">
  <div><label>رنگ‌های گروه دوم</label><input id="bulkGroup2Colors" placeholder="مثلاً مشکی، سفید"></div>
  <div><label>قیمت خرید (تومان)</label><input id="bulkGroup2Buy" type="number" min="0" placeholder="قیمت خرید"></div>
  <div><label>قیمت فروش (تومان)</label><input id="bulkGroup2Sell" type="number" min="0" placeholder="قیمت فروش"></div>
  <div><label>تعداد برای هر سایز و رنگ</label><input id="bulkGroup2Qty" type="number" min="0" step="1" value="0"></div>
-</div></div>
-<div class="bulk-size-group">
-<h4>گروه سوم سایزها</h4>
+</div></details>
+<details class="bulk-size-group bulk-size-collapsible">
+<summary>گروه سوم سایزها<small>برای باز کردن لمس کن</small></summary>
 <div class="grid">
  <div><label>سایزهای گروه سوم</label><select id="bulkGroup3Preset" aria-label="سایزبندی گروه 3" onchange="setBulkSizePreset(3,this.value)"><option value="">انتخاب سایز آماده یا دستی</option><option value="preset">آماده: ۶۰، ۶۵</option><option value="manual">ورود دستی</option></select><input id="bulkGroup3Sizes" list="bulkSizeSuggestions" placeholder="سایزهای گروه 3 را وارد کن">
  <div><label>رنگ‌های گروه سوم</label><input id="bulkGroup3Colors" placeholder="مثلاً مشکی، سفید"></div>
  <div><label>قیمت خرید (تومان)</label><input id="bulkGroup3Buy" type="number" min="0" placeholder="قیمت خرید"></div>
  <div><label>قیمت فروش (تومان)</label><input id="bulkGroup3Sell" type="number" min="0" placeholder="قیمت فروش"></div>
  <div><label>تعداد برای هر سایز و رنگ</label><input id="bulkGroup3Qty" type="number" min="0" step="1" value="0"></div>
-</div></div>
+</div></details>
 <datalist id="bulkSizeSuggestions"><option value="۳۰"></option><option value="۳۵"></option><option value="۴۰"></option><option value="۴۵"></option><option value="۵۰"></option><option value="۵۵"></option><option value="۶۰"></option><option value="۶۵"></option><option value="۷۰"></option><option value="۷۵"></option><option value="۸۰"></option><option value="۸۵"></option><option value="۹۰"></option><option value="۹۵"></option><option value="۱۰۰"></option><option value="۱۰۵"></option><option value="S"></option><option value="M"></option><option value="L"></option><option value="XL"></option><option value="XXL"></option><option value="XXXL"></option><option value="فری‌سایز"></option></datalist>
 <div id="bulkVariantMatrix" class="tablewrap" hidden></div>
 <p class="muted">با زدن دکمه «ثبت کالا» ترکیب‌های رنگ و سایز به‌صورت خودکار بررسی و ثبت می‌شوند؛ نیازی به ساخت جدول یا ثبت جداگانه نیست.</p>
