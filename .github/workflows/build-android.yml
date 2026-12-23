@@ -41,6 +41,7 @@ jobs:
         run: |
           mkdir -p www
           cp index.html manifest.json service-worker.js sw.js www/
+          npm run android:bundle-scanner
 
       - name: Generate Android project
         run: npx cap add android
@@ -71,6 +72,9 @@ jobs:
               raise SystemExit("Android application node missing")
           app.set(ns + "allowBackup", "false")
           app.set(ns + "usesCleartextTraffic", "false")
+          mlkit = app.find("meta-data[@android:name='com.google.mlkit.vision.DEPENDENCIES']", {"android": "http://schemas.android.com/apk/res/android"})
+          if mlkit is None:
+              ET.SubElement(app, "meta-data", {ns + "name": "com.google.mlkit.vision.DEPENDENCIES", ns + "value": "barcode_ui"})
           tree.write(path, encoding="utf-8", xml_declaration=True)
           print("Camera/microphone permissions declared; Android cloud backup and cleartext traffic disabled.")
           PY
