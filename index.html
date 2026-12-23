@@ -5538,7 +5538,7 @@ updateProductSizeOptions(false);
   const result=await initializePrimaryStorage();
   checkPin();
   save();
-  startLiveClock();refresh();paymentFields();
+  startLiveClock();refresh();renderAllBulkPickers();paymentFields();
   initializeDailyBackup();updateStorageStatus();verifyStoredBackups();initializeDriveAutoBackup();
   window.addEventListener('focus',updateStorageStatus);
   updateAssistantConnectivity();
