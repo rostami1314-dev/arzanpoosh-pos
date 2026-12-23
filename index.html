@@ -4897,7 +4897,13 @@ async function voiceHandleBusinessCommand(q){
   const matches=voiceFindProduct(productTerms);
   if(matches.length!==1){voiceSay(matches.length?'چند کالا با این مشخصات پیدا شد؛ رنگ و سایز را دقیق‌تر بگویید.':'کالا پیدا نشد. ابتدا کالا را ثبت کنید.');return true;}
   if(!Number.isSafeInteger(qty)||qty<1||!Number.isSafeInteger(cost)||cost<1||!Number.isSafeInteger(paid)||paid<0||paid>qty*cost){voiceSay('تعداد، قیمت خرید یا مبلغ پرداخت معتبر نیست.');return true;}
-  $('buySupplier').value=supplier;$('buyProduct').value=matches[0].id;$('buyQty').value=qty;$('buyCost').value=cost;$('buyPaid').value=paid;
+  voiceOpenTab('purchases');
+  $('buySupplier').value=supplier;
+  $('purchaseLines').innerHTML='';
+  addPurchaseLine({productId:matches[0].id,qty,cost});
+  $('buyPaid').value=String(paid);
+  $('buyPayMethod').value='کارت‌خوان';
+  updatePurchaseDraftTotals();
   const before=db.purchases.length;await recordPurchase();
   voiceSay(db.purchases.length>before?'خرید '+matches[0].name+' به تعداد '+qty+' از '+supplier+' ثبت شد.':'ثبت خرید انجام نشد؛ اطلاعات را بررسی کنید.');return true;
  }
