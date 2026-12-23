@@ -1,20 +1,15 @@
 import fs from 'node:fs';
-import vm from 'node:vm';
 
 const html = fs.readFileSync('index.html', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const workflow = fs.readFileSync('.github/workflows/build-android.yml', 'utf8');
 
-const inlineScripts = html.split('<script').slice(1)
-  .map(part => {
-    const start = part.indexOf('>');
-    const end = part.indexOf('</script>');
-    return start >= 0 && end > start ? part.slice(start + 1, end) : '';
-  })
+const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi)]
+  .map(match => match[2])
   .filter(source => source.trim());
 let scriptSyntaxOk = true;
 for (const source of inlineScripts) {
-  try { new vm.Script(source); }
+  try { new Function(source); }
   catch (error) {
     scriptSyntaxOk = false;
     console.error('Inline JavaScript syntax error:', error.message);
