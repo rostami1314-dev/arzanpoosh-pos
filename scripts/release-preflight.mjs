@@ -1,8 +1,21 @@
 import fs from 'node:fs';
+import vm from 'node:vm';
 
 const html = fs.readFileSync('index.html', 'utf8');
 const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 const workflow = fs.readFileSync('.github/workflows/build-android.yml', 'utf8');
+
+const inlineScripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script\\s*>/gi)]
+  .map(match => match[2])
+  .filter(source => source.trim());
+let scriptSyntaxOk = true;
+for (const source of inlineScripts) {
+  try { new vm.Script(source); }
+  catch (error) {
+    scriptSyntaxOk = false;
+    console.error('Inline JavaScript syntax error:', error.message);
+  }
+}
 
 const checks = [
   ['ذخیره‌سازی اصلی و IndexedDB', /initializePrimaryStorage/.test(html) && /indexedDB/.test(html)],
@@ -11,7 +24,7 @@ const checks = [
   ['روش پرداخت پیش‌فرض کارت‌خوان', /<option value="card" selected>کارت‌خوان<\/option>/.test(html)],
   ['مرجوعی فروش و خرید', /function scanReturnBarcode\(/.test(html) && /async function returnPurchase\(/.test(html)],
   ['اسکن دوربین فیلدهای بارکد', /async function startFieldBarcodeScan\(/.test(html) && /startFieldBarcodeScan\('pBarcode'\)/.test(html) && /startFieldBarcodeScan\('purchaseReturnBarcode'\)/.test(html)],
-  ['طراح و چاپ لیبل', /function renderLabelDesigner\(/.test(html) && /function saveLabelDesign\(/.test(html) && /function printLabels\(/.test(html)],
+  ['حذف کامل ابزار طراحی و چاپ لیبل از اپ', !/id=["']labels["']/.test(html) && !/function renderLabelDesigner\(/.test(html) && !/function printLabels\(/.test(html)],
   ['پشتیبان محلی روزانه', /async function createLocalBackup\(/.test(html) && /async function initializeDailyBackup\(/.test(html)],
   ['بازیابی و پشتیبان Google Drive', /async function connectAndBackupDrive\(/.test(html) && /async function restoreFromDrive\(/.test(html)],
   ['دستیار صوتی و تشخیص فرمان طبیعی', /function voiceNaturalCommand\(/.test(html) && /async function runVoiceCommand\(/.test(html)],
@@ -19,7 +32,14 @@ const checks = [
   ['سبد فروش چندقلمی و تأیید نهایی', /function voiceAppendPendingItem\(/.test(html) && /function resolvePendingVoiceSale\(/.test(html) && /تأیید فروش/.test(html)],
   ['ساعت زنده و ۲۴ ساعته', /function startLiveClock\(/.test(html) && /function timeText\(/.test(html)],
   ['بسته‌های بومی دوربین، گفتار و Drive', ['@capacitor-mlkit/barcode-scanning','@capacitor-community/speech-recognition'].every(x => JSON.stringify(packageJson.dependencies || {}).includes(x)) && typeof packageJson.scripts?.['android:bundle-drive'] === 'string'],
-  ['ساخت نسخه Release با امضای امن', /BUILD_VARIANT=release/.test(workflow) && /signingConfigs\.release/.test(workflow) && /ANDROID_KEYSTORE_BASE64/.test(workflow)]
+  ['ساخت نسخه Release با امضای امن', /BUILD_VARIANT=release/.test(workflow) && /signingConfigs\.release/.test(workflow) && /ANDROID_KEYSTORE_BASE64/.test(workflow)],
+  ['صحت نحوی همه اسکریپت‌های درون صفحه', inlineScripts.length > 0 && scriptSyntaxOk],
+  ['بانک بارکد داخلی و سری افزایشی', /function appendBarcodeBank\(/.test(html) && /function barcodeBankCode\(/.test(html) && /function ensureBarcodeBank\(/.test(html)],
+  ['چرخه تخصیص، آزادسازی و بازنشستگی بارکد', /function assignUnitBarcode\(/.test(html) && /function releaseUnitBarcode\(/.test(html) && /function retireUnitBarcode\(/.test(html)],
+  ['بازگشت بارکد در ابطال فاکتور', /returnUnitBarcodeToBank\(unit,/.test(html) && /async function voidSale\(/.test(html)],
+  ['جلوگیری از دوباره‌نویسی کلیدهای تکراری فروش', /idempotencyKey/.test(html) && /saleProcessing/.test(html)],
+  ['تأیید تکمیل واقعی ذخیره IndexedDB', /await flushPrimarySaves\(\)/.test(html) && /primaryPut\(serialized\)\)\.then/.test(html)],
+  ['گردش ناخالص صندوق و داشبورد خالص', /گردش صندوق باید دریافت واقعی اولیه/.test(html) && /شاخص‌های داشبورد خالص‌اند/.test(html)]
 ];
 
 let failed = false;
