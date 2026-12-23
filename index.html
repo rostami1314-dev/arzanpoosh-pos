@@ -2965,12 +2965,15 @@ function renderCash(){
 
 /* انبارگردانی */
 function openStocktake(){return db.stocktakes.find(x=>x.status==='open')||null;}
-function startStocktake(){
+async function startStocktake(){
  if(openStocktake())return alert('یک دوره انبارگردانی باز وجود دارد.');
  if(!confirm('موجودی فعلی تمام کالاهای فعال به‌عنوان مبنای شمارش ثبت شود؟'))return;
+ const snapshot=JSON.stringify(db);
  const t={id:uid(),...stamp(),status:'open',items:db.products.filter(p=>p.active!==false).map(p=>({productId:p.id,name:p.name,color:p.color||'',size:p.size||'',barcode:p.barcode||'',systemQty:Number(p.stock)||0,countedQty:null}))};
  db.stocktakes.unshift(t);log('شروع انبارگردانی','دوره '+t.id);
- if(!save())return;renderStocktake();
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();renderStocktake();return;}
+ if(!await commitCriticalMutation(snapshot,'شروع انبارگردانی'))return;
+ renderStocktake();
 }
 function renderStocktake(){
  const box=$('stocktakeList');if(!box)return;
@@ -2984,7 +2987,7 @@ function setStocktakeCount(index,value){
  if(value===''||!Number.isSafeInteger(Number(value))||Number(value)<0)return alert('تعداد باید عدد صحیح و غیرمنفی باشد.');
  t.items[index].countedQty=Number(value);save();
 }
-function finalizeStocktake(){
+async function finalizeStocktake(){
  const t=openStocktake();if(!t)return alert('دوره بازی وجود ندارد.');
  const started=Date.parse(t.date||'');
  const moved=db.inventoryMovements.some(m=>m.productId&&Date.parse(m.date||'')>started);
@@ -2992,26 +2995,28 @@ function finalizeStocktake(){
  if(t.items.some(x=>x.countedQty==null))return alert('ابتدا تعداد واقعی تمام کالاها را ثبت کن.');
  const diffs=t.items.filter(x=>x.countedQty!==x.systemQty);
  if(!confirm('تعداد اقلام دارای مغایرت: '+diffs.length+' . اصلاح موجودی‌ها ثبت شود؟'))return;
+ const snapshot=JSON.stringify(db);
  diffs.forEach(it=>{
   const p=db.products.find(x=>x.id===it.productId);if(!p)return;
   const delta=it.countedQty-it.systemQty;
   if(delta>0)addInventoryLot(p,delta,Number(p.buy)||0,'افزایش موجودی انبارگردانی '+t.id);
   else if(delta<0)takeInventoryCost(p,Math.abs(delta));
-  p.stock=it.countedQty;
-  addStockMovement(p,delta,'انبارگردانی','اصلاح پس از انبارگردانی '+t.id,t.id);
+  p.stock=it.countedQty;addStockMovement(p,delta,'انبارگردانی','اصلاح پس از انبارگردانی '+t.id,t.id);
  });
- t.status='closed';t.closedAt=stamp();t.differences=diffs.length;
- log('پایان انبارگردانی','تعداد مغایرت: '+diffs.length);
- if(!save())return;renderStocktake();refresh();alert('انبارگردانی ثبت شد.');
+ t.status='closed';t.closedAt=stamp();t.differences=diffs.length;log('پایان انبارگردانی','تعداد مغایرت: '+diffs.length);
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
+ if(!await commitCriticalMutation(snapshot,'پایان انبارگردانی'))return;
+ renderStocktake();refresh();alert('انبارگردانی ثبت شد.');
 }
-function cancelStocktake(){
+async function cancelStocktake(){
  const t=openStocktake();if(!t)return;
  if(!confirm('دوره باز لغو شود؟ موجودی کالاها تغییر نمی‌کند.'))return;
+ const snapshot=JSON.stringify(db);
  t.status='cancelled';t.cancelledAt=stamp();log('لغو انبارگردانی',t.id);
- if(!save())return;renderStocktake();
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();renderStocktake();return;}
+ if(!await commitCriticalMutation(snapshot,'لغو انبارگردانی'))return;
+ renderStocktake();
 }
-
-/* بستن صندوق روزانه */
 function cashSettlementEffectiveAmount(settlement){
  // تسویه یک دریافت واقعی در تاریخ خودش است؛ ابطال فاکتور نباید تاریخ دریافت را پاک کند.
  return Math.max(0,Number(settlement?.amount)||0);
@@ -3028,7 +3033,7 @@ function cashDayTotals(day=today()){
  const opening=db.cash.day===day?(Number(db.cash.opening)||0):0;
  return {opening,cashIn,cardIn,cashOut,cardOut,expectedCash:opening+cashIn-cashOut,expectedCard:cardIn-cardOut};
 }
-function closeCashDay(){
+async function closeCashDay(){
  const day=today();db.cashClosings=db.cashClosings||[];
  if(db.cashClosings.some(x=>x.day===day))return alert('صندوق امروز قبلاً بسته شده است.');
  const actualCash=Number($('actualCashCount').value),actualCard=Number($('actualCardCount').value);
@@ -3036,8 +3041,11 @@ function closeCashDay(){
  const t=cashDayTotals(day);
  const c={id:uid(),day,...stamp(),...t,actualCash,actualCard,cashDifference:actualCash-t.expectedCash,cardDifference:actualCard-t.expectedCard};
  if(!confirm('اختلاف نقدی: '+money(c.cashDifference)+' تومان | اختلاف کارت‌خوان: '+money(c.cardDifference)+' تومان. بستن صندوق ثبت شود؟'))return;
+ const snapshot=JSON.stringify(db);
  db.cashClosings.unshift(c);log('بستن صندوق',day+'؛ اختلاف نقدی '+c.cashDifference+'؛ اختلاف کارت '+c.cardDifference);
- if(!save())return;renderCash();alert('گزارش بستن صندوق ذخیره شد.');
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();renderCash();return;}
+ if(!await commitCriticalMutation(snapshot,'بستن صندوق'))return;
+ renderCash();alert('گزارش بستن صندوق ذخیره شد.');
 }
 function renderCashClosing(){
  const box=$('cashClosingHistory');if(!box)return;
