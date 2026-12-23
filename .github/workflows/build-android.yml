@@ -51,7 +51,19 @@ jobs:
           npm run android:bundle-drive
 
       - name: Generate Android project
-        run: npx cap add android
+        run: |
+          npx cap add android
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("android/variables.gradle")
+          s = p.read_text()
+          updated, count = re.subn(r"(minSdkVersion\\s*=\\s*)\\d+", r"\\g<1>23", s, count=1)
+          if count != 1:
+              raise SystemExit("Could not locate minSdkVersion in android/variables.gradle")
+          p.write_text(updated)
+          print("Android minimum SDK set to 23 for Google Play services auth compatibility.")
+          PY
 
       - name: Install native Google Drive authorization plugin
         run: |
