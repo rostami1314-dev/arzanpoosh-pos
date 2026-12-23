@@ -1901,17 +1901,20 @@ function toggleProductBarcodeList(productId){
  if(!p){host.innerHTML='کالا پیدا نشد.';host.style.display='block';return;}
  const units=(db.stockUnits||[]).filter(u=>u.productId===productId)
   .sort((a,b)=>(Number(a.createdAt)||0)-(Number(b.createdAt)||0));
- const statusLabel=u=>u.status==='available'?'موجود در انبار':u.status==='sold'?'فروخته‌شده':u.status==='removed'?'خارج‌شده از موجودی':(u.status||'نامشخص');
+ const statusLabel=u=>u.status==='available'?'موجود در انبار':u.status==='sold'?'فروخته‌شده':u.status==='removed'?'خارج‌شده از موجودی':u.status==='recycled'?'بارکد به واحد دیگری منتقل شده':u.status==='returned_to_supplier'?'برگشت به تأمین‌کننده':u.status==='legacy_sold'?'سابقه فروش قدیمی':(u.status||'نامشخص');
  host.innerHTML='<b>بارکدهای '+escapeHTML(p.name||'کالا')+' — '+escapeHTML(p.color||'بدون رنگ')+' / '+escapeHTML(p.size||'بدون سایز')+'</b>'+
   '<div class="muted" style="margin:6px 0">واحدهای ثبت‌شده: '+units.length+' | موجود: '+units.filter(u=>u.status==='available').length+'</div>'+
   (units.length?units.map((u,i)=>{
    const code=normalizeBarcode(u.barcode);
    const history=(db.barcodeAssignments||[]).filter(a=>a.unitId===u.id);
    const active=history.find(a=>!a.releasedAt);
-   const shown=code||(active?active.barcode:'');
+   const last=history.slice().sort((a,b)=>(Number(b.assignedAt)||0)-(Number(a.assignedAt)||0))[0];
+   const shown=code||(active?active.barcode:(last?.barcode||''));
+   const barcodeState=code||active?'بارکد فعلی':last?'آخرین بارکد قبلی؛ دیگر به این واحد متصل نیست':'هنوز بارکدی اختصاص داده نشده';
    return '<div class="item" style="border-top:1px solid #e5e7eb;padding:7px 0">'+
     '<b>واحد '+(i+1)+'</b> — '+escapeHTML(statusLabel(u))+
-    '<div style="font-size:1.05em;direction:ltr;text-align:right;font-weight:700;letter-spacing:1px">'+escapeHTML(shown||'هنوز بارکد ندارد')+'</div>'+
+    '<div class="muted">'+barcodeState+'</div>'+
+    '<div style="font-size:1.05em;direction:ltr;text-align:right;font-weight:700;letter-spacing:1px">'+escapeHTML(shown||'—')+'</div>'+
     (shown?'<button type="button" class="action gray" onclick="copyBarcodeValue(\''+escapeHTML(shown)+'\')">کپی شماره</button>':'')+
     (history.length?'<div class="muted">سابقه تخصیص بارکد: '+history.length+' بار</div>':'')+
    '</div>';
