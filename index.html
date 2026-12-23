@@ -2007,7 +2007,7 @@ function refreshVoiceSuggestions(){
 /* پیشنهاد هوشمند حین تایپ برای تمام فیلدهای متصل به فهرست */
 let activeAutocompleteInput=null,activeAutocompleteIndex=-1;
 const autocompletePopup=document.createElement('div');
-autocompletePopup.className='autocomplete-pop hidden';autocompletePopup.setAttribute('role','listbox');autocompletePopup.style.display='none';
+autocompletePopup.className='autocomplete-pop';autocompletePopup.setAttribute('role','listbox');autocompletePopup.style.display='none';
 document.body.appendChild(autocompletePopup);
 function autocompleteNormalize(value){
  return String(value||'').normalize('NFKC').toLocaleLowerCase('fa').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064B-\u065F\u0670]/g,'').replace(/[\u200c\s]+/g,' ').trim();
