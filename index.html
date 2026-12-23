@@ -2297,6 +2297,7 @@ async function voidSale(id){
  const voidRecord={id:uid(),saleId:id,invoiceNo:sale.invoiceNo,refundCash,refundCard,refundTotal:paidTotal,remainingDebtReversed:remaining,settlementOffsets:legacySettlementOffsets,...stamp()};
  db.voids=db.voids||[];db.voids.push(voidRecord);
  sale.voided=true;sale.voidedAt=voidRecord.dateText+' '+voidRecord.timeText;sale.voidReason='ابطال توسط کاربر';
+ sale.voidedDebt=remaining;sale.debtRemaining=0;
  log('ابطال فاکتور','فاکتور '+sale.invoiceNo+'؛ '+refundText);
  if(!save()){
   db=JSON.parse(voidSnapshot);normalizeDB();refresh();return;
@@ -2835,7 +2836,7 @@ async function settleDebt(){
  c.debt-=amount;
  let remaining=amount;
  const allocations=[];
- db.sales.filter(x=>x.customer===c.name&&Number.isFinite(x.debtRemaining)&&x.debtRemaining>0)
+ db.sales.filter(x=>!x.voided&&x.customer===c.name&&Number.isFinite(x.debtRemaining)&&x.debtRemaining>0)
   .sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')))
   .forEach(invoice=>{
    if(remaining<=0)return;
