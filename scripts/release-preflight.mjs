@@ -65,7 +65,7 @@ const checks = [
   ['افزودن گروه سایز هم‌قیمت به فاکتور خرید', /function addPurchaseSizePriceGroup\(/.test(html) && /buyPriceGroupTarget/.test(html)],
   ['نبود تولید تصادفی بارکد', !/function makeEAN\(/.test(html) && /function makeBarcode\(\)[\s\S]{0,180}freeBarcodeBankEntries\(\)/.test(html)],
   ['انتخابگر لمسی چندانتخابی رنگ و سایز', html.includes('function initializeBulkPickers(') && html.includes('function renderBulkChoicePicker(') && html.includes('data-bulk-choice') && html.includes('renderAllBulkPickers()')],
-  ['ساخت جدول ترکیب‌ها و ورود دستی رنگ و سایز', html.includes('function buildBulkVariantMatrix(') && html.includes("host.id='bulkGroup'+group+kind+'Picker'") && html.includes('data-bulk-add')],
+  ['ساخت جدول ترکیب‌ها و ورود دستی رنگ و سایز', html.includes('function buildBulkVariantMatrix(') && html.includes("host.id='bulkGroup'+n+kind+'Picker'") && html.includes('data-bulk-add')],
   ['تعداد مستقل برای هر ترکیب و عدم تقسیم خودکار', html.includes('data-bulk-field="qty"') && html.includes('function readBulkMatrixRows(') && html.includes('تعداد پیش‌فرض هر ترکیب') && !html.includes('distributeBulkGroupQuantity(g.qty')],
   ['قیمت خرید و فروش مستقل برای هر ترکیب', html.includes('data-bulk-field="buy"') && html.includes('data-bulk-field="sell"') && html.includes('const targetQty=item.qty,buy=item.buy,sell=item.sell')],
   ['حفظ گردش انبار در ویرایش جدول', html.includes('addStockMovement(variant,delta') && html.includes("commitCriticalMutation(snapshot,'ویرایش گروه سایزی')")],
