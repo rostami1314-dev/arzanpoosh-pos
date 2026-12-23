@@ -1444,7 +1444,9 @@ function cancelBarcodeRecycleForUnits(unitIds,reason){
  (db.barcodeRecycleQueue||[]).forEach(q=>{if(ids.has(q.unitId)&&['waiting','ready'].includes(q.status)){q.status='cancelled';q.cancelReason=reason||'مرجوعی یا ابطال';q.cancelledAt=new Date().toISOString();}});
 }
 function makeBarcode(){
- $('pBarcode').value=makeEAN();
+ const entry=freeBarcodeBankEntries()[0];
+ if(!entry)return alert('بانک بارکد آزاد نیست؛ ابتدا سری جدید اضافه کن.');
+ $('pBarcode').value=normalizeBarcode(entry.barcode);
 }
 function productSizeOptions(){
  const category=$('pCategory').value.trim();
