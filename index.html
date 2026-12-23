@@ -4022,7 +4022,7 @@ async function requestDevicePermissions(){
 }
 
 /* دستیار صوتی ارزان‌پوش - فرمان چندبخشی با پایان صوتی */
-let voiceRecognition=null,voiceListening=false,voiceAutoListen=false;
+let voiceRecognition=null,voiceListening=false,voiceAutoListen=false,voiceNativeListening=false;
 let voiceCapturedText='',voiceFinishRequested=false;
 function normalizeVoiceText(value){
  const digits={'۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9','٠':'0','١':'1','٢':'2','٣':'3','٤':'4','٥':'5','٦':'6','٧':'7','٨':'8','٩':'9'};
@@ -4085,6 +4085,7 @@ function runVoiceManualCommand(){
  runVoiceCommand(command);
 }
 function stopVoiceListening(){
+ if(voiceNativeListening&&window.ArzanPooshSpeech){voiceFinishRequested=true;$('voiceState').textContent='در حال پردازش فرمان...';window.ArzanPooshSpeech.stop().then(()=>{voiceNativeListening=false;voiceListening=false;const command=voiceCapturedText.trim();resetVoiceButton();if(command)runVoiceCommand(command);else voiceSay('فرمانی دریافت نکردم؛ دوباره تلاش کنید.');}).catch(e=>{voiceNativeListening=false;voiceListening=false;resetVoiceButton();voiceSay('توقف شنیدن انجام نشد: '+(e.message||'خطای نامشخص'));});return;}
  if(!voiceRecognition){
   $('voiceState').textContent='در حال شنیدن نیست.';
   return;
@@ -4096,6 +4097,7 @@ function stopVoiceListening(){
  }
 }
 function startVoiceListening(){
+ if(window.ArzanPooshSpeech){startNativeVoiceListening();return;}
  if(!navigator.onLine){
   updateAssistantConnectivity();
   voiceSay('اینترنت قطع است. برای ادامه، فرمان را در کادر نوشتن فرمان وارد کنید؛ تمام بخش‌های فروشگاه همچنان قابل استفاده‌اند.');
@@ -4179,6 +4181,27 @@ function startVoiceListening(){
   voiceListening=false;voiceAutoListen=false;resetVoiceButton();
   const msg='شروع میکروفون ممکن نشد. مجوز میکروفون و اتصال امن صفحه را بررسی کنید.';
   $('voiceState').textContent=msg;voiceSay(msg);
+ }
+}
+async function startNativeVoiceListening(){
+ if(voiceListening)return;
+ voiceCapturedText='';voiceFinishRequested=false;voiceNativeListening=true;voiceListening=true;
+ const button=$('voiceStartBtn'),state=$('voiceState'),transcript=$('voiceTranscript');
+ if(button){button.disabled=true;button.textContent='🎙 در حال شنیدن...';}
+ const stop=$('voiceStopBtn');if(stop)stop.disabled=false;
+ if(state)state.textContent='در حال شنیدن با موتور گفتار اندروید؛ برای اجرا بگویید پایان یا دکمه پایان را بزنید.';
+ if(transcript)transcript.textContent='گوش می‌دهم...';
+ try{
+  await window.ArzanPooshSpeech.start(db.settings.voiceLanguage||'fa-IR',text=>{
+   voiceCapturedText=String(text||'').trim();if(transcript)transcript.textContent=voiceCapturedText;
+   if(/(?:^|\\s)(?:پایان|تموم|تمام|خلاص)(?:\\s|$)/.test(normalizeVoiceText(voiceCapturedText))){
+    voiceFinishRequested=true;window.ArzanPooshSpeech.stop().then(()=>{voiceNativeListening=false;voiceListening=false;const command=voiceCapturedText.split(/\\s+/).filter(t=>!['پایان','تموم','تمام','خلاص'].includes(normalizeVoiceText(t))).join(' ').trim();resetVoiceButton();if(command)runVoiceCommand(command);else voiceSay('فرمانی دریافت نکردم.');});
+   }
+  },status=>{if(status==='stopped'&&voiceNativeListening){voiceNativeListening=false;voiceListening=false;resetVoiceButton();}});
+ }catch(error){
+  voiceNativeListening=false;voiceListening=false;resetVoiceButton();
+  const message='فعال‌سازی گفتار گوشی ممکن نشد: '+(error?.message||'مجوز یا سرویس تشخیص گفتار را بررسی کنید.');
+  if(state)state.textContent=message;voiceSay(message);
  }
 }
 function resetVoiceButton(){
@@ -4778,6 +4801,7 @@ updateProductSizeOptions(false);
 
 </script>
 <script src="capacitor.js"></script>
+<script src="./native-voice.js"></script>
 <script src="./native-scanner.js"></script>
  <script>
 if ("serviceWorker" in navigator) {
