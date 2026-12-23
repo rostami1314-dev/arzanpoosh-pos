@@ -1995,11 +1995,29 @@ async function saveEditedVariantFromGroups(){
 }
 
 function singleVariantRowMarkup(){
- const sizes=bulkChoicePalette('Sizes'),colors=bulkChoicePalette('Colors');
- const opts=(arr,placeholder)=>'<option value="">'+placeholder+'</option>'+arr.map(v=>'<option value="'+escapeHTML(v)+'">'+escapeHTML(v)+'</option>').join('');
- return '<div class="bulk-size-group" style="margin:10px 0;background:#f8fbff"><div class="grid"><div><label>سایز</label><select class="single-row-size">'+opts(sizes,'انتخاب سایز')+'</select><input class="single-row-size-manual" placeholder="یا سایز دلخواه را بنویس" autocomplete="off"></div><div><label>تعداد همین سایز و رنگ</label><input class="single-row-qty" type="number" min="0" step="1" value="0" placeholder="تعداد"></div><div><label>رنگ</label><select class="single-row-color">'+opts(colors,'انتخاب رنگ')+'</select><input class="single-row-color-manual" placeholder="یا رنگ دلخواه را بنویس" autocomplete="off"></div></div><button type="button" class="action red small-btn" onclick="this.closest(\'.bulk-size-group\').remove()">حذف این ردیف</button></div>';
+ const rowId=uid();
+ return '<div class="bulk-size-group single-variant-row" data-single-row="'+escapeHTML(rowId)+'" style="margin:10px 0;background:#f8fbff"><div class="grid"><div><label>سایز</label><select class="single-row-size" hidden></select><div class="bulk-choice-picker single-row-picker" data-single-picker="'+escapeHTML(rowId)+'" data-single-kind="Sizes"></div></div><div><label>تعداد همین سایز و رنگ</label><input class="single-row-qty" type="number" min="0" step="1" value="0" placeholder="تعداد"></div><div><label>رنگ</label><select class="single-row-color" hidden></select><div class="bulk-choice-picker single-row-picker" data-single-picker="'+escapeHTML(rowId)+'" data-single-kind="Colors"></div></div></div><button type="button" class="action red small-btn" onclick="this.closest(\'.single-variant-row\').remove()">حذف این ردیف</button></div>';
 }
-function addSingleVariantRow(){const host=$('singleVariantRows');if(host)host.insertAdjacentHTML('beforeend',singleVariantRowMarkup());}
+function renderSingleVariantPicker(rowId,kind){
+ const row=document.querySelector('[data-single-row="'+CSS.escape(rowId)+'"]');if(!row)return;
+ const host=row.querySelector('[data-single-picker="'+CSS.escape(rowId)+'"][data-single-kind="'+kind+'"]'),select=row.querySelector(kind==='Sizes'?'.single-row-size':'.single-row-color');if(!host||!select)return;
+ const selected=select.value,palette=bulkChoicePalette(kind),title=kind==='Colors'?'رنگ را انتخاب کن':'سایز را انتخاب کن',manual=kind==='Colors'?'رنگ دلخواه':'سایز دلخواه';
+ const chips=palette.map(value=>'<button type="button" class="bulk-choice-chip '+(selected===value?'is-selected':'')+'" data-single-choice="'+escapeHTML(value)+'" data-single-row="'+escapeHTML(rowId)+'" data-single-kind="'+kind+'" data-single-search-item data-search-value="'+escapeHTML(value.toLocaleLowerCase())+'">'+(kind==='Colors'?'<i class="bulk-color-dot" style="background:'+bulkColorHex(value)+'"></i>':'<span class="bulk-size-mark">#</span>')+escapeHTML(value)+(selected===value?'<span class="bulk-chip-check">✓</span>':'')+'</button>').join('');
+ host.innerHTML='<div class="bulk-picker-heading"><b>'+title+'</b><span>'+(selected?escapeHTML(selected):'یک مورد انتخاب کن')+'</span></div><input class="bulk-picker-search" type="search" placeholder="جستجوی '+(kind==='Colors'?'رنگ':'سایز')+'..." autocomplete="off"><div class="bulk-choice-list">'+chips+'</div><div class="bulk-picker-add"><input type="text" class="single-picker-manual" placeholder="'+manual+' را وارد کن" autocomplete="off"><button type="button" class="action gray small-btn" data-single-add="'+kind+'" data-single-row="'+escapeHTML(rowId)+'">افزودن</button></div><button type="button" class="bulk-picker-clear" data-single-clear="'+kind+'" data-single-row="'+escapeHTML(rowId)+'" '+(selected?'':'disabled')+'>پاک کردن انتخاب</button>';
+}
+function addSingleVariantRow(){const host=$('singleVariantRows');if(host){host.insertAdjacentHTML('beforeend',singleVariantRowMarkup());const row=host.lastElementChild,id=row?.dataset.singleRow;if(id){renderSingleVariantPicker(id,'Sizes');renderSingleVariantPicker(id,'Colors');}}}
+document.addEventListener('click',event=>{
+ const choice=event.target.closest?.('[data-single-choice]');
+ if(choice){const row=document.querySelector('[data-single-row="'+CSS.escape(choice.dataset.singleRow)+'"]'),select=row?.querySelector(choice.dataset.singleKind==='Sizes'?'.single-row-size':'.single-row-color');if(select){select.value=choice.dataset.singleChoice;renderSingleVariantPicker(choice.dataset.singleRow,choice.dataset.singleKind);}return;}
+ const clear=event.target.closest?.('[data-single-clear]');
+ if(clear){const row=document.querySelector('[data-single-row="'+CSS.escape(clear.dataset.singleRow)+'"]'),select=row?.querySelector(clear.dataset.singleClear==='Sizes'?'.single-row-size':'.single-row-color');if(select){select.value='';renderSingleVariantPicker(clear.dataset.singleRow,clear.dataset.singleClear);}return;}
+ const add=event.target.closest?.('[data-single-add]');
+ if(add){const row=document.querySelector('[data-single-row="'+CSS.escape(add.dataset.singleRow)+'"]'),host=row?.querySelector('[data-single-picker][data-single-kind="'+add.dataset.singleAdd+'"]'),input=host?.querySelector('.single-picker-manual'),select=row?.querySelector(add.dataset.singleAdd==='Sizes'?'.single-row-size':'.single-row-color'),value=input?.value.trim();if(value&&select){if(![...select.options].some(o=>o.value===value))select.add(new Option(value,value));select.value=value;renderSingleVariantPicker(add.dataset.singleRow,add.dataset.singleAdd);}}
+});
+document.addEventListener('input',event=>{
+ const search=event.target.closest?.('.single-row-picker .bulk-picker-search');if(search){const host=search.closest('.single-row-picker'),query=normalizeSizeGroupValue(search.value);host?.querySelectorAll('[data-single-search-item]').forEach(item=>{item.hidden=!!query&&!normalizeSizeGroupValue(item.dataset.searchValue).includes(query);});}
+});
+document.addEventListener('keydown',event=>{const input=event.target.closest?.('.single-picker-manual');if(input&&event.key==='Enter'){event.preventDefault();input.closest('.single-row-picker')?.querySelector('[data-single-add]')?.click();}});
 async function saveSingleVariantRows(){
  if($('pId').value)return alert('برای ویرایش تنوع ثبت‌شده، از گزینه ویرایش گروه سایزی استفاده کن.');
  const name=$('pName').value.trim(),category=$('pCategory').value.trim(),brand=$('pBrand').value.trim();
@@ -2008,7 +2026,7 @@ async function saveSingleVariantRows(){
  const buy=Number($('pBuy').value||0),price=Number($('pPrice').value||0),minStock=num($('pMin').value);
  if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(price)||price<0)return alert('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشد.');
  if(!Number.isInteger(minStock)||minStock<0)return alert('حد هشدار باید عدد صحیح و غیرمنفی باشد.');
- const rows=[...document.querySelectorAll('#singleVariantRows .bulk-size-group')].map(el=>({size:(el.querySelector('.single-row-size-manual').value.trim()||el.querySelector('.single-row-size').value.trim()),color:(el.querySelector('.single-row-color-manual').value.trim()||el.querySelector('.single-row-color').value.trim()),qty:num(el.querySelector('.single-row-qty').value)}));
+ const rows=[...document.querySelectorAll('#singleVariantRows .single-variant-row')].map(el=>({size:el.querySelector('.single-row-size').value.trim(),color:el.querySelector('.single-row-color').value.trim(),qty:num(el.querySelector('.single-row-qty').value)}));
  if(!rows.length)return alert('حداقل یک ردیف سایز و رنگ اضافه کن.');
  if(rows.some(x=>!x.size||!x.color||!Number.isInteger(x.qty)||x.qty<0))return alert('برای همه ردیف‌ها سایز، رنگ و تعداد معتبر وارد کن.');
  const keys=rows.map(x=>x.color+'\u0000'+normalizeSizeGroupValue(x.size));if(new Set(keys).size!==keys.length)return alert('ترکیب رنگ و سایز تکراری است؛ ردیف تکراری را اصلاح کن.');
