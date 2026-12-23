@@ -39,7 +39,7 @@ const checks = [
   ['بانک بارکد داخلی و سری افزایشی', /function appendBarcodeBank\(/.test(html) && /function barcodeBankCode\(/.test(html) && /function ensureBarcodeBank\(/.test(html)],
   ['چرخه تخصیص، آزادسازی و بازنشستگی بارکد', /function assignUnitBarcode\(/.test(html) && /function releaseUnitBarcode\(/.test(html) && /function retireUnitBarcode\(/.test(html)],
   ['حفظ بارکد همان واحد در ابطال فاکتور', html.includes('async function voidSale(') && html.includes('ابطال فروش همان واحد فیزیکی را به انبار برمی‌گرداند') && !html.includes("returnUnitBarcodeToBank(unit,'بازگشت بارکد به بانک به‌علت ابطال فاکتور")],
-  ['دفتر حساب مشتری فقط بدهی برگشتی فاکتور باطل‌شده را اصلاح می‌کند', html.includes("credit:Number(v.remainingDebtReversed)||0")],
+  ['دفتر حساب مشتری فقط بدهی برگشتی فاکتور باطل‌شده را اصلاح می‌کند', html.includes("credit:Number(v.remainingDebtReversed??sale.voidedDebt??sale.debtRemaining??sale.debt)||0")],
   ['جلوگیری از دوباره‌نویسی کلیدهای تکراری فروش', /idempotencyKey/.test(html) && /saleProcessing/.test(html)],
   ['تأیید تکمیل واقعی ذخیره IndexedDB', /await flushPrimarySaves\(\)/.test(html) && /primaryPut\(serialized\)\)\.then/.test(html)],
   ['گردش ناخالص صندوق و داشبورد خالص', /گردش صندوق باید دریافت واقعی اولیه/.test(html) && /شاخص‌های داشبورد خالص‌اند/.test(html)],
