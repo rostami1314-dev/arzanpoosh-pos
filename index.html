@@ -1746,7 +1746,7 @@ function clearProduct(){
  const saveButton=document.querySelector('.product-save-primary');if(saveButton)saveButton.textContent='ثبت کالا';
  const title=$('pTitle');if(title)title.textContent='ثبت کالا / تنوع جدید';
  editingBulkGroupId='';editingBulkGroupNumber=1;editingBulkGroupOriginalQty=null;editingBulkGroupOriginalBuy=null;editingBulkGroupOriginalSell=null;editingBulkGroupLegacyIds=[];
- updateBulkSizePresetOptions();renderAllBulkPickers();delete matrix.dataset.signature;
+ updateBulkSizePresetOptions();renderAllBulkPickers();renderSingleEntryLayout();if(matrix)delete matrix.dataset.signature;
 }
 function findModelId(name,category,brand){
  const norm=v=>String(v||'').trim().toLowerCase().replace(/\\s+/g,' ');
