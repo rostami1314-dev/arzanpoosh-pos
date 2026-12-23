@@ -3101,7 +3101,7 @@ function renderReports(){
 
  let sales=arr.reduce((a,s)=>a+s.total,0);
  let paid=arr.reduce((a,s)=>a+s.paid,0)+
- db.settlements.filter(x=>valid(x.day)).reduce((a,x)=>a+x.amount,0)-
+ db.settlements.filter(x=>valid(x.day)).reduce((a,x)=>a+cashSettlementEffectiveAmount(x),0)-
  returns.reduce((a,r)=>a+(Number(r.cashRefund)||0)+(Number(r.cardRefund)||0),0);
 
  let profit=arr.reduce((a,s)=>a+(s.profit||0),0)-
