@@ -553,7 +553,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <label>بارکد (فعلاً خالی بگذار؛ بعداً از انبار بارکد اختصاص بده)</label>
 <div class="row"><input id="pBarcode" inputmode="numeric"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pBarcode')">📷 دوربین</button></div>
 <div class="row">
-<button class="action gray" onclick="makeBarcode()">تولید بارکد</button>
+<button class="action gray" onclick="makeBarcode()">انتخاب بارکد از بانک</button>
 <button class="action purple" onclick="startVariantFromForm()">ثبت تنوع دیگر همین مدل</button>
 <button class="action green" onclick="saveProduct()">ذخیره کالا</button>
 <button class="action" onclick="clearProduct()">پاک‌کردن فرم</button>
@@ -1364,16 +1364,6 @@ async function assignScannedBarcodeToProduct(productId,rawCode){
   if(!await commitCriticalMutation(snapshot,'اتصال بارکد اسکن‌شده'))return;
   refresh();alert('بارکد با موفقیت به یک عدد از موجودی متصل شد.');
  }catch(e){db=JSON.parse(snapshot);normalizeDB();refresh();alert('اتصال بارکد انجام نشد و اطلاعات قبلی حفظ شد: '+(e.message||'خطای نامشخص'));}
-}
-function makeEAN(){
- let code='',tries=0;
- do{
-  let base=String(Math.floor(Math.random()*1e12)).padStart(12,'0');
-  code=base+eanCheck(base);
-  tries++;
-  if(tries>3000)throw Error('ساخت بارکد ممکن نیست');
- }while((db.stockUnits||[]).some(u=>normalizeBarcode(u.barcode)===code)||db.products.some(p=>p.active!==false&&normalizeBarcode(p.barcode)===code));
- return code;
 }
 function currentBarcodeAssignment(unitId){return (db.barcodeAssignments||[]).find(a=>a.unitId===unitId&&!a.releasedAt);}
 function assignUnitBarcode(unit,code,reason){
