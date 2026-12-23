@@ -1853,11 +1853,13 @@ function renderInventoryOverview(){
  $('invCostValue').textContent=money(cost)+' تومان';
  const q=($('inventoryOverviewSearch')?.value||'').trim().toLowerCase();
  const filter=$('inventoryOverviewFilter')?.value||'all';
+ const unitBarcodes=new Map();
+ (db.stockUnits||[]).forEach(u=>{const code=normalizeBarcode(u.barcode);if(code){if(!unitBarcodes.has(u.productId))unitBarcodes.set(u.productId,[]);unitBarcodes.get(u.productId).push(code);}});
  let rows=active.filter(p=>{
   const n=qty(p),isOut=n===0,isLow=n>0&&n<=min(p);
   if(filter==='out'&&!isOut)return false;
   if(filter==='low'&&!isLow)return false;
-  return !q||[p.name,p.barcode,p.color,p.size,p.brand,p.category,p.fit].join(' ').toLowerCase().includes(q);
+  return !q||[p.name,p.barcode,p.color,p.size,p.brand,p.category,p.fit,...(unitBarcodes.get(p.id)||[])].join(' ').toLowerCase().includes(q);
  });
  rows.sort((a,b)=>{
   const rank=p=>qty(p)===0?0:qty(p)<=min(p)?1:2;
@@ -1927,8 +1929,10 @@ function copyBarcodeValue(code){
 function renderProducts(){
  updateBarcodeBankSummary();
  let q=($('pSearch').value||'').trim().toLowerCase();
+ const unitBarcodes=new Map();
+ (db.stockUnits||[]).forEach(u=>{const code=normalizeBarcode(u.barcode);if(code){if(!unitBarcodes.has(u.productId))unitBarcodes.set(u.productId,[]);unitBarcodes.get(u.productId).push(code);}});
  let arr=db.products.filter(p=>p.active!==false&&
- [p.name,p.barcode,p.category,p.fit,p.print,p.fabric,p.detail,p.color,p.size,p.brand].join(' ').toLowerCase().includes(q)).slice(0,400);
+ [p.name,p.barcode,p.category,p.fit,p.print,p.fabric,p.detail,p.color,p.size,p.brand,...(unitBarcodes.get(p.id)||[])].join(' ').toLowerCase().includes(q)).slice(0,400);
  const groups=new Map();
  arr.forEach(p=>{const k=p.modelId||p.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);});
  $('pList').innerHTML=[...groups.entries()].map(([modelId,items])=>{
@@ -2455,27 +2459,33 @@ function stopReturnCamera(){
 }
 function inputFocusReturnScanner(){const x=$('returnBarcodeScan');if(x){x.value='';x.focus();}}
 function findReturn(){
- let q=$('returnSearch').value.trim();
- let s=db.sales.find(x=>String(x.invoiceNo)===q||x.id===q);
-
- if(!s){
-  let p=db.products.find(x=>x.barcode===q);
-  if(p){
-   let found=db.sales.filter(x=>x.items.some(i=>i.id===p.id));
-   if(found.length===1)s=found[0];
-   else if(found.length>1){
-    $('returnResult').innerHTML=found.map(x=>
-     `<div class="item">فاکتور ${x.invoiceNo} | ${x.dateText}
-     <button class="action" onclick="openReturnInvoice('${x.id}')">انتخاب</button></div>`
-    ).join('');
-    return;
+ const q=$('returnSearch').value.trim(),code=normalizeBarcode(q);
+ let sale=db.sales.find(x=>String(x.invoiceNo)===q||x.id===q),preferredUnitId=null;
+ if(!sale){
+  const unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
+  if(unit){
+   preferredUnitId=unit.id;
+   sale=db.sales.find(x=>!x.voided&&(x.id===unit.saleId||(x.items||[]).some(i=>(i.unitIds||[]).includes(unit.id))));
+   if(!sale){$('returnResult').textContent='فاکتور فروش این واحد پیدا نشد یا این واحد فروخته‌شده نیست.';return;}
+  }else{
+   const p=db.products.find(x=>normalizeBarcode(x.barcode)===code);
+   if(p){
+    const found=db.sales.filter(x=>!x.voided&&(x.items||[]).some(i=>i.id===p.id));
+    if(found.length===1)sale=found[0];
+    else if(found.length>1){
+     $('returnResult').innerHTML=found.map(x=>
+      `<div class="item">فاکتور ${escapeHTML(x.invoiceNo)} | ${escapeHTML(x.dateText||'')}
+      <button class="action" onclick="openReturnInvoice('${x.id}')">انتخاب</button></div>`
+     ).join('');
+     return;
+    }
    }
   }
  }
- if(s)openReturnInvoice(s.id);
+ if(sale)openReturnInvoice(sale.id,preferredUnitId);
  else $('returnResult').textContent='فاکتور پیدا نشد.';
 }
-function openReturnInvoice(id){
+function openReturnInvoice(id,preferredUnitId=null){
  let s=db.sales.find(x=>x.id===id);
  if(!s)return;
 
@@ -2496,7 +2506,7 @@ function openReturnInvoice(id){
   <input id="rr_${i.id}" placeholder="علت مرجوعی">
    <select id="rm_${i.id}"><option value="cash">بازپرداخت نقدی</option><option value="card">بازپرداخت کارت‌خوان</option></select>
   </div>
-  <button class="action orange" onclick="processReturn('${s.id}','${i.id}')">ثبت مرجوعی</button>
+  <button class="action orange" onclick="processReturn('${s.id}','${i.id}','${preferredUnitId||''}')">ثبت مرجوعی</button>
   </div>`;
  }).join('');
 }
