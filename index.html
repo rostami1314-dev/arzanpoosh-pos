@@ -1977,7 +1977,7 @@ async function saveEditedVariantFromGroups(){
  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return false;}if(!await commitCriticalMutation(snapshot,'ویرایش گروه سایزی'))return false;clearProduct();refresh();alert('اطلاعات گروه '+groupNo+' و همه ترکیب‌های آن ذخیره شد.');return true;
 }
 
-async function singleVariantRowMarkup(){
+function singleVariantRowMarkup(){
  const sizes=bulkChoicePalette('Sizes'),colors=bulkChoicePalette('Colors');
  const opts=(arr,placeholder)=>'<option value="">'+placeholder+'</option>'+arr.map(v=>'<option value="'+escapeHTML(v)+'">'+escapeHTML(v)+'</option>').join('');
  return '<div class="bulk-size-group" style="margin:10px 0;background:#f8fbff"><div class="grid"><div><label>سایز</label><select class="single-row-size">'+opts(sizes,'انتخاب سایز')+'</select><input class="single-row-size-manual" placeholder="یا سایز دلخواه را بنویس" autocomplete="off"></div><div><label>تعداد همین سایز و رنگ</label><input class="single-row-qty" type="number" min="0" step="1" value="0" placeholder="تعداد"></div><div><label>رنگ</label><select class="single-row-color">'+opts(colors,'انتخاب رنگ')+'</select><input class="single-row-color-manual" placeholder="یا رنگ دلخواه را بنویس" autocomplete="off"></div></div><button type="button" class="action red small-btn" onclick="this.closest(\'.bulk-size-group\').remove()">حذف این ردیف</button></div>';
