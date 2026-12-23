@@ -1304,18 +1304,31 @@ function openPrimaryDB(){
 }
 function primaryGet(){
  return openPrimaryDB().then(d=>new Promise((resolve,reject)=>{
-  const tx=d.transaction(PRIMARY_STORE,'readonly'),req=tx.objectStore(PRIMARY_STORE).get(PRIMARY_RECORD_ID);
-  req.onsuccess=()=>{const value=req.result||null;d.close();resolve(value);};
-  req.onerror=()=>{d.close();reject(req.error||Error('خواندن اطلاعات اصلی ناموفق بود'));};
+  let settled=false;
+  const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);try{d.close();}catch(e){}fn(value);};
+  const timer=setTimeout(()=>finish(reject,Error('خواندن اطلاعات از پایگاه داده پس از ۸ ثانیه پاسخ نداد')),8000);
+  let tx,req;
+  try{tx=d.transaction(PRIMARY_STORE,'readonly');req=tx.objectStore(PRIMARY_STORE).get(PRIMARY_RECORD_ID);}
+  catch(error){finish(reject,error);return;}
+  req.onsuccess=()=>finish(resolve,req.result||null);
+  req.onerror=()=>finish(reject,req.error||Error('خواندن اطلاعات اصلی ناموفق بود'));
+  tx.onerror=()=>finish(reject,tx.error||Error('تراکنش خواندن اطلاعات ناموفق بود'));
+  tx.onabort=()=>finish(reject,tx.error||Error('تراکنش خواندن اطلاعات لغو شد'));
  }));
 }
 function primaryPut(serialized){
  return openPrimaryDB().then(d=>new Promise((resolve,reject)=>{
-  const tx=d.transaction(PRIMARY_STORE,'readwrite');
-  tx.objectStore(PRIMARY_STORE).put({id:PRIMARY_RECORD_ID,serialized,updatedAt:new Date().toISOString(),bytes:new Blob([serialized]).size});
-  tx.oncomplete=()=>{d.close();resolve(true);};
-  tx.onerror=()=>{const e=tx.error||Error('ذخیره اطلاعات اصلی ناموفق بود');d.close();reject(e);};
-  tx.onabort=()=>{const e=tx.error||Error('ذخیره اطلاعات اصلی لغو شد');d.close();reject(e);};
+  let settled=false;
+  const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);try{d.close();}catch(e){}fn(value);};
+  const timer=setTimeout(()=>finish(reject,Error('ذخیره اطلاعات در پایگاه داده پس از ۸ ثانیه پاسخ نداد')),8000);
+  let tx;
+  try{
+   tx=d.transaction(PRIMARY_STORE,'readwrite');
+   tx.objectStore(PRIMARY_STORE).put({id:PRIMARY_RECORD_ID,serialized,updatedAt:new Date().toISOString(),bytes:new Blob([serialized]).size});
+  }catch(error){finish(reject,error);return;}
+  tx.oncomplete=()=>finish(resolve,true);
+  tx.onerror=()=>finish(reject,tx.error||Error('ذخیره اطلاعات اصلی ناموفق بود'));
+  tx.onabort=()=>finish(reject,tx.error||Error('ذخیره اطلاعات اصلی لغو شد'));
  }));
 }
 function showPrimaryStorageError(error){
@@ -5742,26 +5755,54 @@ async function runVoiceCommand(rawOverride){
 }
 
 
-/* راه‌اندازی اولیه با بارگذاری کامل پایگاه داده قبل از فعال‌کردن برنامه */
+/* راه‌اندازی مقاوم برنامه؛ خطای یک کنترل نباید کل صفحه را پشت لایه بارگذاری پنهان کند */
 const storageBoot=document.createElement('div');
 storageBoot.id='storageBoot';
-storageBoot.style.cssText='position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:24px;background:#f5f7fb;color:#29256f;font: bold 15px/2 Tahoma;text-align:center';
+storageBoot.style.cssText='position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:24px;background:#f5f7fb;color:#29256f;font:bold 15px/2 Tahoma;text-align:center';
 storageBoot.textContent='در حال بررسی و آماده‌سازی امن اطلاعات ارزان‌پوش...';
 document.body.appendChild(storageBoot);
-window.addEventListener('beforeunload',(event)=>{
+startLiveClock();
+const bootWarnings=[];
+function runBootStep(label,fn){
+ try{fn();return true;}
+ catch(error){
+  console.error('ArzanPoosh startup step failed: '+label,error);
+  bootWarnings.push(label+': '+(error&&error.message?error.message:String(error)));
+  return false;
+ }
+}
+runBootStep('ثبت رویداد خروج',()=>window.addEventListener('beforeunload',(event)=>{
  stopCamera();stopReturnCamera();stopPurchaseReturnCamera();
  if(primarySavePending>0){event.preventDefault();event.returnValue='ذخیره اطلاعات هنوز کامل نشده است.';}
+}));
+runBootStep('اتصال دسته‌بندی کالا',()=>{
+ const category=$('pCategory');
+ if(category)category.addEventListener('change',()=>{updateProductSizeOptions(false);updateBulkSizePresetOptions();renderAllBulkPickers();});
 });
-$('pCategory').addEventListener('change',()=>{updateProductSizeOptions(false);updateBulkSizePresetOptions();renderAllBulkPickers();});
-initializeBulkPickers();
-addSingleVariantRow();
-for(let n=1;n<=3;n++){const q=$('bulkGroup'+n+'Qty');if(q?.previousElementSibling)q.previousElementSibling.textContent='تعداد پیش‌فرض هر ترکیب';}
-const bulkMatrixHost=$('bulkVariantMatrix');if(bulkMatrixHost){const toolbar=document.createElement('div');toolbar.className='row';toolbar.style.marginTop='10px';toolbar.innerHTML='<button type="button" class="action purple" onclick="buildBulkVariantMatrix()">نمایش ترکیب‌ها و قیمت‌ها</button><button type="button" class="action gray" onclick="applyBulkDefaultQuantities()">کپی تعداد پیش‌فرض برای همه ترکیب‌ها</button>';bulkMatrixHost.parentNode.insertBefore(toolbar,bulkMatrixHost);const note=document.createElement('p');note.className='muted';note.textContent='تعداد و قیمت خرید و فروش هر ترکیب را مستقل تغییر بده؛ سپس ثبت کالا را بزن.';bulkMatrixHost.insertAdjacentElement('afterend',note);}
-$('pName').addEventListener('input',()=>updateProductSizeOptions(true));
-updateProductSizeOptions(false);
-// ساعت و پوسته ناوبری مستقل از آماده‌شدن پایگاه داده بالا می‌آیند؛
- // قفل شدن IndexedDB نباید کل صفحه را بی‌واکنش نشان دهد.
- startLiveClock();
+runBootStep('راه‌اندازی انتخاب‌گرهای گروهی',()=>initializeBulkPickers());
+runBootStep('ساخت ردیف اولیه ثبت تکی',()=>addSingleVariantRow());
+runBootStep('تنظیم عنوان تعداد گروه‌ها',()=>{
+ for(let n=1;n<=3;n++){const q=$('bulkGroup'+n+'Qty');if(q?.previousElementSibling)q.previousElementSibling.textContent='تعداد پیش‌فرض هر ترکیب';}
+});
+runBootStep('راه‌اندازی جدول ترکیب‌ها',()=>{
+ const bulkMatrixHost=$('bulkVariantMatrix');
+ if(bulkMatrixHost){
+  const toolbar=document.createElement('div');toolbar.className='row';toolbar.style.marginTop='10px';
+  toolbar.innerHTML='<button type="button" class="action purple" onclick="buildBulkVariantMatrix()">نمایش ترکیب‌ها و قیمت‌ها</button><button type="button" class="action gray" onclick="applyBulkDefaultQuantities()">کپی تعداد پیش‌فرض برای همه ترکیب‌ها</button>';
+  bulkMatrixHost.parentNode.insertBefore(toolbar,bulkMatrixHost);
+  const note=document.createElement('p');note.className='muted';note.textContent='تعداد و قیمت خرید و فروش هر ترکیب را مستقل تغییر بده؛ سپس ثبت کالا را بزن.';
+  bulkMatrixHost.insertAdjacentElement('afterend',note);
+ }
+});
+runBootStep('اتصال نام کالا',()=>{
+ const name=$('pName');
+ if(name)name.addEventListener('input',()=>updateProductSizeOptions(true));
+});
+runBootStep('بارگذاری گزینه‌های سایز',()=>updateProductSizeOptions(false));
+if(bootWarnings.length){
+ storageBoot.style.background='#fff7ed';storageBoot.style.color='#9a3412';
+ storageBoot.textContent='برخی بخش‌های رابط با خطا روبه‌رو شدند؛ در حال ادامه راه‌اندازی امن برنامه... '+bootWarnings.join(' | ');
+}
 (async()=>{
  try{
   const result=await initializePrimaryStorage();
@@ -5775,7 +5816,7 @@ updateProductSizeOptions(false);
    storageBoot.textContent='انتقال اطلاعات با موفقیت تأیید شد. فضای ذخیره‌سازی جدید آماده است.';
    await flushPrimarySaves();
    setTimeout(()=>storageBoot.remove(),1200);
-  }else storageBoot.remove();
+  }else if(bootWarnings.length){storageBoot.style.position='sticky';storageBoot.style.inset='auto';storageBoot.style.zIndex='1000';storageBoot.style.margin='8px';storageBoot.style.border='1px solid #f59e0b';storageBoot.textContent='برنامه بارگذاری شد، اما بعضی کنترل‌ها نیاز به بررسی دارند: '+bootWarnings.join(' | ');setTimeout(()=>storageBoot.remove(),10000);}else storageBoot.remove();
  }catch(error){
   storageBoot.style.background='#fff1f2';storageBoot.style.color='#991b1b';
   storageBoot.textContent='برنامه برای محافظت از اطلاعات متوقف شد: '+(error&&error.message?error.message:'خطای ناشناخته')+' . اطلاعات قبلی حذف نشده است. اینترنت یا فضای دستگاه را بررسی کنید و صفحه را دوباره بارگذاری کنید. اگر مشکل باقی ماند، فایل پشتیبان JSON قبلی را نگه دارید.';
