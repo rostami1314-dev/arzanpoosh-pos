@@ -550,7 +550,7 @@ th,td{border-bottom:1px solid #edf0f5;padding:10px}
 <div><label>موجودی اولیه / اصلاح موجودی</label><input id="pStock" type="number" min="0" step="1" list="stockPresets" placeholder="انتخاب تعداد یا ورود دستی"><datalist id="stockPresets"><option value="6"><option value="8"><option value="12"><option value="18"><option value="24"><option value="30"><option value="36"><option value="42"><option value="48"></datalist></div>
 <div><label>حد هشدار موجودی</label><input id="pMin" type="number" min="0" value="2"></div>
 </div>
-<label>بارکد (خالی باشد خودکار ساخته می‌شود)</label>
+<label>بارکد (فعلاً خالی بگذار؛ بعداً از انبار بارکد اختصاص بده)</label>
 <div class="row"><input id="pBarcode" inputmode="numeric"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pBarcode')">📷 دوربین</button></div>
 <div class="row">
 <button class="action gray" onclick="makeBarcode()">تولید بارکد</button>
@@ -1344,8 +1344,8 @@ function syncProductUnits(p){
  while(units.length<target){
   const unit={id:uid(),productId:p.id,barcode:'',status:'available',unitCost:Math.max(0,Number(p.buy)||0),createdAt:Date.now(),source:'ورود موجودی'};
   db.stockUnits.push(unit);
-  const preferred=units.length===0&&p.barcode&&!db.stockUnits.some(u=>u.id!==unit.id&&normalizeBarcode(u.barcode)===normalizeBarcode(p.barcode))?normalizeBarcode(p.barcode):makeEAN();
-  assignUnitBarcode(unit,preferred,'تولید یا ورود موجودی');units.push(unit);
+  if(units.length===0&&p.barcode&&!db.stockUnits.some(u=>u.id!==unit.id&&normalizeBarcode(u.barcode)===normalizeBarcode(p.barcode)))assignUnitBarcode(unit,p.barcode,'بارکد دستی هنگام ثبت کالا');
+  units.push(unit);
  }
  while(units.length>target){const unit=units.pop();releaseUnitBarcode(unit,'کاهش موجودی / اصلاح انبار');unit.status='removed';unit.removedAt=Date.now();}
  const first=availableUnits(p.id)[0];p.barcode=first?.barcode||'';
@@ -1420,10 +1420,8 @@ function saveProduct(fromVoice=false){
  if(old&&barcode&&barcode!==normalizeBarcode(old.barcode))
   return alert('بارکد کالا ثابت است و در ویرایش قابل تغییر نیست');
  if(old)barcode=normalizeBarcode(old.barcode);
- if(!barcode)barcode=makeEAN();
-
- if(!/^\d{13}$/.test(barcode))return alert('بارکد باید ۱۳ رقم باشد');
- const activeDuplicate=db.products.find(p=>p.active!==false&&normalizeBarcode(p.barcode)===barcode&&p.id!==(old?.id||id));
+ if(barcode&&!/^\d{13}$/.test(barcode))return alert('بارکد باید ۱۳ رقم باشد');
+ const activeDuplicate=barcode?db.products.find(p=>p.active!==false&&normalizeBarcode(p.barcode)===barcode&&p.id!==(old?.id||id)):null;
  if(activeDuplicate)return alert('این بارکد برای یک کالای فعال ثبت شده است: '+(activeDuplicate.name||'بدون نام'));
  // اگر همین بارکد قبلاً برای کالای غیرفعال استفاده شده، همان رکورد را دوباره فعال می‌کنیم تا سوابق حفظ شود.
  if(!old)old=db.products.find(p=>p.active===false&&normalizeBarcode(p.barcode)===barcode);
@@ -1755,6 +1753,23 @@ function renderInventoryOverview(){
  }).join('')||'تنوعی با این فیلتر پیدا نشد';
  if(rows.length>300)host.innerHTML+='<div class="notice">۳۰۰ مورد نخست نمایش داده شده‌اند؛ برای محدودکردن نتایج جستجو را دقیق‌تر کن.</div>';
 }
+function assignBarcodesForProduct(productId){
+ const p=db.products.find(x=>x.id===productId&&x.active!==false);
+ if(!p)return alert('کالا پیدا نشد.');
+ const units=availableUnits(productId);
+ if(!units.length)return alert('موجودی قابل بارکددار کردن برای این کالا وجود ندارد.');
+ const pending=units.filter(u=>!normalizeBarcode(u.barcode));
+ if(!pending.length)return alert('تمام واحدهای موجود این کالا از قبل بارکد دارند.');
+ if(!confirm('برای '+pending.length+' عدد از '+(p.name||'این کالا')+' بارکد یکتای جداگانه اختصاص داده شود؟'))return;
+ try{
+  pending.forEach(u=>assignUnitBarcode(u,makeEAN(),'بارکددار کردن از بخش کالا و انبار'));
+  p.barcode=availableUnits(productId)[0]?.barcode||'';
+  p.updatedAt=Date.now();
+  if(!save())return;
+  refresh();
+  alert('انجام شد؛ '+pending.length+' بارکد یکتا به واحدهای موجودی اختصاص یافت.');
+ }catch(e){alert('اختصاص بارکد کامل نشد: '+(e.message||'خطای نامشخص'));}
+}
 function renderProducts(){
  let q=($('pSearch').value||'').trim().toLowerCase();
  let arr=db.products.filter(p=>p.active!==false&&
@@ -1773,7 +1788,7 @@ function renderProducts(){
     <div>موجودی: <b class="${p.stock<=(p.min||0)?'bad':'good'}">${money(p.stock)}</b> | خرید ${money(p.buy)} | فروش ${money(p.price)} تومان</div>
     <button class="action" onclick="editProduct('${p.id}')">ویرایش تنوع</button>
     <button class="action purple" onclick="addVariantFrom('${p.id}')">افزودن رنگ/سایز</button>
-    <button class="action gray" onclick="printSingleLabel('${p.id}')">چاپ لیبل</button>
+    <button class="action green" onclick="assignBarcodesForProduct('${p.id}')">اختصاص بارکد به موجودی</button>
     <button class="action red" onclick="deleteProduct('${p.id}')">غیرفعال‌سازی</button>
    </div>`).join('')}
   </div>`;
