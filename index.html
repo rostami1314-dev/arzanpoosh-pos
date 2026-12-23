@@ -1583,7 +1583,7 @@ function applyBulkDefaultQty(){
  if(!Number.isInteger(value)||value<0)return alert('موجودی پیش‌فرض باید عدد صحیح و غیرمنفی باشد.');
  document.querySelectorAll('.bulkVariantQty').forEach(input=>input.value=value);
 }
-function saveBulkVariants(){
+async function saveBulkVariants(){
  const name=$('pName').value.trim(),category=$('pCategory').value.trim(),brand=$('pBrand').value.trim();
  const colors=splitBulkValues($('bulkColors').value),sizes=splitBulkValues($('bulkSizes').value);
  if(!name)return alert('ابتدا نام مدل را در فرم اصلی وارد کن.');
@@ -1601,16 +1601,18 @@ function saveBulkVariants(){
  const newRows=rows.filter(x=>!x.existingId);
  if(!newRows.length)return alert('تمام ترکیب‌های این مدل قبلاً ثبت شده‌اند؛ تنوع جدیدی برای ثبت وجود ندارد.');
  if(newRows.some(x=>!qtyByIndex.has(rows.indexOf(x))||!Number.isInteger(qtyByIndex.get(rows.indexOf(x)))||qtyByIndex.get(rows.indexOf(x))<0))return alert('موجودی هر ترکیب جدید باید عدد صحیح و غیرمنفی باشد.');
+ const bulkSnapshot=JSON.stringify(db);
  const created=[];
  newRows.forEach(v=>{
-  const qty=qtyByIndex.get(rows.indexOf(v)),barcode=makeEAN();
+  const qty=qtyByIndex.get(rows.indexOf(v)),barcode='';
   const p={id:uid(),modelId,name,category,fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),brand,color:v.color,size:v.size,buy,price,stock:qty,min:minStock,barcode,active:true,createdAt:Date.now(),updatedAt:Date.now()};
   db.products.push(p);if(p.stock)addStockMovement(p,p.stock,'موجودی اولیه','ثبت گروهی رنگ و سایز');created.push(p);
-  log('ثبت گروهی کالا',name+' / '+v.color+' / '+v.size+' / '+barcode);
+  log('ثبت گروهی کالا',name+' / '+v.color+' / '+v.size+' / بدون بارکد');
  });
- if(!save())return;
+ if(!save()){db=JSON.parse(bulkSnapshot);normalizeDB();refresh();return;}
+ if(!await commitCriticalMutation(bulkSnapshot,'ثبت گروهی کالا'))return;
  clearProduct();$('bulkColors').value='';$('bulkSizes').value='';$('bulkDefaultQty').value='0';$('bulkVariantMatrix').innerHTML='';delete $('bulkVariantMatrix').dataset.rows;
- refresh();alert(created.length+' تنوع جدید ثبت شد؛ ترکیب‌های قبلی دست‌نخورده باقی ماندند و برای هر تنوع جدید بارکد جداگانه ساخته شد.');
+ refresh();alert(created.length+' تنوع جدید بدون بارکد ثبت شد؛ بعداً از انبار می‌توانی به واحدهای موجود بارکد اختصاص بدهی.');
 }
 function editProduct(id){
  let p=db.products.find(x=>x.id===id);
