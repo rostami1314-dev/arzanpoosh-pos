@@ -2312,24 +2312,26 @@ async function voidSale(id){
  if(db.returns.some(r=>r.saleId===id))return alert('این فاکتور سابقه مرجوعی دارد؛ برای جلوگیری از مغایرت، ابتدا وضعیت مرجوعی آن باید بررسی شود.');
  const remaining=Number.isFinite(sale.debtRemaining)?Math.max(0,Number(sale.debtRemaining)):Math.max(0,(Number(sale.debt)||0));
  const paidTotal=Math.max(0,(Number(sale.total)||0)-remaining);
- let refundCash=Math.max(0,Number(sale.cash)||0),refundCard=Math.max(0,Number(sale.card)||0);
+ let refundCash=Math.max(0,Number(sale.cash)||0),refundCard=Math.max(0,Number(sale.card)||0),refundTransfer=Math.max(0,Number(sale.transfer)||0),refundBank=Math.max(0,Number(sale.bank)||0);
  (db.settlements||[]).forEach(settlement=>{
   (settlement.allocations||[]).filter(a=>a.saleId===id).forEach(a=>{
    if(settlement.method==='نقدی')refundCash+=Number(a.amount)||0;
    else if(settlement.method==='کارت‌خوان')refundCard+=Number(a.amount)||0;
+   else if(settlement.method==='کارت‌به‌کارت')refundTransfer+=Number(a.amount)||0;
+   else if(settlement.method==='حواله بانکی')refundBank+=Number(a.amount)||0;
   });
  });
- let known=refundCash+refundCard;
- if(known>paidTotal){refundCash=Math.min(refundCash,paidTotal);refundCard=Math.max(0,paidTotal-refundCash);known=paidTotal;}
+ let known=refundCash+refundCard+refundTransfer+refundBank;
+ if(known>paidTotal){let cap=paidTotal;refundCash=Math.min(refundCash,cap);cap-=refundCash;refundCard=Math.min(refundCard,cap);cap-=refundCard;refundTransfer=Math.min(refundTransfer,cap);cap-=refundTransfer;refundBank=Math.min(refundBank,cap);known=paidTotal;}
  const unclassified=Math.max(0,paidTotal-known);
  let unclassifiedMethod='';
  if(unclassified>0){
-  const method=prompt('روش بازپرداخت مبلغ پرداخت‌شده‌ای که روش آن در سوابق مشخص نیست:\n1 = نقدی\n2 = کارت‌خوان','1');
-  if(method!=='1'&&method!=='2')return alert('ابطال لغو شد؛ روش بازپرداخت مشخص نشد.');
-  unclassifiedMethod=method==='1'?'نقدی':'کارت‌خوان';
-  if(method==='1')refundCash+=unclassified;else refundCard+=unclassified;
+  const method=prompt('روش بازپرداخت مبلغ پرداخت‌شده‌ای که روش آن در سوابق مشخص نیست:\n1 = نقدی\n2 = کارت‌خوان\n3 = کارت‌به‌کارت\n4 = حواله بانکی','1');
+  if(!['1','2','3','4'].includes(method))return alert('ابطال لغو شد؛ روش بازپرداخت مشخص نشد.');
+  unclassifiedMethod=({'1':'نقدی','2':'کارت‌خوان','3':'کارت‌به‌کارت','4':'حواله بانکی'})[method];
+  if(method==='1')refundCash+=unclassified;else if(method==='2')refundCard+=unclassified;else if(method==='3')refundTransfer+=unclassified;else refundBank+=unclassified;
  }
- const refundText='مبلغ بازپرداخت: '+money(paidTotal)+' تومان (نقدی '+money(refundCash)+'، کارت‌خوان '+money(refundCard)+')';
+ const refundText='مبلغ بازپرداخت: '+money(paidTotal)+' تومان (نقدی '+money(refundCash)+'، کارت‌خوان '+money(refundCard)+'، کارت‌به‌کارت '+money(refundTransfer)+'، حواله بانکی '+money(refundBank)+')';
  if(!confirm('فاکتور '+sale.invoiceNo+' باطل شود؟\nموجودی کالاها به انبار برمی‌گردد.\nمانده بدهی '+money(remaining)+' تومان اصلاح می‌شود.\n'+refundText+' در گردش صندوق به‌عنوان خروج وجه ثبت می‌شود.\nسابقه فاکتور حفظ خواهد شد.'))return;
  const voidSnapshot=JSON.stringify(db);
  for(const item of (sale.items||[])){
@@ -2350,7 +2352,7 @@ async function voidSale(id){
   const c=db.customers.find(x=>x.name===sale.customer);
   if(c)c.debt=Math.max(0,(Number(c.debt)||0)-remaining);
  }
- const voidRecord={id:uid(),saleId:id,invoiceNo:sale.invoiceNo,refundCash,refundCard,refundTotal:paidTotal,remainingDebtReversed:remaining,...stamp()};
+ const voidRecord={id:uid(),saleId:id,invoiceNo:sale.invoiceNo,refundCash,refundCard,refundTransfer,refundBank,refundTotal:paidTotal,remainingDebtReversed:remaining,...stamp()};
  db.voids=db.voids||[];db.voids.push(voidRecord);
  sale.voided=true;sale.voidedAt=voidRecord.dateText+' '+voidRecord.timeText;sale.voidReason='ابطال توسط کاربر';
  sale.voidedDebt=remaining;sale.debtRemaining=0;
@@ -4916,7 +4918,7 @@ function voiceFindProduct(terms){
 async function voiceHandleBusinessCommand(q){
  let m,amount;
  if((m=q.match(/^(?:تسویه|دریافت از مشتری)\s+(.+?)\s+(?:مبلغ\s+)?([0-9]+)(?:\s+(?:تومان))?(?:\s+(نقدی|کارتخوان|کارت خوان))?$/))){
-  const name=m[1].trim(),value=Number(m[2]),method=/کارت/.test(m[3]||'')?'کارت‌خوان':'نقدی';
+  const name=m[1].trim(),value=Number(m[2]),method=/حواله/.test(m[3]||'')?'حواله بانکی':/به کارت|به‌کارت/.test(m[3]||'')?'کارت‌به‌کارت':/کارت/.test(m[3]||'')?'کارت‌خوان':'نقدی';
   const c=db.customers.find(x=>normalizeVoiceText(x.name)===normalizeVoiceText(name));
   if(!c){voiceSay('مشتری با این نام پیدا نشد. ابتدا یک فروش نسیه برای او ثبت کنید.');return true;}
   if(!Number.isSafeInteger(value)||value<1||value>Number(c.debt||0)){voiceSay('مبلغ تسویه معتبر نیست یا از بدهی مشتری بیشتر است. بدهی فعلی '+money(c.debt)+' تومان است.');return true;}
