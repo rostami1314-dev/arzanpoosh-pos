@@ -729,22 +729,29 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <p class="muted">هر ترکیب رنگ و سایز یک تنوع مستقل با بارکد جداگانه دارد. بارکد کالا پس از ثبت، هنگام ویرایش ثابت می‌ماند مگر اینکه خودت آن را تغییر بدهی.</p>
 </div>
 
-<div class="card" id="stockOverviewCard">
-<h3>گزارش هوشمند وضعیت انبار</h3>
-<div class="grid">
- <div class="stat">تعداد کل واحدهای موجود<b id="invTotalUnits">۰</b></div>
- <div class="stat">تنوع‌های ناموجود<b id="invOutCount">۰</b></div>
- <div class="stat">تنوع‌های کم‌موجود<b id="invLowCount">۰</b></div>
- <div class="stat">ارزش خرید موجودی<b id="invCostValue">۰</b></div>
-</div>
-<p class="muted">گزارش بر اساس هر تنوع مستقل کالا (رنگ و سایز) محاسبه می‌شود؛ حد هشدار هر تنوع از مقدار حداقل موجودی همان کالا گرفته می‌شود.</p>
-<div class="row">
- <input id="inventoryOverviewSearch" placeholder="جستجوی نام، بارکد، رنگ یا سایز" oninput="renderInventoryOverview()">
- <select id="inventoryOverviewFilter" onchange="renderInventoryOverview()">
-  <option value="all">همه تنوع‌ها</option><option value="low">فقط کم‌موجود</option><option value="out">فقط ناموجود</option>
- </select>
-</div>
-<div id="inventoryOverviewList"></div>
+<div class="card stock-overview-card" id="stockOverviewCard">
+<details class="stock-overview-disclosure">
+ <summary class="stock-overview-summary">
+  <span class="stock-overview-title"><b>گزارش هوشمند وضعیت انبار</b><small>خلاصه موجودی، کمبودها و ارزش انبار</small></span>
+  <span class="stock-overview-toggle">نمایش گزارش <span aria-hidden="true">⌄</span></span>
+ </summary>
+ <div class="stock-overview-content">
+  <div class="grid">
+   <div class="stat">تعداد کل واحدهای موجود<b id="invTotalUnits">۰</b></div>
+   <div class="stat">تنوع‌های ناموجود<b id="invOutCount">۰</b></div>
+   <div class="stat">تنوع‌های کم‌موجود<b id="invLowCount">۰</b></div>
+   <div class="stat">ارزش خرید موجودی<b id="invCostValue">۰</b></div>
+  </div>
+  <p class="muted">گزارش بر اساس هر تنوع مستقل کالا (رنگ و سایز) محاسبه می‌شود؛ حد هشدار هر تنوع از مقدار حداقل موجودی همان کالا گرفته می‌شود.</p>
+  <div class="row">
+   <input id="inventoryOverviewSearch" placeholder="جستجوی نام، بارکد، رنگ یا سایز" oninput="renderInventoryOverview()">
+   <select id="inventoryOverviewFilter" onchange="renderInventoryOverview()">
+    <option value="all">همه تنوع‌ها</option><option value="low">فقط کم‌موجود</option><option value="out">فقط ناموجود</option>
+   </select>
+  </div>
+  <div id="inventoryOverviewList"></div>
+ </div>
+</details>
 </div>
 <div class="card" id="stockSearchCard">
 <h3>جستجوی کالا و انبار</h3>
@@ -4479,7 +4486,23 @@ async function startFieldBarcodeScan(targetId){
     #fieldBarcodePanel .scanner-tip{color:#cbd5e1;text-align:center;font-size:13px;line-height:1.8}
     #fieldBarcodePanel .scanner-actions{display:flex;gap:10px}
     #fieldBarcodePanel .scanner-actions button{flex:1;min-height:48px;border-radius:12px}
-   </style>
+   
+/* گزارش هوشمند انبار به‌صورت کشویی */
+.stock-overview-card{padding:0!important;overflow:hidden}
+.stock-overview-disclosure{width:100%}
+.stock-overview-summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px;cursor:pointer;user-select:none;background:linear-gradient(110deg,#f7f8ff,#fff)}
+.stock-overview-summary::-webkit-details-marker{display:none}
+.stock-overview-title{display:flex;flex-direction:column;gap:5px;min-width:0}
+.stock-overview-title b{font-size:14px;color:#303568}
+.stock-overview-title small{font-size:10px;color:#718096;font-weight:400}
+.stock-overview-toggle{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #dfe4f2;border-radius:10px;background:#fff;color:#4f46e5;font-size:11px;font-weight:700}
+.stock-overview-toggle span{font-size:16px;transition:transform .18s ease}
+.stock-overview-disclosure[open] .stock-overview-toggle span{transform:rotate(180deg)}
+.stock-overview-content{padding:0 13px 13px;border-top:1px solid #edf0f6}
+.stock-overview-content>.grid{margin-top:12px}
+.stock-overview-content .row{align-items:center}
+@media(max-width:480px){.stock-overview-summary{padding:13px 11px}.stock-overview-toggle{padding:7px 9px;font-size:10px}.stock-overview-title b{font-size:13px}}
+</style>
    <div class="scanner-top"><div><div style="font-size:19px;font-weight:800">بارکدخوان ارزان‌پوش</div><div style="font-size:12px;color:#94a3b8;margin-top:4px">اسکن خودکار با دوربین گوشی</div></div><div class="scanner-live"><span class="scanner-dot"></span>آماده اسکن</div></div>
    <div class="scanner-view"><video id="fieldBarcodeVideo" autoplay playsinline muted></video><div class="scanner-shade"></div><div class="scanner-frame"><div class="scanner-line"></div></div></div>
    <div id="fieldBarcodeStatus" class="scanner-status">در حال آماده‌سازی دوربین...</div>
