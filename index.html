@@ -3778,22 +3778,49 @@ function acceptSaleCameraCode(raw){
  $('cameraMsg').textContent=p?'بارکد واحد شناسایی شد؛ همان لباس را به سبد اضافه کن.':'بارکد خوانده شد ('+code+') اما واحد موجودی فعالی با این بارکد ثبت نشده است.';
 }
 
-/* Native Android barcode scanning via Google ML Kit (APK only). */
+/* Native Android barcode scanning via bundled ML Kit (no Google module download). */
 async function scanArzanNativeBarcode(){
  if(!window.Capacitor?.isNativePlatform?.()||!window.ArzanPooshBarcodeScanner)return {native:false};
  const scanner=window.ArzanPooshBarcodeScanner.BarcodeScanner;
  const formats=window.ArzanPooshBarcodeScanner.BarcodeFormat;
- const availability=await scanner.isGoogleBarcodeScannerModuleAvailable();
- if(!availability?.available){
-  await scanner.installGoogleBarcodeScannerModule();
-  return {native:true,installing:true};
+ const permission=await scanner.requestPermissions();
+ if(permission?.camera!=='granted')throw Error('مجوز دوربین داده نشده است؛ از تنظیمات گوشی دسترسی دوربین ارزان‌پوش را فعال کن.');
+ const styleId='arzanNativeScannerStyle';
+ if(!$(styleId)){
+  const style=document.createElement('style');style.id=styleId;
+  style.textContent='html.arzan-native-scanning,html.arzan-native-scanning body{background:transparent!important;background-color:transparent!important}body.arzan-native-scanning>*:not(#arzanNativeScannerOverlay){visibility:hidden!important}#arzanNativeScannerOverlay{position:fixed;inset:0;z-index:2147483647;pointer-events:none;background:transparent;color:#fff;font-family:inherit}#arzanNativeScannerOverlay .scan-top{position:absolute;top:calc(16px + env(safe-area-inset-top));left:16px;right:16px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:rgba(0,0,0,.68);pointer-events:auto}#arzanNativeScannerOverlay button{border:0;border-radius:10px;padding:10px 16px;background:#dc4545;color:white;font:inherit}#arzanNativeScannerOverlay .scan-hint{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));left:18px;right:18px;text-align:center;padding:12px;border-radius:12px;background:rgba(0,0,0,.68)}';
+  document.head.appendChild(style);
  }
- const result=await scanner.scan({formats:[
-  formats.Ean13,formats.Ean8,formats.UpcA,formats.UpcE,
-  formats.Code128,formats.Code39,formats.Itf
- ]});
- const code=result?.barcodes?.[0]?.rawValue?.trim();
- return {native:true,code:code||''};
+ document.documentElement.classList.add('arzan-native-scanning');
+ document.body.classList.add('arzan-native-scanning');
+ const overlay=document.createElement('div');overlay.id='arzanNativeScannerOverlay';
+ overlay.innerHTML='<div class="scan-top"><strong>اسکن بارکد ارزان‌پوش</strong><button type="button" id="arzanNativeScannerCancel">بستن</button></div><div class="scan-hint">بارکد را مقابل دوربین قرار بده</div>';
+ document.body.appendChild(overlay);
+ return await new Promise(async(resolve,reject)=>{
+  let listener=null,finished=false;
+  const cleanup=async()=>{
+   if(listener){try{await listener.remove();}catch(e){}listener=null;}
+   try{await scanner.stopScan();}catch(e){}
+   overlay.remove();
+   document.body.classList.remove('arzan-native-scanning');
+   document.documentElement.classList.remove('arzan-native-scanning');
+  };
+  const finish=async(value,isError=false)=>{
+   if(finished)return;finished=true;await cleanup();
+   if(isError)reject(value);else resolve(value);
+  };
+  $('arzanNativeScannerCancel').addEventListener('click',()=>finish({native:true,code:''}));
+  try{
+   listener=await scanner.addListener('barcodesScanned',event=>{
+    const code=event?.barcodes?.find(item=>item?.rawValue)?.rawValue?.trim();
+    if(code)finish({native:true,code});
+   });
+   await scanner.startScan({formats:[
+    formats.Ean13,formats.Ean8,formats.UpcA,formats.UpcE,
+    formats.Code128,formats.Code39,formats.Itf
+   ]});
+  }catch(error){await finish(error,true);}
+ });
 }
 function nativeBarcodeMessage(targetId,installing=false){
  const message=installing
