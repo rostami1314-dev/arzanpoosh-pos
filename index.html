@@ -63,8 +63,6 @@ hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 .suggest .item{cursor:pointer}
 .clockbox{background:#1e40af;color:white;padding:12px;border-radius:10px;text-align:center;margin-top:10px}
 .qty-input{max-width:90px;min-height:36px;padding:6px;margin:0;text-align:center}
-.label-row{display:grid;grid-template-columns:1fr 90px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #e2e8f0}
-.label-row input{margin:0}
 .small-btn{padding:7px 10px;font-size:11px}
 .voice-panel{display:block!important;position:relative;z-index:8;margin:10px auto;padding:12px;max-width:1100px;background:#fff;border:1px solid #c7d2fe;border-radius:12px;box-shadow:0 2px 8px #0000000c}
 .voice-head,.voice-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -161,7 +159,6 @@ hr{border-top-color:var(--line)}
 .voice-controls #voiceStartBtn{border-radius:13px;min-height:56px;font-weight:800;box-shadow:0 6px 15px rgba(67,56,202,.18)}
 #camera{border-radius:14px}
 .qty-input{border-radius:9px}
-.label-row{border-bottom-color:var(--line)}
 @media(max-width:600px){
  main{padding:10px 9px 24px}
  .card{padding:14px;border-radius:15px;margin:10px 0}
@@ -3920,7 +3917,7 @@ function checkPin(){
  }
 }
 
-/* اسکن دوربین فیلدهای کالا، انبار، لیبل و خرید با همان موتور فروش */
+/* اسکن دوربین فیلدهای کالا، انبار و خرید با همان موتور فروش */
 let fieldBarcodeStream=null,fieldBarcodeDetector=null,fieldBarcodeTimer=null,fieldBarcodeBusy=false,fieldBarcodeTarget='',fieldBarcodeZXingReader=null,fieldBarcodeZXingControls=null;
 function stopFieldBarcodeScan(){
  if(fieldBarcodeZXingControls){try{fieldBarcodeZXingControls.stop();}catch(e){console.warn(e);}fieldBarcodeZXingControls=null;}
