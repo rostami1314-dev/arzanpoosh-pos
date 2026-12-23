@@ -620,7 +620,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <option value="شال"></option><option value="روسری"></option><option value="لباس ورزشی"></option><option value="مایو"></option>
 </datalist>
 <div class="grid">
-<div><label>دسته‌بندی</label><select id="pCategory"><option value="">انتخاب دسته‌بندی</option><option value="بچگانه" selected>بچگانه</option><option value="زنانه">زنانه</option><option value="مردانه">مردانه</option><option value="سایر">سایر</option></select></div>
+<div><label>دسته‌بندی</label><select id="pCategory" onchange="updateBulkSizePresetOptions()"><option value="">انتخاب دسته‌بندی</option><option value="بچگانه" selected>بچگانه</option><option value="زنانه">زنانه</option><option value="مردانه">مردانه</option><option value="سایر">سایر</option></select></div>
 <div><label>برند / تولیدی</label><input id="pBrand" list="brandOptions" placeholder="انتخاب یا تایپ برند"></div>
 <datalist id="colorOptions">
 <option value="مشکی"><option value="سفید"><option value="طوسی"><option value="ذغالی"><option value="کرم"><option value="نسکافه‌ای"><option value="قهوه‌ای"><option value="شیری"><option value="استخوانی"><option value="بژ"><option value="شتری"><option value="سرمه‌ای"><option value="آبی"><option value="آبی روشن"><option value="آبی تیره"><option value="جین"><option value="آسمانی"><option value="فیروزه‌ای"><option value="سبز"><option value="سبز زیتونی"><option value="سبز یشمی"><option value="سبز سدری"><option value="قرمز"><option value="زرشکی"><option value="صورتی"><option value="گلبهی"><option value="یاسی"><option value="بنفش"><option value="نارنجی"><option value="زرد"><option value="طلایی"><option value="نقره‌ای"><option value="مسی"><option value="لیمویی"><option value="آجری"><option value="کله‌غازی"><option value="چند رنگ"><option value="طرح‌دار"><option value="سایر">
@@ -644,7 +644,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="bulk-size-group">
 <h4>گروه اول سایزها</h4>
 <div class="grid">
- <div><label>سایزهای گروه اول</label><select aria-label="انتخاب سایزبندی آماده گروه اول" onchange="setBulkSizePreset(1,this.value)"><option value="">انتخاب سایزبندی آماده یا دستی</option><option value="kids">آماده: بچگانه (۳۰ تا ۷۰)</option><option value="pants">آماده: شلوار (۴۵ تا ۱۰۵)</option><option value="clothes">آماده: لباس (S تا XXXL)</option><option value="free">آماده: فری‌سایز</option><option value="manual">ورود دستی</option></select><input id="bulkGroup1Sizes" list="bulkSizeSuggestions" placeholder="سایزها را انتخاب یا دستی وارد کن؛ با ویرگول جدا کن"></div>
+ <div><label>سایزهای گروه اول</label><select id="bulkGroup1Preset" aria-label="سایزبندی گروه 1" onchange="setBulkSizePreset(1,this.value)"><option value="">انتخاب سایز آماده یا دستی</option><option value="preset">آماده: ۳۵، ۴۰، ۴۵</option><option value="manual">ورود دستی</option></select><input id="bulkGroup1Sizes" list="bulkSizeSuggestions" placeholder="سایزهای گروه 1 را وارد کن">
  <div><label>رنگ‌های گروه اول</label><input id="bulkGroup1Colors" placeholder="مثلاً مشکی، سفید، کرم"></div>
  <div><label>قیمت خرید (تومان)</label><input id="bulkGroup1Buy" type="number" min="0" placeholder="قیمت خرید"></div>
  <div><label>قیمت فروش (تومان)</label><input id="bulkGroup1Sell" type="number" min="0" placeholder="قیمت فروش"></div>
@@ -653,7 +653,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="bulk-size-group">
 <h4>گروه دوم سایزها</h4>
 <div class="grid">
- <div><label>سایزهای گروه دوم</label><select aria-label="انتخاب سایزبندی آماده گروه دوم" onchange="setBulkSizePreset(2,this.value)"><option value="">انتخاب سایزبندی آماده یا دستی</option><option value="kids">آماده: بچگانه (۳۰ تا ۷۰)</option><option value="pants">آماده: شلوار (۴۵ تا ۱۰۵)</option><option value="clothes">آماده: لباس (S تا XXXL)</option><option value="free">آماده: فری‌سایز</option><option value="manual">ورود دستی</option></select><input id="bulkGroup2Sizes" list="bulkSizeSuggestions" placeholder="سایزها را انتخاب یا دستی وارد کن؛ با ویرگول جدا کن"></div>
+ <div><label>سایزهای گروه دوم</label><select id="bulkGroup2Preset" aria-label="سایزبندی گروه 2" onchange="setBulkSizePreset(2,this.value)"><option value="">انتخاب سایز آماده یا دستی</option><option value="preset">آماده: ۵۰، ۵۵</option><option value="manual">ورود دستی</option></select><input id="bulkGroup2Sizes" list="bulkSizeSuggestions" placeholder="سایزهای گروه 2 را وارد کن">
  <div><label>رنگ‌های گروه دوم</label><input id="bulkGroup2Colors" placeholder="مثلاً مشکی، سفید"></div>
  <div><label>قیمت خرید (تومان)</label><input id="bulkGroup2Buy" type="number" min="0" placeholder="قیمت خرید"></div>
  <div><label>قیمت فروش (تومان)</label><input id="bulkGroup2Sell" type="number" min="0" placeholder="قیمت فروش"></div>
@@ -662,7 +662,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="bulk-size-group">
 <h4>گروه سوم سایزها</h4>
 <div class="grid">
- <div><label>سایزهای گروه سوم</label><select aria-label="انتخاب سایزبندی آماده گروه سوم" onchange="setBulkSizePreset(3,this.value)"><option value="">انتخاب سایزبندی آماده یا دستی</option><option value="kids">آماده: بچگانه (۳۰ تا ۷۰)</option><option value="pants">آماده: شلوار (۴۵ تا ۱۰۵)</option><option value="clothes">آماده: لباس (S تا XXXL)</option><option value="free">آماده: فری‌سایز</option><option value="manual">ورود دستی</option></select><input id="bulkGroup3Sizes" list="bulkSizeSuggestions" placeholder="سایزها را انتخاب یا دستی وارد کن؛ با ویرگول جدا کن"></div>
+ <div><label>سایزهای گروه سوم</label><select id="bulkGroup3Preset" aria-label="سایزبندی گروه 3" onchange="setBulkSizePreset(3,this.value)"><option value="">انتخاب سایز آماده یا دستی</option><option value="preset">آماده: ۶۰، ۶۵</option><option value="manual">ورود دستی</option></select><input id="bulkGroup3Sizes" list="bulkSizeSuggestions" placeholder="سایزهای گروه 3 را وارد کن">
  <div><label>رنگ‌های گروه سوم</label><input id="bulkGroup3Colors" placeholder="مثلاً مشکی، سفید"></div>
  <div><label>قیمت خرید (تومان)</label><input id="bulkGroup3Buy" type="number" min="0" placeholder="قیمت خرید"></div>
  <div><label>قیمت فروش (تومان)</label><input id="bulkGroup3Sell" type="number" min="0" placeholder="قیمت فروش"></div>
@@ -1704,17 +1704,29 @@ function splitBulkValues(value){
 function normalizeSizeGroupValue(value){
  return String(value??'').trim().replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).toLowerCase();
 }
+function updateBulkSizePresetOptions(){
+ const category=$('pCategory')?.value||'';
+ const manualOnly=category==='زنانه'||category==='مردانه'||category==='سایر'||!category;
+ const groupPresets={1:['۳۵','۴۰','۴۵'],2:['۵۰','۵۵'],3:['۶۰','۶۵']};
+ for(let n=1;n<=3;n++){
+  const select=$('bulkGroup'+n+'Preset'),field=$('bulkGroup'+n+'Sizes');
+  if(!select||!field)continue;
+  if(manualOnly){
+   select.innerHTML='<option value="manual">ورود دستی</option>';
+   select.value='manual';field.value='';field.removeAttribute('list');
+   field.placeholder='سایز را دستی وارد کن';
+  }else{
+   select.innerHTML='<option value="">انتخاب سایز آماده یا دستی</option><option value="preset">آماده: '+groupPresets[n].join('، ')+'</option><option value="manual">ورود دستی</option>';
+   select.value='';field.setAttribute('list','bulkSizeSuggestions');
+   field.placeholder='سایزهای گروه '+n+' را وارد کن';
+  }
+ }
+}
 function setBulkSizePreset(group,value){
  const field=$('bulkGroup'+group+'Sizes');if(!field)return;
- const presets={
-  kids:['۳۰','۳۵','۴۰','۴۵','۵۰','۵۵','۶۰','۶۵','۷۰'],
-  pants:['۴۵','۵۰','۵۵','۶۰','۶۵','۷۰','۷۵','۸۰','۸۵','۹۰','۹۵','۱۰۰','۱۰۵'],
-  clothes:['S','M','L','XL','XXL','XXXL'],
-  free:['فری‌سایز'],
-  manual:[]
- };
- if(Object.prototype.hasOwnProperty.call(presets,value))field.value=presets[value].join('، ');
- if(value==='manual')field.focus();
+ const presets={1:['۳۵','۴۰','۴۵'],2:['۵۰','۵۵'],3:['۶۰','۶۵']};
+ if(value==='preset')field.value=(presets[group]||[]).join('، ');
+ if(value==='manual'){field.value='';field.focus();}
 }
 function readBulkSizeGroups(){
  const groups=[];
