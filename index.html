@@ -1291,11 +1291,15 @@ const PRIMARY_DB_NAME='arzanpoosh_primary_v1',PRIMARY_STORE='appdata',PRIMARY_RE
 function openPrimaryDB(){
  return new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(Error('این مرورگر از IndexedDB پشتیبانی نمی‌کند'));return;}
-  const req=indexedDB.open(PRIMARY_DB_NAME,1);
+  let settled=false;
+  const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);fn(value);};
+  const timer=setTimeout(()=>finish(reject,Error('اتصال به پایگاه داده پس از ۸ ثانیه پاسخ نداد؛ پایگاه داده ممکن است قفل شده باشد')),8000);
+  let req;
+  try{req=indexedDB.open(PRIMARY_DB_NAME,1);}catch(e){finish(reject,e);return;}
   req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(PRIMARY_STORE))d.createObjectStore(PRIMARY_STORE,{keyPath:'id'});};
-  req.onsuccess=()=>resolve(req.result);
-  req.onerror=()=>reject(req.error||Error('بازکردن پایگاه داده اصلی ناموفق بود'));
-  req.onblocked=()=>reject(Error('پایگاه داده در برگه دیگری باز است؛ برگه‌های دیگر ارزان‌پوش را ببندید'));
+  req.onsuccess=()=>finish(resolve,req.result);
+  req.onerror=()=>finish(reject,req.error||Error('بازکردن پایگاه داده اصلی ناموفق بود'));
+  req.onblocked=()=>finish(reject,Error('پایگاه داده در برگه دیگری باز است؛ همه برگه‌های ارزان‌پوش را ببندید'));
  });
 }
 function primaryGet(){
@@ -5755,12 +5759,15 @@ for(let n=1;n<=3;n++){const q=$('bulkGroup'+n+'Qty');if(q?.previousElementSiblin
 const bulkMatrixHost=$('bulkVariantMatrix');if(bulkMatrixHost){const toolbar=document.createElement('div');toolbar.className='row';toolbar.style.marginTop='10px';toolbar.innerHTML='<button type="button" class="action purple" onclick="buildBulkVariantMatrix()">نمایش ترکیب‌ها و قیمت‌ها</button><button type="button" class="action gray" onclick="applyBulkDefaultQuantities()">کپی تعداد پیش‌فرض برای همه ترکیب‌ها</button>';bulkMatrixHost.parentNode.insertBefore(toolbar,bulkMatrixHost);const note=document.createElement('p');note.className='muted';note.textContent='تعداد و قیمت خرید و فروش هر ترکیب را مستقل تغییر بده؛ سپس ثبت کالا را بزن.';bulkMatrixHost.insertAdjacentElement('afterend',note);}
 $('pName').addEventListener('input',()=>updateProductSizeOptions(true));
 updateProductSizeOptions(false);
+// ساعت و پوسته ناوبری مستقل از آماده‌شدن پایگاه داده بالا می‌آیند؛
+ // قفل شدن IndexedDB نباید کل صفحه را بی‌واکنش نشان دهد.
+ startLiveClock();
 (async()=>{
  try{
   const result=await initializePrimaryStorage();
   checkPin();
   save();
-  startLiveClock();refresh();renderAllBulkPickers();paymentFields();
+  refresh();renderAllBulkPickers();paymentFields();
   initializeDailyBackup();updateStorageStatus();verifyStoredBackups();initializeDriveAutoBackup();
   window.addEventListener('focus',updateStorageStatus);
   updateAssistantConnectivity();
@@ -5773,6 +5780,9 @@ updateProductSizeOptions(false);
   storageBoot.style.background='#fff1f2';storageBoot.style.color='#991b1b';
   storageBoot.textContent='برنامه برای محافظت از اطلاعات متوقف شد: '+(error&&error.message?error.message:'خطای ناشناخته')+' . اطلاعات قبلی حذف نشده است. اینترنت یا فضای دستگاه را بررسی کنید و صفحه را دوباره بارگذاری کنید. اگر مشکل باقی ماند، فایل پشتیبان JSON قبلی را نگه دارید.';
   console.error('ArzanPoosh storage initialization failed:',error);
+  // نمایش بخش‌ها و ناوبری در حالت خطای ذخیره‌سازی فعال می‌ماند؛
+  // عملیات تغییردهنده داده همچنان باید تا رفع خطا متوقف بماند.
+  try{refresh();}catch(renderError){console.error('Safe startup render failed:',renderError);}
  }
 })();
 
