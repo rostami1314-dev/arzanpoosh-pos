@@ -43,6 +43,8 @@ const checks = [
   ['جلوگیری از دوباره‌نویسی کلیدهای تکراری فروش', /idempotencyKey/.test(html) && /saleProcessing/.test(html)],
   ['تأیید تکمیل واقعی ذخیره IndexedDB', /await flushPrimarySaves\(\)/.test(html) && /primaryPut\(serialized\)\)\.then/.test(html)],
   ['گردش ناخالص صندوق و داشبورد خالص', /گردش صندوق باید دریافت واقعی اولیه/.test(html) && /شاخص‌های داشبورد خالص‌اند/.test(html)],
+  ['نمایش صندوق و بستن صندوق از محاسبه مشترک', html.includes('const day=today(),totals=cashDayTotals(day)') && html.includes('expectedCash:opening+cashIn-cashOut,expectedCard:cardIn-cardOut')],
+  ['دفتر حساب مشتری با سابقه ابطال قدیمی سازگار است', html.includes('function voidedSaleDebtReversal(') && html.includes('credit:voidedSaleDebtReversal(v,sale)')],
   ['مرجوعی اسکن‌شده بر اساس واحد و فاکتور دقیق', html.includes("(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code)") && html.includes('commitScannedReturn(sale.id,unit.productId,unit.id)') && html.includes('async function commitScannedReturn(') && html.includes('await processReturn(sid,pid,unitId)') && html.includes('if(preferredUnitId&&!availableReturnUnitIds.includes(preferredUnitId))')],
   ['جستجوی انبار با همه بارکدهای واحدها', html.includes('const unitBarcodes=new Map()') && html.includes('unitBarcodes.get(p.id)') && html.includes('const scannedUnit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===normalizeBarcode(q))')],
   ['مرجوعی بدون خطای ترتیب متغیرها', html.indexOf('const returnedUnitIds=unitIdsForReturn') < html.indexOf('const unitCosts=returnedUnitIds.map')],
