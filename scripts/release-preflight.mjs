@@ -18,7 +18,7 @@ const checks = [
   ['ثبت کالا با تأیید صوتی', /function voiceRegisterProduct\(/.test(html) && /تأیید ثبت کالا/.test(html)],
   ['سبد فروش چندقلمی و تأیید نهایی', /function voiceAppendPendingItem\(/.test(html) && /function resolvePendingVoiceSale\(/.test(html) && /تأیید فروش/.test(html)],
   ['ساعت زنده و ۲۴ ساعته', /function startLiveClock\(/.test(html) && /function timeText\(/.test(html)],
-  ['بسته‌های بومی دوربین، گفتار و Drive', ['@capacitor-mlkit/barcode-scanning','@capacitor-community/speech-recognition'].every(x => JSON.stringify(packageJson.dependencies || {}).includes(x)) && /android:bundle-drive/.test(packageJson.scripts?.['android:bundle-drive'] || '')],
+  ['بسته‌های بومی دوربین، گفتار و Drive', ['@capacitor-mlkit/barcode-scanning','@capacitor-community/speech-recognition'].every(x => JSON.stringify(packageJson.dependencies || {}).includes(x)) && typeof packageJson.scripts?.['android:bundle-drive'] === 'string'],
   ['ساخت نسخه Release با امضای امن', /BUILD_VARIANT=release/.test(workflow) && /signingConfigs\.release/.test(workflow) && /ANDROID_KEYSTORE_BASE64/.test(workflow)]
 ];
 
