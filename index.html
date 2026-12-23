@@ -473,6 +473,38 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 
 /* انتخابگر لمسی و جدول ترکیب‌های مستقل */
 .bulk-choice-picker{display:flex;flex-wrap:wrap;gap:7px;margin:7px 0 10px;align-items:center}.bulk-choice-chip{border:1px solid #dbe2ef;background:#fff;color:#344054;border-radius:999px;min-height:40px;padding:8px 12px;font:600 12px Tahoma;display:inline-flex;align-items:center;gap:7px}.bulk-choice-chip.is-selected{background:#eef2ff;border:2px solid #4f46e5;color:#312e81;padding:7px 11px}.bulk-color-dot{width:15px;height:15px;border-radius:50%;border:1px solid #0002;display:inline-block;flex:0 0 15px}.bulk-picker-add{display:flex;gap:6px;width:100%;margin-top:4px}.bulk-picker-add input{flex:1;min-width:0;margin:0;min-height:42px}.bulk-picker-add button{flex:0 0 auto;min-height:42px}.bulk-matrix-wrap{overflow-x:auto;border:1px solid #e4e8f2;border-radius:12px;margin:12px 0;background:#fff}.bulk-matrix{width:100%;min-width:590px;border-collapse:separate;border-spacing:0;font-size:12px}.bulk-matrix th{position:sticky;top:0;background:#eef2ff;z-index:1}.bulk-matrix td,.bulk-matrix th{padding:8px 6px}.bulk-matrix-input{width:100px;min-width:78px;min-height:42px;margin:0;padding:7px;text-align:center;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}.bulk-matrix-qty{width:72px;min-width:65px}.bulk-matrix-row-label{font-weight:700;white-space:nowrap}.bulk-matrix-toolbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:9px 10px;background:#f8faff;border-bottom:1px solid #e4e8f2;font-size:11px}
+/* انتخابگر لمسی و کارت‌های ترکیب رنگ/سایز */
+.bulk-choice-picker{display:block;margin:9px 0 14px;padding:11px;border:1px solid #e6eaf2;border-radius:14px;background:#fbfcff}
+.bulk-picker-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;color:#303568;font-size:12px}
+.bulk-picker-heading span{color:#64748b;font-size:10px;background:#eef2ff;border-radius:20px;padding:4px 8px}
+.bulk-picker-search{min-height:42px!important;margin:0 0 9px!important;background:#fff!important}
+.bulk-choice-list{display:flex;flex-wrap:wrap;gap:7px;max-height:168px;overflow:auto;overscroll-behavior:contain;padding:2px 1px 7px}
+.bulk-choice-chip{position:relative;min-height:43px;padding:8px 12px;border-radius:11px;border:1px solid #dce3ef;background:#fff;color:#344054;font-size:12px;box-shadow:0 1px 2px #17255408}
+.bulk-choice-chip.is-selected{border:2px solid #4f46e5;padding:7px 11px;background:#eef2ff;color:#312e81;box-shadow:0 2px 7px #4f46e51a}
+.bulk-chip-check{font-weight:900;color:#4338ca}
+.bulk-size-mark{font-size:10px;color:#818cf8;font-weight:900}
+.bulk-picker-selected{min-height:27px;display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:3px 0 8px;color:#8490a3;font-size:10px}
+.bulk-picker-selected span{padding:4px 8px;border-radius:7px;background:#e8eaff;color:#3730a3;font-weight:700}
+.bulk-picker-clear{border:0;background:transparent;color:#64748b;padding:7px 2px;font:11px Tahoma}
+.bulk-picker-clear:disabled{opacity:.35}
+.bulk-picker-add{padding-top:8px;border-top:1px solid #e8ecf4}
+.bulk-picker-add input{background:#fff!important}
+.bulk-matrix-wrap{overflow:visible;border:0;background:transparent;margin:10px 0}
+.bulk-matrix-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
+.bulk-variant-card{min-width:0;border:1px solid #e3e8f2;border-radius:13px;background:#fff;padding:11px;box-shadow:0 2px 8px #17255408}
+.bulk-variant-card-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px}
+.bulk-variant-identity{display:flex;align-items:center;gap:7px;min-width:0;font-size:12px}
+.bulk-variant-size{padding:4px 7px;border-radius:7px;background:#f1f3ff;color:#3730a3;font-size:10px;white-space:nowrap}
+.bulk-variant-status{font-size:9px;border-radius:20px;padding:4px 7px;white-space:nowrap}
+.bulk-variant-status.is-existing{background:#ecfdf5;color:#047857}
+.bulk-variant-status.is-new{background:#eff6ff;color:#1d4ed8}
+.bulk-variant-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.bulk-variant-fields label{min-width:0;font-size:10px;color:#64748b}
+.bulk-matrix-input,.bulk-matrix-qty{display:block;width:100%;min-width:0;min-height:43px;margin:4px 0 0;padding:7px 4px;border-radius:9px;text-align:center;font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+.bulk-variant-history{margin-top:7px;color:#64748b;font-size:10px}
+.bulk-matrix-toolbar{border:1px solid #e3e8f2;border-radius:11px;background:#f7f8ff}
+@media(max-width:600px){.bulk-matrix-grid{grid-template-columns:1fr}.bulk-variant-card{padding:10px}.bulk-choice-list{max-height:145px}.bulk-variant-fields{gap:7px}}
+
 </style>
 </head>
 <body>
@@ -1739,8 +1771,10 @@ function bulkColorHex(value){
 function renderBulkChoicePicker(group,kind){
  const field=$('bulkGroup'+group+kind),host=$('bulkGroup'+group+kind+'Picker');if(!field||!host)return;
  const selected=splitBulkValues(field.value),key=v=>normalizeSizeGroupValue(v);
- const chips=bulkChoicePalette(kind).map(value=>'<button type="button" class="bulk-choice-chip '+(selected.some(x=>key(x)===key(value))?'is-selected':'')+'" data-bulk-choice="'+kind+'" data-bulk-group="'+group+'" data-bulk-value="'+escapeHTML(value)+'">'+(kind==='Colors'?'<i class="bulk-color-dot" style="background:'+bulkColorHex(value)+'"></i>':'')+escapeHTML(value)+(selected.some(x=>key(x)===key(value))?' ✓':'')+'</button>').join('');
- host.innerHTML=chips+'<div class="bulk-picker-add"><input type="text" id="bulkGroup'+group+kind+'Manual" placeholder="'+(kind==='Colors'?'رنگ دلخواه را بنویس':'سایز دلخواه را بنویس')+'" autocomplete="off"><button type="button" class="action gray small-btn" data-bulk-add="'+kind+'" data-bulk-group="'+group+'">افزودن</button></div><div class="muted">انتخاب‌شده: '+(selected.length?selected.map(escapeHTML).join('، '):'هیچ‌کدام')+'</div>';
+ const palette=bulkChoicePalette(kind),ordered=[...palette.filter(v=>selected.some(x=>key(x)===key(v))),...palette.filter(v=>!selected.some(x=>key(x)===key(v)))];
+ const chips=ordered.map(value=>{const active=selected.some(x=>key(x)===key(value));return '<button type="button" class="bulk-choice-chip '+(active?'is-selected':'')+'" data-bulk-choice="'+kind+'" data-bulk-group="'+group+'" data-bulk-value="'+escapeHTML(value)+'" data-bulk-search-item data-search-value="'+escapeHTML(value.toLocaleLowerCase())+'">'+(kind==='Colors'?'<i class="bulk-color-dot" style="background:'+bulkColorHex(value)+'"></i>':'<span class="bulk-size-mark">#</span>')+escapeHTML(value)+(active?'<span class="bulk-chip-check">✓</span>':'')+'</button>';}).join('');
+ const title=kind==='Colors'?'رنگ‌ها را انتخاب کن':'سایزها را انتخاب کن',manual=kind==='Colors'?'رنگ دلخواه':'سایز دلخواه';
+ host.innerHTML='<div class="bulk-picker-heading"><b>'+title+'</b><span>'+selected.length+' انتخاب</span></div><input class="bulk-picker-search" type="search" id="bulkGroup'+group+kind+'Search" placeholder="جستجوی '+(kind==='Colors'?'رنگ':'سایز')+'..." autocomplete="off"><div class="bulk-choice-list">'+chips+'</div><div class="bulk-picker-selected">'+(selected.length?selected.map(v=>'<span>'+escapeHTML(v)+'</span>').join(''):'هنوز چیزی انتخاب نشده')+'</div><div class="bulk-picker-add"><input type="text" id="bulkGroup'+group+kind+'Manual" placeholder="'+manual+' را وارد کن" autocomplete="off"><button type="button" class="action gray small-btn" data-bulk-add="'+kind+'" data-bulk-group="'+group+'">افزودن</button></div><button type="button" class="bulk-picker-clear" data-bulk-clear="'+kind+'" data-bulk-group="'+group+'" '+(selected.length?'':'disabled')+'>پاک کردن انتخاب‌ها</button>';
  field.hidden=true;
 }
 function renderAllBulkPickers(){for(let n=1;n<=3;n++){renderBulkChoicePicker(n,'Colors');renderBulkChoicePicker(n,'Sizes');}}
@@ -1761,9 +1795,16 @@ function addBulkManualChoice(group,kind){
  field.value=values.join('، ');input.value='';renderBulkChoicePicker(group,kind);
 }
 document.addEventListener('click',event=>{
+ const clear=event.target.closest?.('[data-bulk-clear]');
+ if(clear){const group=clear.dataset.bulkGroup,kind=clear.dataset.bulkClear,field=$('bulkGroup'+group+kind);if(field)field.value='';renderBulkChoicePicker(group,kind);return;}
  const choice=event.target.closest?.('[data-bulk-choice]');
  if(choice){const group=choice.dataset.bulkGroup,kind=choice.dataset.bulkChoice,value=choice.dataset.bulkValue,field=$('bulkGroup'+group+kind),values=splitBulkValues(field.value),norm=normalizeSizeGroupValue(value),index=values.findIndex(x=>normalizeSizeGroupValue(x)===norm);if(index>=0)values.splice(index,1);else values.push(value);field.value=values.join('، ');renderBulkChoicePicker(group,kind);return;}
  const add=event.target.closest?.('[data-bulk-add]');if(add)addBulkManualChoice(add.dataset.bulkGroup,add.dataset.bulkAdd);
+});
+document.addEventListener('input',event=>{
+ const search=event.target.closest?.('.bulk-picker-search');if(!search)return;
+ const host=search.closest('.bulk-choice-picker'),query=normalizeSizeGroupValue(search.value);
+ host?.querySelectorAll('[data-bulk-search-item]').forEach(item=>{item.hidden=!!query&&!normalizeSizeGroupValue(item.dataset.searchValue).includes(query);});
 });
 document.addEventListener('keydown',event=>{const el=event.target;if(el?.id&&/^bulkGroup[123](Colors|Sizes)Manual$/.test(el.id)&&event.key==='Enter'){event.preventDefault();const m=el.id.match(/^bulkGroup([123])(Colors|Sizes)Manual$/);addBulkManualChoice(m[1],m[2]);}});
 
@@ -1822,8 +1863,8 @@ function buildBulkVariantMatrix(){
   rows.push({group:g.group,color,size,qty:existing?Math.max(0,Number(existing.stock)||0):g.qty,buy:existing?Number(existing.buy)||g.buy:g.buy,sell:existing?Number(existing.price)||g.sell:g.sell,existingId:existing?.id||'',existingStock:Number(existing?.stock)||0});
  })));
  const totalQty=rows.reduce((a,x)=>a+(Number(x.qty)||0),0);
- const table='<div class="bulk-matrix-toolbar"><b>تعداد ترکیب‌ها: '+rows.length+'</b><span>جمع موجودی جدول: <strong id="bulkMatrixTotal">'+money(totalQty)+'</strong></span></div><table class="bulk-matrix"><thead><tr><th>گروه</th><th>رنگ</th><th>سایز</th><th>تعداد</th><th>خرید</th><th>فروش</th><th>وضعیت</th></tr></thead><tbody>'+rows.map((x,i)=>'<tr><td>'+x.group+'</td><td>'+escapeHTML(x.color)+'</td><td>'+escapeHTML(x.size)+'</td><td><input class="bulk-matrix-input bulk-matrix-qty" type="number" min="0" step="1" inputmode="numeric" data-bulk-field="qty" data-bulk-index="'+i+'" value="'+x.qty+'"></td><td><input class="bulk-matrix-input" type="number" min="0" step="1" inputmode="numeric" data-bulk-field="buy" data-bulk-index="'+i+'" value="'+x.buy+'"></td><td><input class="bulk-matrix-input" type="number" min="0" step="1" inputmode="numeric" data-bulk-field="sell" data-bulk-index="'+i+'" value="'+x.sell+'"></td><td>'+(x.existingId?'<span class="bulk-variant-existing">ثبت‌شده · '+money(x.existingStock)+'</span>':'<span class="bulk-variant-new">جدید</span>')+'</td></tr>').join('')+'</tbody></table>';
- const host=$('bulkVariantMatrix');host.innerHTML='<div class="bulk-matrix-wrap">'+table+'</div><div class="muted">تعداد و قیمت خرید و فروش هر ترکیب را مستقل تغییر بده.</div>';host.dataset.rows=JSON.stringify(rows);host.dataset.signature=bulkMatrixSignature(groups);host.hidden=false;
+ const cards=rows.map((x,i)=>'<article class="bulk-variant-card"><div class="bulk-variant-card-head"><div class="bulk-variant-identity"><span class="bulk-color-dot" style="background:'+bulkColorHex(x.color)+'"></span><b>'+escapeHTML(x.color)+'</b><span class="bulk-variant-size">سایز '+escapeHTML(x.size)+'</span></div><span class="bulk-variant-status '+(x.existingId?'is-existing':'is-new')+'">'+(x.existingId?'ثبت‌شده':'جدید')+'</span></div><div class="bulk-variant-fields"><label>تعداد<input class="bulk-matrix-input bulk-matrix-qty" type="number" min="0" step="1" inputmode="numeric" data-bulk-field="qty" data-bulk-index="'+i+'" value="'+x.qty+'"></label><label>قیمت خرید<input class="bulk-matrix-input" type="number" min="0" step="1" inputmode="numeric" data-bulk-field="buy" data-bulk-index="'+i+'" value="'+x.buy+'"></label><label>قیمت فروش<input class="bulk-matrix-input" type="number" min="0" step="1" inputmode="numeric" data-bulk-field="sell" data-bulk-index="'+i+'" value="'+x.sell+'"></label></div>'+(x.existingId?'<div class="bulk-variant-history">موجودی قبلی: '+money(x.existingStock)+'</div>':'')+'</article>').join('');
+ const host=$('bulkVariantMatrix');host.innerHTML='<div class="bulk-matrix-toolbar"><b>ترکیب‌ها: '+rows.length+'</b><span>جمع تعداد: <strong id="bulkMatrixTotal">'+money(totalQty)+'</strong></span></div><div class="bulk-matrix-grid">'+cards+'</div><div class="muted">تعداد و قیمت هر ترکیب را جداگانه وارد کن؛ در موبایل نیازی به اسکرول افقی نیست.</div>';host.dataset.rows=JSON.stringify(rows);host.dataset.signature=bulkMatrixSignature(groups);host.hidden=false;
 }
 function readBulkMatrixRows(groups){
  const host=$('bulkVariantMatrix');let rows=[];try{rows=JSON.parse(host.dataset.rows||'[]')}catch(e){}
@@ -5530,7 +5571,7 @@ window.addEventListener('beforeunload',(event)=>{
 $('pCategory').addEventListener('change',()=>{updateProductSizeOptions(false);updateBulkSizePresetOptions();renderAllBulkPickers();});
 initializeBulkPickers();
 for(let n=1;n<=3;n++){const q=$('bulkGroup'+n+'Qty');if(q?.previousElementSibling)q.previousElementSibling.textContent='تعداد پیش‌فرض هر ترکیب';}
-const bulkMatrixHost=$('bulkVariantMatrix');if(bulkMatrixHost){const toolbar=document.createElement('div');toolbar.className='row';toolbar.style.marginTop='10px';toolbar.innerHTML='<button type="button" class="action purple" onclick="buildBulkVariantMatrix()">ساخت / به‌روزرسانی جدول ترکیب‌ها</button><button type="button" class="action gray" onclick="applyBulkDefaultQuantities()">اعمال تعداد پیش‌فرض به همه</button>';bulkMatrixHost.parentNode.insertBefore(toolbar,bulkMatrixHost);const note=document.createElement('p');note.className='muted';note.textContent='تعداد و قیمت خرید و فروش هر ترکیب را مستقل تغییر بده؛ سپس ثبت کالا را بزن.';bulkMatrixHost.insertAdjacentElement('afterend',note);}
+const bulkMatrixHost=$('bulkVariantMatrix');if(bulkMatrixHost){const toolbar=document.createElement('div');toolbar.className='row';toolbar.style.marginTop='10px';toolbar.innerHTML='<button type="button" class="action purple" onclick="buildBulkVariantMatrix()">نمایش ترکیب‌ها و قیمت‌ها</button><button type="button" class="action gray" onclick="applyBulkDefaultQuantities()">کپی تعداد پیش‌فرض برای همه ترکیب‌ها</button>';bulkMatrixHost.parentNode.insertBefore(toolbar,bulkMatrixHost);const note=document.createElement('p');note.className='muted';note.textContent='تعداد و قیمت خرید و فروش هر ترکیب را مستقل تغییر بده؛ سپس ثبت کالا را بزن.';bulkMatrixHost.insertAdjacentElement('afterend',note);}
 $('pName').addEventListener('input',()=>updateProductSizeOptions(true));
 updateProductSizeOptions(false);
 (async()=>{
