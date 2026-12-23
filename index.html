@@ -444,6 +444,14 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 #stockOverviewCard{background:#fbfcff}
 #stockSearchCard>h3{margin-top:4px}
 @media(max-width:600px){.stock-quick-nav{top:45px;padding:5px;gap:5px}.stock-quick-nav a{padding:7px 9px;font-size:10px}#products .card{padding:9px}#products .grid{gap:5px}}
+
+.recent-invoices-panel{padding:0;overflow:hidden}
+.recent-invoices-panel>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px;cursor:pointer;font-weight:700;color:#172554;user-select:none}
+.recent-invoices-panel>summary::-webkit-details-marker{display:none}
+.recent-invoices-panel>summary::after{content:"＋";font-size:20px;color:#4338ca;flex:none}
+.recent-invoices-panel[open]>summary::after{content:"−"}
+.recent-invoices-panel>summary small{font-weight:400;color:#64748b;font-size:12px}
+.recent-invoices-panel>#salesMini{padding:0 12px 12px}
 </style>
 </head>
 <body>
@@ -749,10 +757,10 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 </div>
 <button class="action green" onclick="completeSale()">ثبت نهایی و صدور فاکتور</button>
 </div>
-<div class="card">
-<h3>فاکتورهای اخیر</h3>
+<details class="card recent-invoices-panel">
+<summary><span>فاکتورهای اخیر</span><small>برای دیدن فاکتورها لمس کن</small></summary>
 <div id="salesMini"></div>
-</div>
+</details>
 </section>
 
 <section id="returns">
