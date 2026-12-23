@@ -1063,6 +1063,7 @@ let db={
 };
 
 let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false,lastSavedDB=null;
+let editingBulkGroupId='',editingBulkGroupNumber=1,editingBulkGroupOriginalQty=null,editingBulkGroupLegacyIds=[];
 let cameraZXingReader=null,cameraZXingLoading=null,cameraZXingControls=null;
 let voiceContext={lastProductIds:[],lastSection:'home',lastCustomer:''};
 let returnCameraStream=null,returnDetector=null,returnCameraTimer=null,returnScanBusy=false;
@@ -1626,6 +1627,7 @@ function clearProduct(){
  const matrix=$('bulkVariantMatrix');if(matrix){matrix.innerHTML='';delete matrix.dataset.rows;}
  const saveButton=document.querySelector('.product-save-primary');if(saveButton)saveButton.textContent='ثبت کالا';
  const title=$('pTitle');if(title)title.textContent='ثبت کالا / تنوع جدید';
+ editingBulkGroupId='';editingBulkGroupNumber=1;editingBulkGroupOriginalQty=null;editingBulkGroupLegacyIds=[];
  updateBulkSizePresetOptions();
 }
 function findModelId(name,category,brand){
@@ -1777,29 +1779,46 @@ function buildBulkVariantMatrix(){
  $('bulkVariantMatrix').dataset.rows=JSON.stringify(rows);
 }
 async function saveEditedVariantFromGroups(){
- const id=$('pId').value,old=db.products.find(x=>x.id===id);
- if(!old)return alert('کالای مورد ویرایش پیدا نشد؛ دوباره از فهرست انبار انتخاب کن.');
- const sizes=splitBulkValues($('bulkGroup1Sizes').value),colors=splitBulkValues($('bulkGroup1Colors').value);
- if(sizes.length!==1||colors.length!==1)return alert('برای ویرایش فقط یک سایز و یک رنگ وارد کن.');
- const buy=Number($('bulkGroup1Buy').value),price=Number($('bulkGroup1Sell').value),stock=Number($('bulkGroup1Qty').value),minStock=Number($('pMin').value);
- if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(price)||price<0)return alert('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشد.');
- if(!Number.isInteger(stock)||stock<0||!Number.isInteger(minStock)||minStock<0)return alert('موجودی و حد هشدار باید عدد صحیح و غیرمنفی باشند.');
+ const id=$('pId').value,selected=db.products.find(x=>x.id===id);
+ if(!selected)return alert('کالای مورد ویرایش پیدا نشد؛ دوباره از فهرست انبار انتخاب کن.');
+ const groupNo=editingBulkGroupNumber||1;
+ const sizes=splitBulkValues($('bulkGroup'+groupNo+'Sizes').value),colors=splitBulkValues($('bulkGroup'+groupNo+'Colors').value);
+ if(!sizes.length||!colors.length)return alert('برای این گروه حداقل یک سایز و یک رنگ وارد کن.');
+ const buy=Number($('bulkGroup'+groupNo+'Buy').value),sell=Number($('bulkGroup'+groupNo+'Sell').value),qty=Number($('bulkGroup'+groupNo+'Qty').value),minStock=Number($('pMin').value);
+ if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(sell)||sell<0)return alert('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشند.');
+ if(!Number.isInteger(qty)||qty<0||!Number.isInteger(minStock)||minStock<0)return alert('تعداد و حد هشدار باید عدد صحیح و غیرمنفی باشند.');
  const name=$('pName').value.trim();if(!name)return alert('نام کالا الزامی است.');
- const duplicate=db.products.find(x=>x.id!==id&&x.active!==false&&(x.modelId||x.id)===(old.modelId||old.id)&&String(x.color||'').trim()===colors[0]&&normalizeSizeGroupValue(x.size)===normalizeSizeGroupValue(sizes[0]));
- if(duplicate)return alert('این ترکیب رنگ و سایز برای همین مدل قبلاً ثبت شده است.');
- const barcode=normalizeBarcode(old.barcode||''),snapshot=JSON.stringify(db),delta=stock-(Number(old.stock)||0);
- Object.assign(old,{
-  name,category:$('pCategory').value.trim(),brand:$('pBrand').value.trim(),
-  fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),
-  color:colors[0],size:sizes[0],buy,price,stock,min:minStock,barcode,active:true,updatedAt:Date.now()
- });
- if(delta>0)addInventoryLot(old,delta,buy,'افزایش موجودی از ویرایش کالا');
- else if(delta<0)takeInventoryCost(old,Math.abs(delta));
- if(delta)addStockMovement(old,delta,'اصلاح از فرم کالا','تغییر موجودی هنگام ویرایش کالا');
- log('ویرایش کالا',name+' / '+colors[0]+' / '+sizes[0]);
+ const modelId=selected.modelId||selected.id;
+ const members=editingBulkGroupLegacyIds.length?db.products.filter(x=>editingBulkGroupLegacyIds.includes(x.id)):db.products.filter(x=>x.bulkGroupInfo?.id===editingBulkGroupId);
+ const memberIds=new Set(members.map(x=>x.id)),desired=[];
+ for(const color of colors)for(const size of sizes)desired.push({color,size});
+ const unique=new Set(desired.map(x=>x.color+'\u0000'+normalizeSizeGroupValue(x.size)));
+ if(unique.size!==desired.length)return alert('ترکیب رنگ و سایز تکراری وارد شده است.');
+ for(const item of desired){
+  const duplicate=db.products.find(x=>x.active!==false&&!memberIds.has(x.id)&&(x.modelId||x.id)===modelId&&String(x.color||'').trim()===item.color&&normalizeSizeGroupValue(x.size)===normalizeSizeGroupValue(item.size));
+  if(duplicate)return alert('ترکیب '+item.color+' / '+item.size+' قبلاً برای این مدل ثبت شده است.');
+ }
+ const qtyChanged=editingBulkGroupOriginalQty!==null&&qty!==Number(editingBulkGroupOriginalQty);
+ const snapshot=JSON.stringify(db),groupId=editingBulkGroupId||uid();
+ const groupInfo={id:groupId,number:groupNo,sizes:[...sizes],colors:[...colors],buy,sell,qty},nextMembers=[];
+ for(const item of desired){
+  let variant=members.find(x=>String(x.color||'').trim()===item.color&&normalizeSizeGroupValue(x.size)===normalizeSizeGroupValue(item.size));
+  if(variant){
+   const delta=qtyChanged?qty-(Number(variant.stock)||0):0;
+   Object.assign(variant,{name,modelId,category:$('pCategory').value.trim(),brand:$('pBrand').value.trim(),fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),color:item.color,size:item.size,buy,price:sell,min:minStock,active:true,bulkGroupInfo:groupInfo,updatedAt:Date.now()});
+   if(delta>0)addInventoryLot(variant,delta,buy,'افزایش موجودی از ویرایش گروه سایزی');
+   else if(delta<0)takeInventoryCost(variant,Math.abs(delta));
+   if(delta)addStockMovement(variant,delta,'اصلاح از فرم کالا','تغییر تعداد هنگام ویرایش گروه سایزی');
+  }else{
+   variant={id:uid(),modelId,name,category:$('pCategory').value.trim(),brand:$('pBrand').value.trim(),fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),color:item.color,size:item.size,buy,price:sell,stock:qty,min:minStock,barcode:'',active:true,bulkGroupInfo:groupInfo,createdAt:Date.now(),updatedAt:Date.now()};
+   db.products.push(variant);if(qty)addStockMovement(variant,qty,'موجودی اولیه','افزودن ترکیب از ویرایش گروه سایزی');
+  }
+  nextMembers.push(variant);log('ویرایش گروه سایزی',name+' / '+item.color+' / '+item.size);
+ }
+ members.filter(x=>!nextMembers.some(v=>v.id===x.id)).forEach(x=>{delete x.bulkGroupInfo;});
  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return false;}
- if(!await commitCriticalMutation(snapshot,'ویرایش کالا'))return false;
- clearProduct();refresh();alert('تغییرات کالا ذخیره شد.');return true;
+ if(!await commitCriticalMutation(snapshot,'ویرایش گروه سایزی'))return false;
+ clearProduct();refresh();alert('اطلاعات گروه '+groupNo+' و همه ترکیب‌های آن ذخیره شد.');return true;
 }
 async function saveBulkVariants(){
  if($('pId').value)return saveEditedVariantFromGroups();
@@ -1820,9 +1839,10 @@ async function saveBulkVariants(){
  const minStock=num($('pMin').value),modelId=$('pModelId').value||findModelId(name,category,brand);
  const newRows=rows.filter(x=>!x.existingId);
  if(!newRows.length)return alert('تمام ترکیب‌های این مدل قبلاً ثبت شده‌اند؛ تنوع جدیدی برای ثبت وجود ندارد.');
- const bulkSnapshot=JSON.stringify(db),created=[];
+ const bulkSnapshot=JSON.stringify(db),created=[],groupIds=new Map(groups.map(g=>[g.group,uid()]));
  newRows.forEach(v=>{
-  const p={id:uid(),modelId,name,category,fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),brand,color:v.color,size:v.size,buy:v.buy,price:v.sell,stock:v.qty,min:minStock,barcode:'',active:true,createdAt:Date.now(),updatedAt:Date.now()};
+  const g=groups.find(x=>x.group===v.group),groupInfo={id:groupIds.get(v.group),number:v.group,sizes:[...(g?.sizes||[])],colors:[...(g?.colors||[])],buy:v.buy,sell:v.sell,qty:v.qty};
+  const p={id:uid(),modelId,name,category,fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),brand,color:v.color,size:v.size,buy:v.buy,price:v.sell,stock:v.qty,min:minStock,barcode:'',active:true,bulkGroupInfo:groupInfo,createdAt:Date.now(),updatedAt:Date.now()};
   db.products.push(p);if(p.stock)addStockMovement(p,p.stock,'موجودی اولیه','ثبت گروهی سه گروه سایزبندی');created.push(p);
   log('ثبت گروهی کالا',name+' / '+v.color+' / '+v.size+' / بدون بارکد');
  });
@@ -1835,39 +1855,46 @@ async function saveBulkVariants(){
  refresh();alert(created.length+' تنوع جدید بدون بارکد ثبت شد؛ بعداً از انبار می‌توانی به واحدهای موجود بارکد اختصاص بدهی.');
 }
 function editProduct(id){
- let p=db.products.find(x=>x.id===id);
- if(!p)return;
- $('pId').value=p.id;
- $('pModelId').value=p.modelId||'';
- $('pName').value=p.name;
+ const p=db.products.find(x=>x.id===id);if(!p)return;
+ $('pId').value=p.id;$('pModelId').value=p.modelId||'';$('pName').value=p.name||'';
  if(p.category&&!Array.from($('pCategory').options).some(o=>o.value===p.category))$('pCategory').add(new Option(p.category,p.category));
- $('pCategory').value=p.category||'';
- $('pBrand').value=p.brand||'';
- $('pFit').value=p.fit||'';
- $('pPrint').value=p.print||'';$('pFabric').value=p.fabric||'';$('pDetail').value=p.detail||'';
- if($('pColor'))$('pColor').value=p.color||'';
- if($('pSize'))$('pSize').value=p.size||'';
- if($('pBuy'))$('pBuy').value=p.buy;
- if($('pPrice'))$('pPrice').value=p.price;
- if($('pStock'))$('pStock').value=p.stock;
- $('pMin').value=p.min??2;
- $('pBarcode').value=p.barcode;
+ $('pCategory').value=p.category||'';$('pBrand').value=p.brand||'';
+ $('pFit').value=p.fit||'';$('pPrint').value=p.print||'';$('pFabric').value=p.fabric||'';$('pDetail').value=p.detail||'';
+ $('pMin').value=p.min??2;$('pBarcode').value=p.barcode||'';
  updateBulkSizePresetOptions();
+ let info=p.bulkGroupInfo||null,groupNo=info?.number,siblings=[];
+ if(info?.id)siblings=db.products.filter(x=>x.bulkGroupInfo?.id===info.id);
+ else{
+  const modelId=p.modelId||p.id,defaultGroups={1:['35','40','45'],2:['50','55'],3:['60','65']};
+  const allPresetSizes=Object.values(defaultGroups).flat(),normalized=normalizeSizeGroupValue(p.size);
+  groupNo=Object.keys(defaultGroups).map(Number).find(n=>defaultGroups[n].includes(normalized))||1;
+  const presetSet=defaultGroups[groupNo];
+  siblings=db.products.filter(x=>(x.modelId||x.id)===modelId&&Number(x.buy||0)===Number(p.buy||0)&&Number(x.price||0)===Number(p.price||0)&&
+   (presetSet.includes(normalizeSizeGroupValue(x.size))||(!allPresetSizes.includes(normalized)&&!allPresetSizes.includes(normalizeSizeGroupValue(x.size)))));
+  if(!siblings.some(x=>x.id===p.id))siblings=[p];
+  info={number:groupNo,sizes:[...new Set(siblings.map(x=>String(x.size||'').trim()).filter(Boolean))],colors:[...new Set(siblings.map(x=>String(x.color||'').trim()).filter(Boolean))],buy:Number(p.buy)||0,sell:Number(p.price)||0,qty:Number(p.stock)||0};
+ }
+ groupNo=Number(groupNo)||1;
+ editingBulkGroupNumber=groupNo;editingBulkGroupId=info?.id||uid();
+ editingBulkGroupLegacyIds=info?.id?[]:siblings.map(x=>x.id);
+ editingBulkGroupOriginalQty=Number(info?.qty??p.stock)||0;
  for(let n=1;n<=3;n++){
-  const details=$('bulkGroup'+n+'Preset')?.closest('details');if(details)details.open=n===1;
+  const details=$('bulkGroup'+n+'Preset')?.closest('details');if(details)details.open=n===groupNo;
   ['Sizes','Colors','Buy','Sell'].forEach(suffix=>{const el=$('bulkGroup'+n+suffix);if(el)el.value='';});
   const qty=$('bulkGroup'+n+'Qty');if(qty)qty.value='0';
+  const preset=$('bulkGroup'+n+'Preset');if(preset)preset.value='manual';
  }
- $('bulkGroup1Sizes').value=p.size||'';
- $('bulkGroup1Colors').value=p.color||'';
- $('bulkGroup1Buy').value=Number(p.buy)||0;
- $('bulkGroup1Sell').value=Number(p.price)||0;
- $('bulkGroup1Qty').value=Number(p.stock)||0;
- $('bulkGroup1Preset').value='manual';
+ const sizes=info?.sizes?.length?info.sizes:[...new Set(siblings.map(x=>String(x.size||'').trim()).filter(Boolean))];
+ const colors=info?.colors?.length?info.colors:[...new Set(siblings.map(x=>String(x.color||'').trim()).filter(Boolean))];
+ $('bulkGroup'+groupNo+'Sizes').value=sizes.join('، ');
+ $('bulkGroup'+groupNo+'Colors').value=colors.join('، ');
+ $('bulkGroup'+groupNo+'Buy').value=Number(info?.buy??p.buy)||0;
+ $('bulkGroup'+groupNo+'Sell').value=Number(info?.sell??p.price)||0;
+ $('bulkGroup'+groupNo+'Qty').value=Number(info?.qty??p.stock)||0;
  const saveButton=document.querySelector('.product-save-primary');if(saveButton)saveButton.textContent='ذخیره تغییرات';
- $('pTitle').textContent='ویرایش کالا';
+ $('pTitle').textContent='ویرایش گروه سایزی '+groupNo;
  $('products').scrollIntoView({behavior:'smooth'});
- $('bulkGroup1Colors').focus();
+ $('bulkGroup'+groupNo+'Colors').focus();
 }
 async function deleteProduct(id){
  const p=db.products.find(x=>x.id===id);
