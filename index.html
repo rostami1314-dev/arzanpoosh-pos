@@ -644,7 +644,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="bulk-size-group">
 <h4>گروه اول سایزها</h4>
 <div class="grid">
- <div><label>سایزهای گروه اول</label><input id="bulkGroup1Sizes" placeholder="مثلاً ۳۵، ۴۰، ۴۵"></div>
+ <div><label>سایزهای گروه اول</label><select aria-label="انتخاب سایزبندی آماده گروه اول" onchange="setBulkSizePreset(1,this.value)"><option value="">انتخاب سایزبندی آماده یا دستی</option><option value="kids">آماده: بچگانه (۳۰ تا ۷۰)</option><option value="pants">آماده: شلوار (۴۵ تا ۱۰۵)</option><option value="clothes">آماده: لباس (S تا XXXL)</option><option value="free">آماده: فری‌سایز</option><option value="manual">ورود دستی</option></select><input id="bulkGroup1Sizes" list="bulkSizeSuggestions" placeholder="سایزها را انتخاب یا دستی وارد کن؛ با ویرگول جدا کن"></div>
  <div><label>رنگ‌های گروه اول</label><input id="bulkGroup1Colors" placeholder="مثلاً مشکی، سفید، کرم"></div>
  <div><label>قیمت خرید (تومان)</label><input id="bulkGroup1Buy" type="number" min="0" placeholder="قیمت خرید"></div>
  <div><label>قیمت فروش (تومان)</label><input id="bulkGroup1Sell" type="number" min="0" placeholder="قیمت فروش"></div>
@@ -653,7 +653,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="bulk-size-group">
 <h4>گروه دوم سایزها</h4>
 <div class="grid">
- <div><label>سایزهای گروه دوم</label><input id="bulkGroup2Sizes" placeholder="مثلاً ۵۰، ۵۵"></div>
+ <div><label>سایزهای گروه دوم</label><select aria-label="انتخاب سایزبندی آماده گروه دوم" onchange="setBulkSizePreset(2,this.value)"><option value="">انتخاب سایزبندی آماده یا دستی</option><option value="kids">آماده: بچگانه (۳۰ تا ۷۰)</option><option value="pants">آماده: شلوار (۴۵ تا ۱۰۵)</option><option value="clothes">آماده: لباس (S تا XXXL)</option><option value="free">آماده: فری‌سایز</option><option value="manual">ورود دستی</option></select><input id="bulkGroup2Sizes" list="bulkSizeSuggestions" placeholder="سایزها را انتخاب یا دستی وارد کن؛ با ویرگول جدا کن"></div>
  <div><label>رنگ‌های گروه دوم</label><input id="bulkGroup2Colors" placeholder="مثلاً مشکی، سفید"></div>
  <div><label>قیمت خرید (تومان)</label><input id="bulkGroup2Buy" type="number" min="0" placeholder="قیمت خرید"></div>
  <div><label>قیمت فروش (تومان)</label><input id="bulkGroup2Sell" type="number" min="0" placeholder="قیمت فروش"></div>
@@ -662,12 +662,13 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="bulk-size-group">
 <h4>گروه سوم سایزها</h4>
 <div class="grid">
- <div><label>سایزهای گروه سوم</label><input id="bulkGroup3Sizes" placeholder="مثلاً ۶۰، ۶۵"></div>
+ <div><label>سایزهای گروه سوم</label><select aria-label="انتخاب سایزبندی آماده گروه سوم" onchange="setBulkSizePreset(3,this.value)"><option value="">انتخاب سایزبندی آماده یا دستی</option><option value="kids">آماده: بچگانه (۳۰ تا ۷۰)</option><option value="pants">آماده: شلوار (۴۵ تا ۱۰۵)</option><option value="clothes">آماده: لباس (S تا XXXL)</option><option value="free">آماده: فری‌سایز</option><option value="manual">ورود دستی</option></select><input id="bulkGroup3Sizes" list="bulkSizeSuggestions" placeholder="سایزها را انتخاب یا دستی وارد کن؛ با ویرگول جدا کن"></div>
  <div><label>رنگ‌های گروه سوم</label><input id="bulkGroup3Colors" placeholder="مثلاً مشکی، سفید"></div>
  <div><label>قیمت خرید (تومان)</label><input id="bulkGroup3Buy" type="number" min="0" placeholder="قیمت خرید"></div>
  <div><label>قیمت فروش (تومان)</label><input id="bulkGroup3Sell" type="number" min="0" placeholder="قیمت فروش"></div>
  <div><label>تعداد برای هر سایز و رنگ</label><input id="bulkGroup3Qty" type="number" min="0" step="1" value="0"></div>
 </div></div>
+<datalist id="bulkSizeSuggestions"><option value="۳۰"></option><option value="۳۵"></option><option value="۴۰"></option><option value="۴۵"></option><option value="۵۰"></option><option value="۵۵"></option><option value="۶۰"></option><option value="۶۵"></option><option value="۷۰"></option><option value="۷۵"></option><option value="۸۰"></option><option value="۸۵"></option><option value="۹۰"></option><option value="۹۵"></option><option value="۱۰۰"></option><option value="۱۰۵"></option><option value="S"></option><option value="M"></option><option value="L"></option><option value="XL"></option><option value="XXL"></option><option value="XXXL"></option><option value="فری‌سایز"></option></datalist>
 <div id="bulkVariantMatrix" class="tablewrap" hidden></div>
 <p class="muted">با زدن دکمه «ثبت کالا» ترکیب‌های رنگ و سایز به‌صورت خودکار بررسی و ثبت می‌شوند؛ نیازی به ساخت جدول یا ثبت جداگانه نیست.</p>
 </div>
@@ -1702,6 +1703,18 @@ function splitBulkValues(value){
 }
 function normalizeSizeGroupValue(value){
  return String(value??'').trim().replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))).toLowerCase();
+}
+function setBulkSizePreset(group,value){
+ const field=$('bulkGroup'+group+'Sizes');if(!field)return;
+ const presets={
+  kids:['۳۰','۳۵','۴۰','۴۵','۵۰','۵۵','۶۰','۶۵','۷۰'],
+  pants:['۴۵','۵۰','۵۵','۶۰','۶۵','۷۰','۷۵','۸۰','۸۵','۹۰','۹۵','۱۰۰','۱۰۵'],
+  clothes:['S','M','L','XL','XXL','XXXL'],
+  free:['فری‌سایز'],
+  manual:[]
+ };
+ if(Object.prototype.hasOwnProperty.call(presets,value))field.value=presets[value].join('، ');
+ if(value==='manual')field.focus();
 }
 function readBulkSizeGroups(){
  const groups=[];
