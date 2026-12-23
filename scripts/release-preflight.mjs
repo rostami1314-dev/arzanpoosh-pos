@@ -38,7 +38,7 @@ const checks = [
   ['اسکرول افقی محدود به محفظه جدول‌ها', html.includes('.tablewrap,.table-wrap,.invoice-table-wrap,.cardex-table-wrap{') && html.includes('overflow-x:auto;overflow-y:hidden')],
   ['بانک بارکد داخلی و سری افزایشی', /function appendBarcodeBank\(/.test(html) && /function barcodeBankCode\(/.test(html) && /function ensureBarcodeBank\(/.test(html)],
   ['چرخه تخصیص، آزادسازی و بازنشستگی بارکد', /function assignUnitBarcode\(/.test(html) && /function releaseUnitBarcode\(/.test(html) && /function retireUnitBarcode\(/.test(html)],
-  ['بازگشت بارکد در ابطال فاکتور', /returnUnitBarcodeToBank\(unit,/.test(html) && /async function voidSale\(/.test(html)],
+  ['حفظ بارکد همان واحد در ابطال فاکتور', /async function voidSale\(/.test(html) && /ابطال فروش همان واحد فیزیکی را به انبار برمی‌گرداند/.test(html) && !/returnUnitBarcodeToBank\(unit,/.test(html)],
   ['جلوگیری از دوباره‌نویسی کلیدهای تکراری فروش', /idempotencyKey/.test(html) && /saleProcessing/.test(html)],
   ['تأیید تکمیل واقعی ذخیره IndexedDB', /await flushPrimarySaves\(\)/.test(html) && /primaryPut\(serialized\)\)\.then/.test(html)],
   ['گردش ناخالص صندوق و داشبورد خالص', /گردش صندوق باید دریافت واقعی اولیه/.test(html) && /شاخص‌های داشبورد خالص‌اند/.test(html)],
