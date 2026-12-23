@@ -64,14 +64,13 @@ const checks = [
   ['گروه‌بندی قیمت سایزها در ثبت انبار', /function saveBulkVariants\(/.test(html) && /function readBulkSizeGroups\(/.test(html) && ['Sizes','Colors','Buy','Sell'].every(suffix => [1,2,3].every(n => html.includes('id="bulkGroup'+n+suffix+'"')))],
   ['افزودن گروه سایز هم‌قیمت به فاکتور خرید', /function addPurchaseSizePriceGroup\(/.test(html) && /buyPriceGroupTarget/.test(html)],
   ['نبود تولید تصادفی بارکد', !/function makeEAN\(/.test(html) && /function makeBarcode\(\)[\s\S]{0,180}freeBarcodeBankEntries\(\)/.test(html)],
-  ['انتخابگر لمسی چندانتخابی رنگ و سایز', /function initializeBulkPickers\(/.test(html) && /function renderBulkChoicePicker\(/.test(html) && /data-bulk-choice/.test(html) && /renderAllBulkPickers\(\)/.test(html)],
-  ['ساخت جدول ترکیب‌ها و ورود دستی رنگ و سایز', /function buildBulkVariantMatrix\(/.test(html) && html.includes("host.id='bulkGroup'+group+kind+'Picker'").test(html) && /data-bulk-add/.test(html)],
-  ['تعداد مستقل برای هر ترکیب و عدم تقسیم خودکار', /data-bulk-field="qty"/.test(html) && /function readBulkMatrixRows\(/.test(html) && /تعداد پیش‌فرض هر ترکیب/.test(html) && !html.includes('distributeBulkGroupQuantity(g.qty')],
-  ['قیمت خرید و فروش مستقل برای هر ترکیب', /data-bulk-field="buy"/.test(html) && /data-bulk-field="sell"/.test(html) && /const targetQty=item\.qty,buy=item\.buy,sell=item\.sell/.test(html)],
-  ['حفظ گردش انبار در ویرایش جدول', /addStockMovement\(variant,delta/.test(html) && /commitCriticalMutation\(snapshot,'ویرایش گروه سایزی'\)/.test(html)],
-  ['ثبت گروهی با لایه بهای تمام‌شده FIFO', /addInventoryLot\(p,p\.stock,p\.buy,'موجودی اولیه ثبت گروهی'\)/.test(html)],
-  ['همگام‌سازی تعداد واحدهای قابل فروش و بارکد با موجودی ترکیب', /syncProductUnits\(variant\)/.test(html) && /syncProductUnits\(p\)/.test(html) && /function syncProductUnits\(/.test(html)
-
+  ['انتخابگر لمسی چندانتخابی رنگ و سایز', html.includes('function initializeBulkPickers(') && html.includes('function renderBulkChoicePicker(') && html.includes('data-bulk-choice') && html.includes('renderAllBulkPickers()')],
+  ['ساخت جدول ترکیب‌ها و ورود دستی رنگ و سایز', html.includes('function buildBulkVariantMatrix(') && html.includes("host.id='bulkGroup'+group+kind+'Picker'") && html.includes('data-bulk-add')],
+  ['تعداد مستقل برای هر ترکیب و عدم تقسیم خودکار', html.includes('data-bulk-field="qty"') && html.includes('function readBulkMatrixRows(') && html.includes('تعداد پیش‌فرض هر ترکیب') && !html.includes('distributeBulkGroupQuantity(g.qty')],
+  ['قیمت خرید و فروش مستقل برای هر ترکیب', html.includes('data-bulk-field="buy"') && html.includes('data-bulk-field="sell"') && html.includes('const targetQty=item.qty,buy=item.buy,sell=item.sell')],
+  ['حفظ گردش انبار در ویرایش جدول', html.includes('addStockMovement(variant,delta') && html.includes("commitCriticalMutation(snapshot,'ویرایش گروه سایزی')")],
+  ['ثبت گروهی با لایه بهای تمام‌شده FIFO', html.includes("addInventoryLot(p,p.stock,p.buy,'موجودی اولیه ثبت گروهی')")],
+  ['همگام‌سازی تعداد واحدهای قابل فروش و بارکد با موجودی ترکیب', html.includes('syncProductUnits(variant)') && html.includes('syncProductUnits(p)') && html.includes('function syncProductUnits(')]
 ];
 
 let failed = false;
