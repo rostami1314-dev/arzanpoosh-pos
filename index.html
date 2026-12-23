@@ -568,7 +568,9 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="grid">
 <div><label>دسته‌بندی</label><select id="pCategory"><option value="">انتخاب دسته‌بندی</option><option value="بچگانه" selected>بچگانه</option><option value="زنانه">زنانه</option><option value="مردانه">مردانه</option><option value="سایر">سایر</option></select></div>
 <div><label>برند / تولیدی</label><input id="pBrand" list="brandOptions" placeholder="انتخاب یا تایپ برند"></div>
-<div><label for="pColor">رنگ</label><input id="pColor" list="colorOptions" placeholder="انتخاب یا تایپ رنگ">
+<datalist id="colorOptions">
+<option value="مشکی"><option value="سفید"><option value="طوسی"><option value="ذغالی"><option value="کرم"><option value="نسکافه‌ای"><option value="قهوه‌ای"><option value="شیری"><option value="استخوانی"><option value="بژ"><option value="شتری"><option value="سرمه‌ای"><option value="آبی"><option value="آبی روشن"><option value="آبی تیره"><option value="جین"><option value="آسمانی"><option value="فیروزه‌ای"><option value="سبز"><option value="سبز زیتونی"><option value="سبز یشمی"><option value="سبز سدری"><option value="قرمز"><option value="زرشکی"><option value="صورتی"><option value="گلبهی"><option value="یاسی"><option value="بنفش"><option value="نارنجی"><option value="زرد"><option value="طلایی"><option value="نقره‌ای"><option value="مسی"><option value="لیمویی"><option value="آجری"><option value="کله‌غازی"><option value="چند رنگ"><option value="طرح‌دار"><option value="سایر">
+</datalist>
 <datalist id="colorOptions">
 <option value="مشکی"><option value="سفید"><option value="طوسی"><option value="ذغالی"><option value="کرم"><option value="نسکافه‌ای"><option value="قهوه‌ای"><option value="شیری"><option value="استخوانی"><option value="بژ"><option value="شتری"><option value="سرمه‌ای"><option value="آبی"><option value="آبی روشن"><option value="آبی تیره"><option value="جین"><option value="آسمانی"><option value="فیروزه‌ای"><option value="سبز"><option value="سبز زیتونی"><option value="سبز یشمی"><option value="سبز سدری"><option value="قرمز"><option value="زرشکی"><option value="صورتی"><option value="گلبهی"><option value="یاسی"><option value="بنفش"><option value="نارنجی"><option value="زرد"><option value="طلایی"><option value="نقره‌ای"><option value="مسی"><option value="لیمویی"><option value="آجری"><option value="کله‌غازی"><option value="چند رنگ"><option value="طرح‌دار"><option value="سایر">
 </datalist>
@@ -576,10 +578,10 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div><label>طرح / نوع چاپ</label><input id="pPrint" list="printOptions" placeholder="انتخاب یا تایپ طرح چاپ"></div>
 <div><label>جنس پارچه</label><input id="pFabric" list="fabricOptions" placeholder="انتخاب یا تایپ جنس پارچه"></div>
 <div><label>ویژگی ظاهری / جزئیات</label><input id="pDetail" list="detailOptions" placeholder="انتخاب یا تایپ ویژگی"></div>
-<div><label>سایز</label><select id="pSize"><option value="">ابتدا دسته‌بندی و نوع کالا را انتخاب کنید</option></select></div>
-<div><label>قیمت خرید (تومان)</label><input id="pBuy" type="number" min="0"></div>
-<div><label>قیمت فروش (تومان)</label><input id="pPrice" type="number" min="0"></div>
-<div><label>موجودی اولیه / اصلاح موجودی</label><input id="pStock" type="number" min="0" step="1" list="stockPresets" placeholder="انتخاب تعداد یا ورود دستی"><datalist id="stockPresets"><option value="6"><option value="8"><option value="12"><option value="18"><option value="24"><option value="30"><option value="36"><option value="42"><option value="48"></datalist></div>
+
+
+
+
 <div><label>حد هشدار موجودی</label><input id="pMin" type="number" min="0" value="2"></div>
 </div>
 <label>بارکد (فعلاً خالی بگذار؛ بعداً از انبار بارکد اختصاص بده)</label>
