@@ -67,6 +67,7 @@ function applyDelta(currentState,delta){
   let malformed=false;
   for(const row of rows){if(!row||row.id==null||map.has(String(row.id))){malformed=true;break;}map.set(String(row.id),row);}
   if(malformed){conflicts.push({type:'duplicate-or-invalid-local-ids',collection:key});continue;}
+  let safe=true;
   const uniqueFields=UNIQUE_FIELDS[key]||[];
   for(const field of uniqueFields){
    const seen=new Map();
@@ -90,7 +91,6 @@ function applyDelta(currentState,delta){
   if(APPEND_ONLY.has(key)&&(change.before.length||change.deleteIds.length)){
    conflicts.push({type:'append-only-record-modification',collection:key});continue;
   }
-  let safe=true;
   for(const [id,base] of beforeMap){if(!map.has(id)||!equal(map.get(id),base)){safe=false;break;}}
   if(!safe){conflicts.push({type:'row-changed',collection:key});continue;}
   for(const row of change.upsert){
