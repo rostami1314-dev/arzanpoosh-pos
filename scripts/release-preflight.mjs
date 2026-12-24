@@ -29,6 +29,7 @@ const checks = [
   ['رابط انتقال آزمایشی بدون ادغام خودکار', html.includes('runDriveSyncPrototype') && html.includes('driveSyncInboxList') && html.includes('بررسی و اعمال ایمن')],
   ['رمزگذاری سرتاسری عملیات همگام‌سازی با عبارت مشترک', html.includes('ArzanPooshSyncCrypto.createKeyring') && html.includes('driveSyncPassphrase')],
   ['موتور ادغام سه‌طرفه محافظه‌کارانه', html.includes('ArzanPooshSyncMerge.applyDelta') && html.includes('sync-merge.js')],
+  ['تنظیم شناسه OAuth ویندوز از داخل برنامه', html.includes('saveDriveDesktopOAuthConfig') && html.includes('desktopOAuthSetup')],
 
   ['ذخیره‌سازی اصلی و IndexedDB', /initializePrimaryStorage/.test(html) && /indexedDB/.test(html)],
   ['بارگذاری موتور دفتر تغییرات مستقل', html.includes('src/sync-journal.js') && html.includes('createDelta')],
