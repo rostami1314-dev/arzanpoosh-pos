@@ -6603,6 +6603,7 @@ async function applyRemoteSyncOperation(operationId){
   alert('تغییرات با بررسی نسخه پایه و به‌صورت اتمیک روی این دستگاه اعمال شد.');
   await renderSyncInboxList();
  }catch(error){alert('اعمال تغییرات انجام نشد: '+(error.message||'خطای نامشخص'));await renderSyncInboxList();}
+ finally{remoteApplyBusy=false;}
 }
 async function updateDesktopOAuthPanel(){
  const panel=$('desktopOAuthSetup');if(!panel)return;
