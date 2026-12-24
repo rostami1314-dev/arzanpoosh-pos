@@ -12,8 +12,8 @@ function entry(operationId, deviceId, sequence, collections={}) {
 
 test('flags all remote operations for manual review and never auto-applies', () => {
   const result = analyzeBatch([
-    entry('op-1','phone',1,{sales:{mode:'by-id',upsert:[{id:'s1'}],deleteIds:[]}}),
-    entry('op-2','laptop',1,{products:{mode:'by-id',upsert:[{id:'p1'}],deleteIds:[]}})
+    entry('op-1','phone',1,{sales:{mode:'by-id',before:[],upsert:[{id:'s1'}],deleteIds:[]}}),
+    entry('op-2','laptop',1,{products:{mode:'by-id',before:[],upsert:[{id:'p1'}],deleteIds:[]}})
   ], 'local');
   assert.equal(result.received, 2);
   assert.equal(result.reviewRequiredCount, 2);
