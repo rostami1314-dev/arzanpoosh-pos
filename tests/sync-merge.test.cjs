@@ -54,3 +54,17 @@ test('append-only collections cannot be replaced with deleted or edited records'
  assert.equal(result.ok,false);
  assert.ok(result.conflicts.some(x=>x.type==='append-only-collection-without-stable-ids'));
 });
+
+test('bootstrap snapshots apply only to a completely empty peer',()=>{
+ const before=JSON.stringify({products:[],sales:[],cash:{opening:0},settings:{pin:'local'}});
+ const after=JSON.stringify({products:[{id:'p1',stock:2}],sales:[{id:'s1',total:50}],cash:{opening:0},settings:{pin:'local'}});
+ const delta=createDelta(before,after);delta.bootstrap=true;delta.bootstrapCollections=['products','sales'];
+ const empty={products:[],sales:[],cash:{opening:0},settings:{pin:'different-local-pin'}};
+ const applied=applyDelta(empty,delta);
+ assert.equal(applied.ok,true);
+ assert.equal(applied.state.products.length,1);
+ const occupied={products:[{id:'local-product',stock:1}],sales:[],cash:{opening:0},settings:{pin:'different-local-pin'}};
+ const blocked=applyDelta(occupied,delta);
+ assert.equal(blocked.ok,false);
+ assert.ok(blocked.conflicts.some(x=>x.type==='bootstrap-target-not-empty'));
+});
