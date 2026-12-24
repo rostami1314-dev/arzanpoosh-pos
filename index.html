@@ -5076,6 +5076,13 @@ async function driveUploadWithToken(token,enableAuto=true){
  if(!checksum)throw Error('بررسی سلامت پشتیبان در این دستگاه در دسترس نیست.');
  backupCopy._backupIntegrity={algorithm:'SHA-256',checksum,createdAt:new Date().toISOString()};
  const json=JSON.stringify(backupCopy);
+ if(window.ArzanPooshDesktopDrive&&typeof window.ArzanPooshDesktopDrive.uploadBackup==='function'){
+  const saved=await window.ArzanPooshDesktopDrive.uploadBackup(backupCopy);
+  if(enableAuto)localStorage.setItem('arzanpoosh_drive_backup_enabled_v1','1');
+  localStorage.setItem('arzanpoosh_drive_backup_day_v1',today());
+  driveStatus('پشتیبان‌گیری Google Drive در ویندوز موفق بود. فایل: '+DRIVE_BACKUP_FILENAME);
+  return saved;
+ }
  const existing=await driveFindBackup(token);
  const boundary='----ArzanPooshDrive'+Date.now().toString(16);
  const metadata={name:DRIVE_BACKUP_FILENAME,mimeType:'application/json'};
@@ -5097,7 +5104,7 @@ async function connectAndBackupDrive(){
  if(driveBackupBusy)return;
  driveBackupBusy=true;driveStatus('در حال اتصال امن به حساب گوگل...');
  try{
-  const token=await driveGetAccessToken();
+  const token=window.ArzanPooshDesktopDrive?null:await driveGetAccessToken();
   await driveUploadWithToken(token,true);
  }catch(error){
   driveStatus('پشتیبان ابری انجام نشد: '+(error.message||'خطای نامشخص')+'؛ اطلاعات محلی تغییری نکرده است.',true);
@@ -5109,6 +5116,16 @@ async function restoreFromDrive(){
  if(!confirm('نسخه موجود در Google Drive پس از بررسی سلامت، جایگزین اطلاعات فعلی می‌شود. قبل از جایگزینی، برنامه یک نسخه داخلی از اطلاعات فعلی می‌سازد. ادامه می‌دهید؟'))return;
  driveBackupBusy=true;driveStatus('در حال دریافت نسخه پشتیبان از Google Drive...');
  try{
+  if(window.ArzanPooshDesktopDrive&&typeof window.ArzanPooshDesktopDrive.downloadBackup==='function'){
+   const payload=await window.ArzanPooshDesktopDrive.downloadBackup();
+   if(!payload||!Array.isArray(payload.products)||!Array.isArray(payload.sales))throw Error('ساختار فایل پشتیبان معتبر نیست.');
+   const transfer=new DataTransfer();
+   transfer.items.add(new File([JSON.stringify(payload)],'arzanpoosh-drive-backup.json',{type:'application/json'}));
+   $('importFile').files=transfer.files;
+   driveStatus('فایل دریافت شد؛ بررسی سلامت و تأیید نهایی بازیابی در پنجره بعدی انجام می‌شود.');
+   await importData();
+   return;
+  }
   const token=await driveGetAccessToken();
   const files=await driveFindBackup(token);
   if(!files.length)throw Error('فایل پشتیبان ارزان‌پوش در این حساب Google Drive پیدا نشد.');
@@ -5131,7 +5148,7 @@ async function initializeDriveAutoBackup(){
   if(driveBackupBusy)return;
   driveBackupBusy=true;
   try{
-   const token=await driveGetAccessToken();
+   const token=window.ArzanPooshDesktopDrive?null:await driveGetAccessToken();
    await driveUploadWithToken(token,true);
   }catch(error){
    driveStatus('پشتیبان ابری امروز هنوز انجام نشده است. با اتصال اینترنت و لمس دکمه پشتیبان‌گیری دوباره تلاش کنید. '+(error.message||''),true);
