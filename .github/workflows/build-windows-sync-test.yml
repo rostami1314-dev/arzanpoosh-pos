@@ -2,7 +2,7 @@ name: Build Windows 7 x86 sync integration test
 on:
   push:
     branches:
-      - feature/google-drive-sync-windows-final
+      - feature/google-drive-sync-secure-final
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,12 +24,14 @@ jobs:
           node --check desktop/google-drive-auth.cjs
           node --check src/google-drive-sync.js
           node --check src/sync-review.js
+          node --check src/sync-crypto.js
       - name: Run isolated sync and OAuth tests
         run: |
           node --test tests/sync-journal.test.cjs
           node --test tests/google-drive-sync.test.cjs
           node --test tests/google-drive-auth.test.cjs
           node --test tests/sync-review.test.cjs
+          node --test tests/sync-crypto.test.cjs
       - name: Build Windows x86 installer
         run: npm run windows:dist
       - name: Verify installer
