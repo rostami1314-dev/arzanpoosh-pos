@@ -1,6 +1,6 @@
 # Google Drive sync — secure transport test branch
 
-Status: isolated test integration on `feature/google-drive-sync-secure-final`. It is not a production-ready two-way POS sync.
+Status: isolated test integration on `feature/google-drive-sync-secure-final`. It is not yet a production-ready automatic two-way POS sync.
 
 ## Security and transport
 
@@ -15,9 +15,9 @@ Status: isolated test integration on `feature/google-drive-sync-secure-final`. I
 ## Important limits — do not use live shop data yet
 
 1. This is still a manual encrypted relay, not automatic two-way synchronization.
-2. Remote operations are decrypted locally and saved to a separate review inbox. They are **not** applied to products, stock, invoices, payments, returns, purchases, cash, or debts.
-3. There is no final schema-aware merge/apply engine, device revocation/pairing management, cursor/acknowledgement state, or retention/compaction.
-4. The journal captures serialized snapshot deltas; complete mutation coverage and safe entity-specific merge semantics are not yet proven.
+2. Remote operations are decrypted locally and saved to a separate review inbox. A manual apply action now uses a three-way base-value comparison; it applies the complete operation atomically only if all changed rows still match their recorded base values. Conflicts are left unapplied. Financial ledger collections are append-only and cannot be remotely edited or deleted.
+3. This is not an automatic merge: every remote operation needs a manual apply action. There is no device revocation/pairing management, cursor/acknowledgement state, or retention/compaction.
+4. The journal captures serialized snapshot deltas with before-values for three-way comparison. Complete mutation coverage, cross-entity invariants, and every business workflow still need end-to-end testing.
 5. Drive filenames are not unique at the API level; simultaneous uploads can still create duplicate files. Client-side deduplication handles repeated operation tags when pulling.
 6. No real Google account or two-device Android/Windows sync test has been completed.
 7. The Windows OAuth bridge needs a Desktop OAuth client ID configured locally. It must belong to the same Google Cloud project/app identity used by the Android Drive integration and the Drive API must be enabled.
@@ -43,6 +43,7 @@ No client ID, secret, or access token is committed to this repository. Do not up
 - `node --test tests/google-drive-sync.test.cjs`
 - `node --test tests/sync-review.test.cjs`
 - `node --test tests/sync-crypto.test.cjs`
+- `node --test tests/sync-merge.test.cjs`
 - `node --test tests/google-drive-auth.test.cjs`
 
 All Drive tests use mocked responses. They do not prove a real Google account or two-device round trip.
