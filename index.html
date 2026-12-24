@@ -2871,6 +2871,7 @@ function renderSalesMini(){
 async function voidSale(id){
  const sale=db.sales.find(x=>x.id===id);
  if(!sale||sale.voided)return;
+ if(sale.exchangeId)return alert('این فاکتور، بخش فروشِ یک سند تعویض است و ابطال مستقل آن مجاز نیست.');
  if(db.returns.some(r=>r.saleId===id))return alert('این فاکتور سابقه مرجوعی دارد؛ برای جلوگیری از مغایرت، ابتدا وضعیت مرجوعی آن باید بررسی شود.');
  const remaining=Number.isFinite(sale.debtRemaining)?Math.max(0,Number(sale.debtRemaining)):Math.max(0,(Number(sale.debt)||0));
  const paidTotal=Math.max(0,(Number(sale.total)||0)-remaining);
@@ -3227,6 +3228,7 @@ function renderInventoryMovements(){
 }
 async function cancelReturn(returnId){
  const r=db.returns.find(x=>x.id===returnId);if(!r)return;
+ if(r.exchangeId)return alert('این مرجوعی بخشی از سند تعویض یکپارچه است؛ ابطال جداگانه آن مجاز نیست.');
  const s=db.sales.find(x=>x.id===r.saleId);
  const p=db.products.find(x=>x.id===r.productId);
  const amount=Number(r.refund)||0,qty=Number(r.qty)||0,reduction=Number(r.debtReduction)||0;
@@ -3386,7 +3388,7 @@ async function commitExchange(){
  let d;
  try{d=getExchangeDraft();}catch(e){return alert(e.message);}
  const signature=JSON.stringify({returned:d.returned.map(x=>[x.itemId,x.qty,x.condition]),items:exchangeNewCart.map(x=>[x.productId,x.qty,x.price])});
- if(exchangePreview.sourceSaleId!==d.sale.id||exchangePreview.signature!==signature||exchangePreview.refund!==d.refund||exchangePreview.newTotal!==d.newTotal)return alert('اطلاعات پس از پیش‌نمایش تغییر کرده؛ دوباره محاسبه کن.');
+ if(exchangePreview.sourceSaleId!==d.sale.id||exchangePreview.signature!==signature||exchangePreview.refund!==d.refund||exchangePreview.newTotal!==d.newTotal||exchangePreview.method!==d.method||exchangePreview.customer!==d.customer)return alert('اطلاعات پس از پیش‌نمایش تغییر کرده؛ دوباره محاسبه کن.');
  if(!confirm('تعویض فاکتور '+d.sale.invoiceNo+' ثبت شود؟ این عملیات شامل تغییر موجودی، سود، بدهی و صندوق است.'))return;
  exchangeBusy=true;$('exchangeCommitBtn').disabled=true;
  const snapshot=JSON.stringify(db),exchangeId=uid();
@@ -3623,7 +3625,7 @@ function renderCustomerLedger(){
  const rows=[];
  db.sales.filter(x=>x.customer===c.name).forEach(x=>{rows.push({date:x.day||'',time:x.timeText||'',label:'فروش فاکتور '+x.invoiceNo,debit:Number(x.total)||0,credit:0});if(x.exchangeId&&Number(x.paid)>0)rows.push({date:x.day||'',time:x.timeText||'',label:'دریافت واقعی بابت تعویض فاکتور '+x.invoiceNo,debit:0,credit:Number(x.paid)||0});});
  db.settlements.filter(x=>x.customer===c.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'دریافت وجه ('+(x.method||'')+')',debit:0,credit:Number(x.amount)||0}));
- db.returns.filter(x=>{const sale=db.sales.find(s=>s.id===x.saleId);return sale&&sale.customer===c.name;}).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:(x.exchangeId?'اعتبار تعویض فاکتور ':'کسر بدهی بابت مرجوعی فاکتور ')+x.invoiceNo,debit:0,credit:Number(x.debtReduction)||0}));
+ db.returns.filter(x=>{const sale=db.sales.find(s=>s.id===x.saleId);return sale&&sale.customer===c.name;}).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:(x.exchangeId?'اعتبار/بازپرداخت تعویض فاکتور ':'کسر بدهی بابت مرجوعی فاکتور ')+x.invoiceNo,debit:0,credit:x.exchangeId?(Number(x.refund)||0):(Number(x.debtReduction)||0)}));
  (db.voids||[]).forEach(v=>{const sale=db.sales.find(s=>s.id===v.saleId);if(sale&&sale.customer===c.name){rows.push({date:v.day||'',time:v.timeText||'',label:'ابطال فاکتور '+v.invoiceNo,debit:0,credit:voidedSaleDebtReversal(v,sale)});}});
  rows.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
  const movement=rows.reduce((n,x)=>n+x.debit-x.credit,0);
