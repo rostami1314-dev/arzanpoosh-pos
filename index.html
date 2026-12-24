@@ -2501,7 +2501,7 @@ function renderProducts(){
     '<button class="action" onclick="toggleProductBarcodeList(\''+p.id+'\')">مدیریت و اختصاص دستی بارکدهای این جنس</button>'+
     '<button class="action" onclick="toggleProductBarcodeList(\''+p.id+'\')">مشاهده بارکدهای این جنس</button>'+
     '<div id="unitBarcodes_'+p.id+'" class="card" style="display:none;margin:8px 0;background:#f8fafc"></div>'+
-    '<button class="action purple" onclick="window.pendingBarcodeAssignProductId=\''+p.id+'\';startFieldBarcodeScan(\'barcodeAssignScanInput\')">📷 اسکن و اتصال یک بارکد</button>'+
+    '<button class="action purple" onclick="window.pendingBarcodeAssignProductId=\''+p.id+'\';window.pendingBarcodeAssignUnitId=null;startFieldBarcodeScan(\'barcodeAssignScanInput\')">📷 اسکن و اتصال یک بارکد</button>'+
     '<button class="action red" onclick="deleteProduct(\''+p.id+'\')">غیرفعال‌سازی</button></div>').join('')+'</div>';
  };
  const categoryOrder=['بچگانه','زنانه','مردانه','سایر','بدون دسته'],categoryMap=new Map();
