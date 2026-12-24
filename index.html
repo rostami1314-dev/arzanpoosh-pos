@@ -5104,7 +5104,10 @@ async function connectAndBackupDrive(){
  if(driveBackupBusy)return;
  driveBackupBusy=true;driveStatus('در حال اتصال امن به حساب گوگل...');
  try{
-  const token=window.ArzanPooshDesktopDrive?null:await driveGetAccessToken();
+  let token=null;
+  if(window.ArzanPooshDesktopDrive){
+   await window.ArzanPooshDesktopDrive.authorize();
+  }else token=await driveGetAccessToken();
   await driveUploadWithToken(token,true);
  }catch(error){
   driveStatus('پشتیبان ابری انجام نشد: '+(error.message||'خطای نامشخص')+'؛ اطلاعات محلی تغییری نکرده است.',true);
@@ -5117,6 +5120,7 @@ async function restoreFromDrive(){
  driveBackupBusy=true;driveStatus('در حال دریافت نسخه پشتیبان از Google Drive...');
  try{
   if(window.ArzanPooshDesktopDrive&&typeof window.ArzanPooshDesktopDrive.downloadBackup==='function'){
+   await window.ArzanPooshDesktopDrive.authorize();
    const payload=await window.ArzanPooshDesktopDrive.downloadBackup();
    if(!payload||!Array.isArray(payload.products)||!Array.isArray(payload.sales))throw Error('ساختار فایل پشتیبان معتبر نیست.');
    const transfer=new DataTransfer();
