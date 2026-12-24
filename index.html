@@ -873,7 +873,8 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div>مبلغ نهایی: <span class="total" id="cartTotal">۰</span> تومان</div>
 <label>روش پرداخت</label>
 <select id="payType" onchange="paymentFields()">
-<option value="card" selected>کارت‌خوان</option>
+<option value="card" selected>کارت‌خوان (ثبت دستی)</option>
+<option value="pos" disabled>کارت‌خوان متصل سامان کیش (پس از دریافت مستندات فنی فعال می‌شود)</option>
 <option value="cash">نقدی</option>
 <option value="transfer">کارت‌به‌کارت</option>
 <option value="bank">حواله بانکی</option>
@@ -882,7 +883,8 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 </select>
 <div id="mixedFields" class="hidden grid">
 <div><label>نقدی</label><input id="cashPart" type="number" min="0" value="0"></div>
-<div><label>کارت‌خوان</label><input id="cardPart" type="number" min="0" value="0"></div>
+<div><label>کارت اول (کارت‌خوان)</label><input id="cardPart" type="number" min="0" value="0"></div>
+<div><label>کارت دوم (کارت‌خوان دوم)</label><input id="cardPart2" type="number" min="0" value="0"></div>
 <div><label>کارت‌به‌کارت</label><input id="transferPart" type="number" min="0" value="0"></div>
 <div><label>حواله بانکی</label><input id="bankPart" type="number" min="0" value="0"></div>
 </div>
@@ -2751,17 +2753,19 @@ async function completeSale(fromVoice=false){
  if(!['cash','card','transfer','bank','mixed','credit'].includes(type))return alert('روش پرداخت معتبر نیست');
  if(type==='credit'&&!customer)return alert('برای نسیه نام مشتری را وارد کنید');
 
- let cash=0,card=0,transfer=0,bank=0,paid=0;
+ let cash=0,card=0,card1=0,card2=0,transfer=0,bank=0,paid=0;
  if(type==='cash'){cash=total;paid=total;}
- if(type==='card'){card=total;paid=total;}
+ if(type==='card'){card=total;card1=total;paid=total;}
  if(type==='transfer'){transfer=total;paid=total;}
  if(type==='bank'){bank=total;paid=total;}
  if(type==='mixed'){
   cash=Number($('cashPart').value||0);
-  card=Number($('cardPart').value||0);
+  card1=Number($('cardPart').value||0);
+  card2=Number($('cardPart2').value||0);
+  card=card1+card2;
   transfer=Number($('transferPart').value||0);
   bank=Number($('bankPart').value||0);
-  if(![cash,card,transfer,bank].every(v=>Number.isSafeInteger(v)&&v>=0))return alert('مبالغ روش‌های پرداخت باید عدد صحیح و غیرمنفی باشند');
+  if(![cash,card1,card2,transfer,bank].every(v=>Number.isSafeInteger(v)&&v>=0))return alert('مبالغ روش‌های پرداخت باید عدد صحیح و غیرمنفی باشند');
   paid=cash+card+transfer+bank;
   if(paid>total)return alert('مجموع روش‌های پرداخت نمی‌تواند از مبلغ فاکتور بیشتر باشد');
   if(paid<total&&!customer)return alert('برای پرداخت بخشی و ثبت مانده بدهی، نام مشتری را وارد کنید.');
@@ -2823,7 +2827,7 @@ async function completeSale(fromVoice=false){
   id:uid(),idempotencyKey:saleAttemptKey,invoiceNo,...now,customer,items,
   subtotal:sub,discount,total,paid,debt:total-paid,
   debtRemaining:total-paid,
-  type,cash,card,transfer,bank,profit,
+  type,cash,card,card1,card2,transfer,bank,profit,
   returnedTotal:0
  };
 
@@ -2851,6 +2855,7 @@ async function completeSale(fromVoice=false){
  $('saleDiscount').value=0;
  $('cashPart').value=0;
  $('cardPart').value=0;
+ $('cardPart2').value=0;
  $('transferPart').value=0;
  $('bankPart').value=0;
 
@@ -2898,7 +2903,8 @@ function invoiceMarkup(s){
   <div class="invoice-summary-cell">مانده قابل پرداخت<b>${money(s.debtRemaining??s.debt??0)} تومان</b></div>
   <div class="invoice-summary-cell">سود ناخالص فاکتور<b class="invoice-profit">${money(s.profit||0)} تومان</b></div>
   <div class="invoice-summary-cell">دریافت نقدی<b>${money(s.cash||0)} تومان</b></div>
-  <div class="invoice-summary-cell">دریافت کارت‌خوان<b>${money(s.card||0)} تومان</b></div>
+  <div class="invoice-summary-cell">مجموع دریافت کارت‌خوان<b>${money(s.card||0)} تومان</b></div>
+  ${Number(s.card2)>0?`<div class="invoice-summary-cell">کارت اول<b>${money(s.card1||0)} تومان</b></div><div class="invoice-summary-cell">کارت دوم<b>${money(s.card2||0)} تومان</b></div>`:''}
    <div class="invoice-summary-cell">دریافت کارت‌به‌کارت<b>${money(s.transfer||0)} تومان</b></div>
    <div class="invoice-summary-cell">دریافت حواله بانکی<b>${money(s.bank||0)} تومان</b></div>
  </div>`;
@@ -5823,7 +5829,7 @@ function voiceAppendPendingItem(command){
  else cart.push({id:p.id,name:p.name,category:p.category||'',brand:p.brand||'',barcode:p.barcode,color:p.color,size:p.size,price:unitPrice,buy:unitBuy,qty});
  let paymentReset=false;
  if($('payType').value==='mixed'){
-  $('payType').value='card';$('cashPart').value=0;$('cardPart').value=0;paymentFields();paymentReset=true;
+  $('payType').value='card';$('cashPart').value=0;$('cardPart').value=0;$('cardPart2').value=0;paymentFields();paymentReset=true;
  }
  renderCart();
  const summary=voicePendingSummary();
@@ -5840,7 +5846,7 @@ function resolvePendingVoiceSale(command){
   if(cash===null||card===null||!Number.isSafeInteger(cash)||!Number.isSafeInteger(card)||cash<0||card<0){
    voiceSay('مبلغ نقدی و کارت‌خوان را با عدد معتبر بگویید.');return true;
   }
-  $('payType').value='mixed';$('cashPart').value=cash;$('cardPart').value=card;paymentFields();
+  $('payType').value='mixed';$('cashPart').value=cash;$('cardPart').value=card;$('cardPart2').value=0;paymentFields();
   const summary=voicePendingSummary();
   pendingVoiceSale={...pendingVoiceSale,total:summary.total,paymentName:summary.paymentName,summary:summary.summary};
   if(cash+card!==summary.total){
