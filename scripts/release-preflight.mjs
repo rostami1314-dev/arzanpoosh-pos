@@ -28,6 +28,7 @@ const checks = [
   ['دفتر تغییرات نسخه‌بندی‌شده و صندوق بررسی مستقل', html.includes('SYNC_INBOX_STORE') && html.includes('indexedDB.open(PRIMARY_DB_NAME,3)')],
   ['رابط انتقال آزمایشی بدون ادغام خودکار', html.includes('runDriveSyncPrototype') && html.includes('هیچ‌یک از تغییرات دریافتی هنوز روی کالاها')],
   ['رمزگذاری سرتاسری عملیات همگام‌سازی با عبارت مشترک', html.includes('ArzanPooshSyncCrypto.createKeyring') && html.includes('driveSyncPassphrase')],
+  ['موتور ادغام سه‌طرفه محافظه‌کارانه', html.includes('ArzanPooshSyncMerge.applyDelta') && html.includes('sync-merge.js')],
 
   ['ذخیره‌سازی اصلی و IndexedDB', /initializePrimaryStorage/.test(html) && /indexedDB/.test(html)],
   ['بارگذاری موتور دفتر تغییرات مستقل', html.includes('src/sync-journal.js') && html.includes('createDelta')],
