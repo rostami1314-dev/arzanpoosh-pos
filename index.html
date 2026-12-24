@@ -930,8 +930,8 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 </div>
 <div class="card">
 <h3>انتخاب کالای جایگزین</h3>
-<label>نام کالا، رنگ یا سایز</label>
-<div class="row"><input id="exchangeProductSearch" list="exchangeProductOptions" placeholder="کالا را جستجو و انتخاب کن" autocomplete="off"><datalist id="exchangeProductOptions"></datalist><input id="exchangeProductQty" type="number" min="1" step="1" value="1" style="max-width:90px"><button class="action" type="button" onclick="addExchangeProduct()">افزودن</button></div>
+<label>اسکن بارکد یا جستجوی نام، رنگ و سایز کالا</label>
+<div class="row"><input id="exchangeProductSearch" list="exchangeProductOptions" placeholder="بارکدخوان را بزن یا نام کالا را انتخاب کن" autocomplete="off" inputmode="text" onkeydown="if(event.key==='Enter'){event.preventDefault();selectExchangeScannedBarcode()}"><button class="action gray" type="button" onclick="startFieldBarcodeScan('exchangeProductSearch')">📷 اسکن بارکد</button><input id="exchangeProductQty" type="number" min="1" step="1" value="1" style="max-width:75px"><button class="action" type="button" onclick="addExchangeProduct()">افزودن</button></div><div id="exchangeProductScanStatus" class="muted">بارکد کالای جایگزین را اسکن کن یا کالا را دستی انتخاب کن.</div><datalist id="exchangeProductOptions"></datalist>
 <div id="exchangeNewLines"></div>
 </div>
 <div class="card">
@@ -3280,7 +3280,7 @@ function renderReturns(){
 /* خرید و تأمین‌کنندگان */
 
 
-let exchangeSourceSaleId='',exchangeNewCart=[],exchangePreview=null,exchangeBusy=false;
+let exchangeSourceSaleId='',exchangeNewCart=[],exchangePreview=null,exchangeBusy=false,exchangeScannedUnitId='';
 function exchangeMoney(n){return Math.round(Number(n)||0);}
 function exchangeProductOptions(){
  const list=$('exchangeProductOptions');if(!list)return;
@@ -3290,9 +3290,25 @@ function exchangeProductOptions(){
  }).join('');
 }
 function resolveExchangeProduct(){
- const value=String($('exchangeProductSearch')?.value||'').trim();
+ const selectedUnit=exchangeScannedUnitId?(db.stockUnits||[]).find(u=>u.id===exchangeScannedUnitId&&u.status==='available'):null;
+ if(selectedUnit){const selectedProduct=db.products.find(p=>p.id===selectedUnit.productId&&p.active!==false);if(selectedProduct)return selectedProduct;}
+ const value=String($('exchangeProductSearch')?.value||'').trim(),code=normalizeBarcode(value);
+ const unit=(db.stockUnits||[]).find(u=>u.status==='available'&&normalizeBarcode(u.barcode)===code);
+ if(unit)return db.products.find(p=>p.id===unit.productId&&p.active!==false)||null;
  const option=[...($('exchangeProductOptions')?.options||[])].find(o=>o.value===value);
  return option?db.products.find(p=>p.id===option.dataset.productId&&p.active!==false):null;
+}
+function selectExchangeScannedBarcode(){
+ const input=$('exchangeProductSearch'),raw=String(input?.value||'').trim(),code=normalizeBarcode(raw);
+ if(!code)return;
+ const unit=(db.stockUnits||[]).find(u=>u.status==='available'&&normalizeBarcode(u.barcode)===code);
+ let p=unit?db.products.find(x=>x.id===unit.productId&&x.active!==false):null;
+ if(!p){const matches=db.products.filter(x=>x.active!==false&&normalizeBarcode(x.barcode)===code);if(matches.length===1)p=matches[0];}
+ if(!p){exchangeScannedUnitId='';if($('exchangeProductScanStatus'))$('exchangeProductScanStatus').textContent='بارکد در موجودی قابل فروش پیدا نشد؛ کالا انتخاب نشد.';alert('برای این بارکد کالای جایگزینِ موجود پیدا نشد.');return;}
+ exchangeScannedUnitId=unit?.id||'';
+ input.value=[p.name,p.color,p.size].filter(Boolean).join(' - ');
+ if($('exchangeProductScanStatus'))$('exchangeProductScanStatus').textContent='انتخاب شد: '+p.name+' | '+(p.color||'بدون رنگ')+' | سایز '+(p.size||'-')+' | موجودی '+money(p.stock)+' عدد'+(unit?' | بارکد واحد: '+code:' | بارکد کالای اصلی');
+ exchangePreview=null;$('exchangeCommitBtn').disabled=true;
 }
 function loadExchangeInvoice(){
  const raw=String($('exchangeInvoiceSearch')?.value||'').trim();
@@ -3318,12 +3334,16 @@ function renderExchangeReturnLines(){
 }
 function addExchangeProduct(){
  const p=resolveExchangeProduct(),qty=Number($('exchangeProductQty')?.value||1);
- if(!p){alert('یک کالا را دقیقاً از پیشنهادهای فهرست انتخاب کن.');return;}
+ if(!p){alert('یک کالا را دقیقاً از پیشنهادهای فهرست انتخاب کن یا بارکد معتبر آن را اسکن کن.');return;}
  if(!Number.isInteger(qty)||qty<1||qty>Number(p.stock)||availableUnits(p.id).length<qty){alert('تعداد واردشده از موجودی یا واحدهای دارای بارکد بیشتر است.');return;}
- const old=exchangeNewCart.find(x=>x.productId===p.id);
- if(old){if(old.qty+qty>p.stock)return alert('موجودی این کالا کافی نیست.');old.qty+=qty;}
- else exchangeNewCart.push({productId:p.id,qty,price:exchangeMoney(p.price),name:p.name,color:p.color||'',size:p.size||''});
- $('exchangeProductSearch').value='';$('exchangeProductQty').value='1';exchangePreview=null;
+ const preferred=exchangeScannedUnitId?(db.stockUnits||[]).find(u=>u.id===exchangeScannedUnitId&&u.productId===p.id&&u.status==='available'):null;
+ if(exchangeScannedUnitId&&!preferred){exchangeScannedUnitId='';return alert('واحد اسکن‌شده دیگر موجود نیست؛ دوباره اسکن کن.');}
+ const old=exchangeNewCart.find(x=>x.productId===p.id),existingIds=old?.unitIds||[];
+ const chosenIds=preferred?[preferred.id,...availableUnits(p.id).filter(u=>u.id!==preferred.id&&!existingIds.includes(u.id)).slice(0,Math.max(0,qty-1)).map(u=>u.id)]:availableUnits(p.id).filter(u=>!existingIds.includes(u.id)).slice(0,qty).map(u=>u.id);
+ if(chosenIds.length<qty||existingIds.length+qty>availableUnits(p.id).length)return alert('تعداد واحدهای موجود برای این کالا کافی نیست.');
+ if(old){old.qty+=qty;old.unitIds=[...existingIds,...chosenIds];}
+ else exchangeNewCart.push({productId:p.id,qty,unitIds:chosenIds,price:exchangeMoney(p.price),name:p.name,color:p.color||'',size:p.size||''});
+ exchangeScannedUnitId='';$('exchangeProductSearch').value='';$('exchangeProductQty').value='1';if($('exchangeProductScanStatus'))$('exchangeProductScanStatus').textContent='کالای جایگزین به سبد تعویض اضافه شد.';exchangePreview=null;
  renderExchangeNewLines();updateExchangeTotals();
 }
 function removeExchangeProduct(productId){exchangeNewCart=exchangeNewCart.filter(x=>x.productId!==productId);exchangePreview=null;renderExchangeNewLines();updateExchangeTotals();}
@@ -3351,6 +3371,7 @@ function getExchangeDraft(){
  exchangeNewCart.forEach(x=>{
   const p=db.products.find(y=>y.id===x.productId);
   if(!p||p.active===false||!Number.isInteger(x.qty)||x.qty<1||x.qty>p.stock||availableUnits(p.id).length<x.qty)throw Error('موجودی یا بارکد کالای جایگزین تغییر کرده؛ دوباره انتخاب کن.');
+  if(Array.isArray(x.unitIds)&&(x.unitIds.length!==x.qty||new Set(x.unitIds).size!==x.unitIds.length||x.unitIds.some(id=>!availableUnits(p.id).some(u=>u.id===id))))throw Error('واحد بارکددار انتخاب‌شده برای کالای جایگزین دیگر موجود یا معتبر نیست؛ دوباره اسکن کن.');
   x.price=exchangeMoney(p.price);if(!Number.isSafeInteger(x.price)||x.price<0)throw Error('قیمت فروش کالای جایگزین معتبر نیست.');
   newTotal+=x.qty*x.price;
  });
@@ -3457,7 +3478,8 @@ async function commitExchange(){
   const items=exchangeNewCart.map(line=>{
    const p=db.products.find(x=>x.id===line.productId),available=availableUnits(p.id);
    if(!p||p.active===false||p.stock<line.qty||available.length<line.qty)throw Error('موجودی کالای جایگزین هنگام ثبت تغییر کرده است.');
-   const chosen=available.slice(0,line.qty);
+   const chosen=Array.isArray(line.unitIds)&&line.unitIds.length===line.qty?line.unitIds.map(id=>available.find(u=>u.id===id)).filter(Boolean):available.slice(0,line.qty);
+   if(chosen.length!==line.qty)throw Error('واحدهای اسکن‌شده کالای جایگزین در دسترس نیستند؛ ثبت تعویض متوقف شد.');
    const cost=takeInventoryCostForUnits(p,chosen);
    chosen.forEach(u=>{u.status='sold';u.soldAt=Date.now();u.saleId=null;});
    p.stock-=line.qty;addStockMovement(p,-line.qty,'تعویض خروج','خروج کالای جایگزین بابت تعویض '+invoiceNo,invoiceNo);
@@ -4940,6 +4962,7 @@ function handleFieldBarcodeValue(raw){
  else if(id==='inventoryMovementSearch')renderInventoryMovements();
  else if(id==='productCardexSearch')renderProductCardex();
  else if(id==='recycleBarcode')findRecycleBarcode();
+ else if(id==='exchangeProductSearch')selectExchangeScannedBarcode();
 }
 async function startFieldBarcodeScan(targetId){
  const target=$(targetId);if(!target)return;
