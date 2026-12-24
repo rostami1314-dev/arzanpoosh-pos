@@ -22,6 +22,7 @@ jobs:
           node --test tests/sync-journal.test.cjs
           node --test tests/google-drive-sync.test.cjs
           node --test tests/google-drive-auth.test.cjs
+          node --test tests/sync-review.test.cjs
       - name: Check desktop JavaScript syntax
         run: |
           node --check desktop/main.cjs
