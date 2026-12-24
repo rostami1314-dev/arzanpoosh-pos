@@ -59,7 +59,7 @@ const checks = [
   ['دفتر حساب مشتری فقط بدهی برگشتی فاکتور باطل‌شده را اصلاح می‌کند', html.includes('function voidedSaleDebtReversal(') && html.includes('credit:voidedSaleDebtReversal(v,sale)')],
   ['بازگردانی امن فروش ناموفق و آزادشدن قفل ثبت', html.includes('db=JSON.parse(saleSnapshot);normalizeDB();saleProcessing=false;refresh();return;') && html.includes("ثبت فروش کامل نشد؛ اطلاعات قبلی حفظ شد")],
   ['جلوگیری از دوباره‌نویسی کلیدهای تکراری فروش', /idempotencyKey/.test(html) && /saleProcessing/.test(html)],
-  ['تأیید تکمیل واقعی ذخیره IndexedDB و دفتر تغییرات محلی', /await flushPrimarySaves\(\)/.test(html) && /await primaryPut\(serialized,changeDraft\)/.test(html) && /SYNC_OUTBOX_STORE/.test(html) && /ensureSyncDeviceIdentity/.test(html)],
+  ['تأیید تکمیل واقعی ذخیره IndexedDB و دفتر تغییرات محلی', /await flushPrimarySaves\(\)/.test(html) && /await primaryPut\(serialized,changeDraft\)/.test(html) && /SYNC_STATE_RECORD_ID/.test(html) && /outbox/.test(html) && /ensureSyncDeviceIdentity/.test(html)],
   ['گردش ناخالص صندوق و داشبورد خالص', /گردش صندوق باید دریافت واقعی اولیه/.test(html) && /شاخص‌های داشبورد خالص‌اند/.test(html)],
   ['نمایش صندوق و بستن صندوق از محاسبه مشترک', html.includes('const day=today(),totals=cashDayTotals(day)') && html.includes('expectedCash:opening+cashIn-cashOut,expectedCard:cardIn-cardOut')],
   ['دفتر حساب مشتری با سابقه ابطال قدیمی سازگار است', html.includes('function voidedSaleDebtReversal(') && html.includes('credit:voidedSaleDebtReversal(v,sale)')],
