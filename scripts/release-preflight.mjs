@@ -26,10 +26,10 @@ for (const source of inlineScripts) {
 
 const checks = [
   ['ذخیره‌سازی اصلی و IndexedDB', /initializePrimaryStorage/.test(html) && /indexedDB/.test(html)],
-  ['بارگذاری موتور دفتر تغییرات مستقل', /src\\/sync-journal\\.js/.test(html) && /createDelta/.test(html)],
+  ['بارگذاری موتور دفتر تغییرات مستقل', html.includes('src/sync-journal.js') && html.includes('createDelta')],
   ['شماره فاکتور و جزئیات فاکتور', /invoiceNo/.test(html) && /function showInvoice\(/.test(html) && /invoice-profit/.test(html)],
   ['ابطال فاکتور با حفظ سابقه', /async function voidSale\(/.test(html) && /سابقه فاکتور حفظ خواهد شد/.test(html)],
-  ['روش پرداخت پیش‌فرض کارت‌خوان', /<option value="card" selected>کارت‌خوان(?: \\(ثبت دستی\\))?<\/option>/.test(html)],
+  ['روش پرداخت پیش‌فرض کارت‌خوان', html.includes('<option value="card" selected>کارت‌خوان (ثبت دستی)</option>') || html.includes('<option value="card" selected>کارت‌خوان</option>')],
   ['مرجوعی فروش و خرید', /function scanReturnBarcode\(/.test(html) && /async function returnPurchase\(/.test(html)],
   ['اسکن دوربین فیلدهای بارکد', /async function startFieldBarcodeScan\(/.test(html) && /startFieldBarcodeScan\('pBarcode'\)/.test(html) && /startFieldBarcodeScan\('purchaseReturnBarcode'\)/.test(html)],
   ['حذف کامل ابزار طراحی و چاپ لیبل از اپ', !/id=["']labels["']/.test(html) && !/function renderLabelDesigner\(/.test(html) && !/function printLabels\(/.test(html)],
