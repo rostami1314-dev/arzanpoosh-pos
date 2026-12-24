@@ -44,7 +44,7 @@ test('detects two different operations claiming the same device sequence', () =>
 
 test('rejects malformed or legacy delta envelopes', () => {
   assert.equal(validateEnvelope(entry('a','phone',1)), true);
-  assert.equal(validateEnvelope({...entry('b','phone',2),delta:{format:'arzanpoosh-local-delta-v2',collections:{},rootChanges:{},rootBefore:{},rootBeforeMissing:[],deletedRootKeys:[]}}), false);
+  assert.equal(validateEnvelope({...entry('b','phone',2),delta:{format:'arzanpoosh-local-delta-v1',collections:{},rootChanges:{},deletedRootKeys:[]}}), false);
   const result = analyzeBatch([null, {...entry('c','phone',3),sequence:0}]);
   assert.equal(result.invalidCount, 2);
 });
