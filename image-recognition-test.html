@@ -50,15 +50,99 @@ const $=id=>document.getElementById(id);
 function openDB(){return new Promise((ok,no)=>{const r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore('refs',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>{db=r.result;ok()};r.onerror=()=>no(r.error)})}
 function tx(mode='readonly'){return db.transaction('refs',mode).objectStore('refs')}
 function all(){return new Promise((ok,no)=>{let r=tx().getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-function descriptor(blob){return new Promise((ok,no)=>{const im=new Image(),url=URL.createObjectURL(blob);im.onload=()=>{const c=document.createElement('canvas');c.width=32;c.height=32;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,32,32);const d=x.getImageData(0,0,32,32).data;let v=[],hist=new Array(24).fill(0);for(let p=0;p<1024;p++){let r=d[p*4],g=d[p*4+1],b=d[p*4+2],y=.299*r+.587*g+.114*b;v.push(y/255);hist[Math.min(7,Math.floor(r/32))]++;hist[8+Math.min(7,Math.floor(g/32))]++;hist[16+Math.min(7,Math.floor(b/32))]++}let sum=hist.reduce((a,b)=>a+b,0);hist=hist.map(a=>a/sum);let edge=[];for(let yy=1;yy<31;yy+=2)for(let xx=1;xx<31;xx+=2){let i=yy*32+xx;edge.push((v[i+1]-v[i-1]+v[i+32]-v[i-32]+2)/4)}URL.revokeObjectURL(url);ok({v,hist,edge})};im.onerror=()=>{URL.revokeObjectURL(url);no(Error('تصویر خوانده نشد'))};im.src=url})}
-function similarity(a,b){let mse=0;for(let i=0;i<a.v.length;i++)mse+=(a.v[i]-b.v[i])**2;mse/=a.v.length;let hd=0;for(let i=0;i<a.hist.length;i++)hd+=Math.abs(a.hist[i]-b.hist[i]);hd/=2;let ed=0;for(let i=0;i<a.edge.length;i++)ed+=Math.abs(a.edge[i]-b.edge[i]);ed/=a.edge.length;let dist=.55*Math.sqrt(mse)+.25*hd+.20*ed;return Math.max(0,Math.min(100,(1-dist)*100))}
+function descriptor(blob){
+ return new Promise((ok,no)=>{
+  const im=new Image(),url=URL.createObjectURL(blob);
+  im.onload=()=>{
+   try{
+    const c=document.createElement('canvas');c.width=64;c.height=64;
+    const x=c.getContext('2d',{willReadFrequently:true});
+    x.drawImage(im,0,0,64,64);
+    const d=x.getImageData(0,0,64,64).data;
+    const color=[],gray=[],edge=[];
+    // رنگ در ۱۶ ناحیه جداگانه؛ جای رنگ‌ها در تصویر حفظ می‌شود.
+    for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){
+     const h=new Array(12).fill(0);
+     for(let yy=ty*16;yy<(ty+1)*16;yy++)for(let xx=tx*16;xx<(tx+1)*16;xx++){
+      const i=(yy*64+xx)*4,r=d[i]/255,g=d[i+1]/255,b=d[i+2]/255;
+      const mx=Math.max(r,g,b),mn=Math.min(r,g,b),delta=mx-mn;
+      let hue=0;
+      if(delta){if(mx===r)hue=((g-b)/delta)%6;else if(mx===g)hue=(b-r)/delta+2;else hue=(r-g)/delta+4;hue=(hue*60+360)%360}
+      const sat=mx===0?0:delta/mx;
+      const bin=Math.min(11,Math.floor(hue/30));
+      // رنگ‌های کم‌رنگ وزن کمتری در تشخیص طیف رنگ می‌گیرند.
+      h[bin]+=0.35+0.65*sat;
+     }
+     const sum=h.reduce((p,v)=>p+v,0)||1;color.push(...h.map(v=>v/sum));
+    }
+    // چیدمان روشنایی برای کمک به تشخیص فرم و قسمت‌های چاپی.
+    const lum=new Float32Array(64*64);
+    for(let i=0;i<4096;i++){const j=i*4;lum[i]=(.299*d[j]+.587*d[j+1]+.114*d[j+2])/255}
+    for(let ty=0;ty<8;ty++)for(let tx=0;tx<8;tx++){
+     let s=0;for(let yy=ty*8;yy<(ty+1)*8;yy++)for(let xx=tx*8;xx<(tx+1)*8;xx++)s+=lum[yy*64+xx];
+     gray.push(s/64);
+    }
+    // جهت و شدت لبه‌ها؛ جزئیات طرح و خطوط لباس را بهتر از مقایسه پیکسل خام می‌سنجد.
+    for(let ty=0;ty<4;ty++)for(let tx=0;tx<4;tx++){
+     const h=new Array(8).fill(0);
+     for(let yy=ty*16+1;yy<(ty+1)*16-1;yy++)for(let xx=tx*16+1;xx<(tx+1)*16-1;xx++){
+      const gx=lum[yy*64+xx+1]-lum[yy*64+xx-1],gy=lum[(yy+1)*64+xx]-lum[(yy-1)*64+xx];
+      const mag=Math.hypot(gx,gy);let ang=Math.atan2(gy,gx);if(ang<0)ang+=Math.PI;
+      h[Math.min(7,Math.floor(ang/Math.PI*8))]+=mag;
+     }
+     const sum=h.reduce((p,v)=>p+v,0)||1;edge.push(...h.map(v=>v/sum));
+    }
+    URL.revokeObjectURL(url);ok({color,gray,edge});
+   }catch(e){URL.revokeObjectURL(url);no(e)}
+  };
+  im.onerror=()=>{URL.revokeObjectURL(url);no(Error('تصویر خوانده نشد'))};
+  im.src=url;
+ });
+}
+function similarity(a,b){
+ const dist=(u,v)=>{let s=0;for(let i=0;i<u.length;i++)s+=Math.abs(u[i]-v[i]);return s/(2*(u.length/(u.length===192?16:u.length===128?16:1)))};
+ const colorDist=dist(a.color,b.color);
+ let grayDist=0;for(let i=0;i<a.gray.length;i++)grayDist+=Math.abs(a.gray[i]-b.gray[i]);grayDist/=a.gray.length;
+ const edgeDist=dist(a.edge,b.edge);
+ const score=100*(1-(.42*colorDist+.25*grayDist+.33*edgeDist));
+ return Math.max(0,Math.min(100,score));
+}
 function preview(el,blob){el.src=URL.createObjectURL(blob);el.classList.remove('hidden')}
 $('refFile').onchange=e=>{refBlob=e.target.files[0];if(refBlob)preview($('refPreview'),refBlob)};
 $('scanFile').onchange=e=>{scanBlob=e.target.files[0];if(scanBlob)preview($('scanPreview'),scanBlob)};
 $('saveRef').onclick=async()=>{if(!refBlob){$('refStatus').textContent='اول یک عکس انتخاب کن.';return}let name=$('name').value.trim();if(!name){$('refStatus').textContent='نام مدل را وارد کن.';return}try{const desc=await descriptor(refBlob);await new Promise((ok,no)=>{let r=tx('readwrite').add({name,blob:refBlob,desc,created:Date.now()});r.onsuccess=ok;r.onerror=()=>no(r.error)});refBlob=null;$('refFile').value='';$('refPreview').classList.add('hidden');$('name').value='';$('refStatus').textContent='عکس مرجع ذخیره شد.';render()}catch(e){$('refStatus').textContent='خطا: '+e.message}};
 $('startCam').onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});$('video').srcObject=stream;$('video').classList.remove('hidden');$('capture').disabled=false;$('scanStatus').textContent='دوربین آماده است.'}catch(e){$('scanStatus').textContent='دسترسی دوربین ممکن نشد؛ از گزینه انتخاب عکس استفاده کن. ('+e.name+')'}};
 $('capture').onclick=()=>{const v=$('video'),c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(b=>{scanBlob=b;preview($('scanPreview'),b);$('scanStatus').textContent='عکس گرفته شد؛ حالا مقایسه تصویر را بزن.'},'image/jpeg',.9)};
-$('compare').onclick=async()=>{if(!scanBlob){$('scanStatus').textContent='اول با دوربین عکس بگیر یا یک عکس انتخاب کن.';return}let refs=await all();if(!refs.length){$('scanStatus').textContent='ابتدا حداقل یک عکس مرجع ثبت کن.';return}try{let q=await descriptor(scanBlob);let scored=[];for(const x of refs){const freshDesc=await descriptor(x.blob);const score=similarity(q,freshDesc);scored.push({...x,score:Number.isFinite(score)?score:0})}scored.sort((a,b)=>b.score-a.score);let best=scored[0];$('result').classList.remove('hidden');$('result').innerHTML='<b>نزدیک‌ترین مدل: '+escapeHTML(best.name)+'</b><br>امتیاز شباهت آزمایشی: '+best.score.toFixed(1)+' از ۱۰۰'+(scored[1]?' <br>مدل دوم: '+escapeHTML(scored[1].name)+' ('+scored[1].score.toFixed(1)+')':'')+'<p class="muted">این امتیاز احتمال شناسایی نیست. اگر دو مدل نزدیک‌اند، نتیجه نامطمئن است و باید دستی بررسی شود.</p>';$('scanStatus').textContent='مقایسه انجام شد.'}catch(e){$('scanStatus').textContent='خطا: '+e.message}};
+$('compare').onclick=async()=>{
+ if(!scanBlob){$('scanStatus').textContent='اول با دوربین عکس بگیر یا یک عکس انتخاب کن.';return}
+ let refs=await all();if(!refs.length){$('scanStatus').textContent='ابتدا حداقل یک عکس مرجع ثبت کن.';return}
+ try{
+  $('scanStatus').textContent='در حال تحلیل رنگ، چیدمان و بافت تصویر...';
+  let q=await descriptor(scanBlob),byName=new Map();
+  for(const x of refs){
+   const desc=await descriptor(x.blob),score=similarity(q,desc);
+   if(!byName.has(x.name))byName.set(x.name,[]);
+   byName.get(x.name).push(score);
+  }
+  // چند عکس از یک مدل به‌عنوان یک مدل واحد رتبه‌بندی می‌شوند.
+  let ranked=[...byName.entries()].map(([name,scores])=>{
+   scores.sort((a,b)=>b-a);
+   const used=scores.slice(0,Math.min(2,scores.length));
+   return {name,score:used.reduce((a,b)=>a+b,0)/used.length,count:scores.length};
+  }).sort((a,b)=>b.score-a.score);
+  const best=ranked[0],second=ranked[1],gap=second?best.score-second.score:100;
+  let message='';
+  if(best.score<58)message='<b>مدل مطمئنی پیدا نشد.</b><br>شباهت عکس با نمونه‌های ثبت‌شده پایین است؛ کالا را دستی انتخاب کن.';
+  else if(second&&gap<5)message='<b>تشخیص نامطمئن است.</b><br>دو مدل به هم نزدیک‌اند؛ قبل از انتخاب، نام کالا را دستی بررسی کن.';
+  else if(best.score<68)message='<b>احتمال خطا وجود دارد.</b><br>نتیجه فقط یک پیشنهاد اولیه است و باید دستی تأیید شود.';
+  else message='<b>پیشنهاد سیستم: '+escapeHTML(best.name)+'</b><br>با این حال قبل از ثبت فروش، مدل را تأیید کن.';
+  $('result').classList.remove('hidden');
+  $('result').innerHTML=message+'<hr><b>نزدیک‌ترین مدل: '+escapeHTML(best.name)+'</b><br>امتیاز شباهت آزمایشی: '+best.score.toFixed(1)+' از ۱۰۰'+
+   (second?'<br>مدل دوم: '+escapeHTML(second.name)+' ('+second.score.toFixed(1)+')':'')+
+   '<p class="muted">امتیاز، احتمال شناسایی نیست. امتیاز هر مدل از حداکثر دو عکس نزدیک‌تر همان مدل محاسبه می‌شود؛ تعداد عکس‌های ثبت‌شده این مدل: '+best.count+'.</p>';
+  $('scanStatus').textContent='تحلیل چندبخشی انجام شد.';
+ }catch(e){$('scanStatus').textContent='خطا: '+e.message}
+};
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function render(){let a=await all();$('items').innerHTML='';$('empty').classList.toggle('hidden',a.length>0);for(let x of a){let d=document.createElement('div');d.className='item';let im=document.createElement('img');im.src=URL.createObjectURL(x.blob);let t=document.createElement('div');t.textContent=x.name;d.append(im,t);$('items').append(d)}}
 $('clear').onclick=async()=>{if(!confirm('همه عکس‌های آزمایشی این دستگاه پاک شوند؟'))return;await new Promise((ok,no)=>{let r=tx('readwrite').clear();r.onsuccess=ok;r.onerror=()=>no(r.error)});$('result').classList.add('hidden');render()};
