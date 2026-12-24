@@ -121,7 +121,7 @@ function createGoogleDriveAuth({ app, safeStorage, shell, config }) {
         const code = incoming.searchParams.get('code');
         res.writeHead(error || !code ? 400 : 200, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end(error || !code ? 'Google sign-in was not completed. You can close this window.' : 'Arzan Poosh connected. You can close this window.');
-        clearTimeout(timeout);
+        clearTimeout(callbackTimer);
         if (error) reject(new Error('ورود گوگل لغو شد: ' + error));
         else resolve(code);
       });
