@@ -4393,7 +4393,7 @@ function queueBarcodeRecycle(unit,sale,reason='',resetClock=false){
  const bankEntry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
  if(!bankEntry||bankEntry.status!=='assigned'||bankEntry.unitId!==unit.id)return null;
  db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
- let q=db.barcodeRecycleQueue.find(x=>x.unitId===unit.id&&x.status!=='cancelled');
+ let q=db.barcodeRecycleQueue.find(x=>x.unitId===unit.id&&x.saleId===sale.id&&['waiting','ready'].includes(x.status));
  if(q&&!resetClock)return q;
  const soldAt=Number(unit.soldAt)||Date.now(),dueAt=soldAt+barcodeRecycleDays()*86400000;
  const product=db.products.find(x=>x.id===unit.productId);
@@ -4406,7 +4406,7 @@ function updateBarcodeRecycleQueue(){
  db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
  (db.stockUnits||[]).filter(u=>u.status==='sold'&&normalizeBarcode(u.barcode)).forEach(u=>{
   const sale=db.sales.find(s=>!s.voided&&(s.id===u.saleId||(s.items||[]).some(i=>(i.unitIds||[]).includes(u.id))));
-  if(sale&&!db.barcodeRecycleQueue.some(q=>q.unitId===u.id))queueBarcodeRecycle(u,sale,'بازیابی صف فروش قبلی');
+  if(sale&&!db.barcodeRecycleQueue.some(q=>q.unitId===u.id&&q.saleId===sale.id))queueBarcodeRecycle(u,sale,'بازیابی صف فروش قبلی');
  });
  db.barcodeRecycleQueue.forEach(q=>{
   if(!['waiting','ready'].includes(q.status))return;
