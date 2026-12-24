@@ -1127,7 +1127,14 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  <div id="driveSyncCounts" class="muted">وضعیت دفتر تغییرات پس از بررسی نمایش داده می‌شود.</div>
  <button class="action gray small-btn" type="button" onclick="renderSyncInboxList()">نمایش صندوق تغییرات دریافتی</button>
  <div id="driveSyncInboxList" class="suggest" aria-live="polite">تغییرات دریافتی پس از همگام‌سازی اینجا نمایش داده می‌شوند.</div>
- <div class="muted">برای هر دو دستگاه دقیقاً یک عبارت رمز قوی و یکسان وارد کنید. ورود ویندوز به تنظیم OAuth نیاز دارد. ادغام نهایی تغییرات هنوز دستی و نیازمند بررسی است.</div>
+ <div class="muted">برای هر دو دستگاه دقیقاً یک عبارت رمز قوی و یکسان وارد کنید. ورود ویندوز به شناسه OAuth دسکتاپ نیاز دارد. تغییرات دریافتی با بررسی تعارض، دستی اعمال می‌شوند.</div>
+ <div id="desktopOAuthSetup" class="notice hidden" style="margin-top:10px">
+  <strong>تنظیم اتصال Google Drive در ویندوز</strong>
+  <label for="driveDesktopClientId">شناسه OAuth از نوع Desktop app</label>
+  <input id="driveDesktopClientId" type="text" autocomplete="off" placeholder="...apps.googleusercontent.com" dir="ltr">
+  <button class="action gray small-btn" type="button" onclick="saveDriveDesktopOAuthConfig()">ذخیره شناسه اتصال ویندوز</button>
+  <div id="desktopOAuthStatus" class="muted">برای اتصال ویندوز، شناسهٔ دسکتاپ پروژه Google Cloud را وارد کنید.</div>
+ </div>
 </div>
 <div class="card" style="margin-top:12px">
  <h3>فضای ذخیره‌سازی دستگاه</h3>
@@ -6381,6 +6388,7 @@ if(bootWarnings.length){
  <script>
 window.addEventListener("load", () => {
   try { updateAssistantConnectivity(); } catch (error) {}
+  try { updateDesktopOAuthPanel(); } catch (error) {}
 });
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -6588,6 +6596,26 @@ async function applyRemoteSyncOperation(operationId){
   alert('تغییرات با بررسی نسخه پایه و به‌صورت اتمیک روی این دستگاه اعمال شد.');
   await renderSyncInboxList();
  }catch(error){alert('اعمال تغییرات انجام نشد: '+(error.message||'خطای نامشخص'));await renderSyncInboxList();}
+}
+async function updateDesktopOAuthPanel(){
+ const panel=$('desktopOAuthSetup');if(!panel)return;
+ if(!window.ArzanPooshDesktopDrive){panel.classList.add('hidden');return;}
+ panel.classList.remove('hidden');
+ try{
+  const status=await window.ArzanPooshDesktopDrive.status();
+  $('desktopOAuthStatus').textContent=status.configurationError|| (status.configured?'شناسه OAuth دسکتاپ ذخیره شده است. وضعیت اتصال: '+(status.connected?'متصل':'برای استفاده، ورود گوگل را انجام دهید.'):'هنوز شناسه OAuth دسکتاپ ذخیره نشده است.');
+ }catch(error){$('desktopOAuthStatus').textContent='خواندن وضعیت اتصال ویندوز ناموفق بود: '+(error.message||'خطای نامشخص');}
+}
+async function saveDriveDesktopOAuthConfig(){
+ try{
+  if(!window.ArzanPooshDesktopDrive)throw Error('این گزینه فقط در نسخه ویندوز در دسترس است.');
+  const input=$('driveDesktopClientId'),clientId=input&&input.value.trim();
+  if(!clientId)throw Error('شناسه OAuth دسکتاپ را وارد کنید.');
+  await window.ArzanPooshDesktopDrive.configure(clientId);
+  input.value='';
+  await updateDesktopOAuthPanel();
+  alert('شناسه OAuth ویندوز ذخیره شد. حالا می‌توانید همگام‌سازی را اجرا و وارد حساب گوگل شوید.');
+ }catch(error){alert('ذخیره تنظیمات انجام نشد: '+(error.message||'خطای نامشخص'));}
 }
 async function runDriveSyncPrototype(){
  if(driveSyncPrototypeBusy)return;
