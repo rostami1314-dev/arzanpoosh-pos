@@ -90,7 +90,14 @@ jobs:
           if count != 1:
               raise SystemExit("Could not locate minSdkVersion in android/variables.gradle")
           p.write_text(updated)
-          print("Android minimum SDK set to 23 for Google Play services auth compatibility.")
+          app_gradle = Path("android/app/build.gradle")
+          app_text = app_gradle.read_text()
+          app_text, code_count = re.subn(r"(versionCode\\s+)\\d+", r"\\g<1>2", app_text, count=1)
+          app_text, name_count = re.subn(r"(versionName\\s+['\"])[^'\"]+(['\"])", r"\\g<1>1.0.1\\2", app_text, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not set Android versionCode/versionName for the update.")
+          app_gradle.write_text(app_text)
+          print("Android minSdk=23, versionCode=2, versionName=1.0.1.")
           PY
 
       - name: Install native Google Drive authorization plugin
