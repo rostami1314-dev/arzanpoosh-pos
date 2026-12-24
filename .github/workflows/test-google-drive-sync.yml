@@ -2,7 +2,7 @@ name: Test isolated Google Drive sync prototype
 on:
   push:
     branches:
-      - feature/google-drive-sync-windows-integration
+      - feature/google-drive-sync-windows-final
   pull_request:
     branches:
       - main
