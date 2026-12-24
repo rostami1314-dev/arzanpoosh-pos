@@ -3373,13 +3373,12 @@ function updateExchangeTotals(){
  const box=$('exchangeTotals');if(!box)return;
  try{
   const d=getExchangeDraft();
-  box.innerHTML='اعتبار کالاهای برگشتی: <b>'+money(d.refund)+'</b> تومان | کالای جایگزین: <b>'+money(d.newTotal)+'</b> تومان | مصرف اعتبار برای بدهی قبلی: <b>'+money(d.oldDebtReduction)+'</b> تومان | اعتبار مصرف‌شده در کالای جدید: <b>'+money(d.creditApplied)+'</b> تومان | '+(d.cashRefund?'مبلغ قابل پرداخت به مشتری: ':'مبلغ قابل دریافت از مشتری: ')+'<b>'+money(d.cashRefund||d.netDue)+'</b> تومان';
+  box.innerHTML='اعتبار کالاهای برگشتی: <b>'+money(d.refund)+'</b> تومان | کالای جایگزین: <b>'+money(d.newTotal)+'</b> تومان | کسر بابت بدهی قبلی: <b>'+money(d.oldDebtReduction)+'</b> تومان | اعتبار مصرف‌شده در کالای جدید: <b>'+money(d.creditApplied)+'</b> تومان | اختلاف قیمت: <b>'+money(d.netDue)+'</b> تومان | دریافت واقعی: <b>'+money(d.paid)+'</b> تومان | بدهی جدید: <b>'+money(d.newDebt)+'</b> تومان | بازپرداخت واقعی به مشتری: <b>'+money(d.cashRefund)+'</b> تومان';
  }catch(e){box.textContent=e.message;}
 }
 function previewExchange(){
  try{
   const d=getExchangeDraft();
-  const paid=d.netDue;
   const customer=d.customer;
   const original=d.sale.customer||'';
   if(original&&customer!==original)throw Error('نام مشتری با فاکتور اولیه یکسان نیست.');
@@ -3471,7 +3470,7 @@ async function commitExchange(){
   const committed=await commitCriticalMutation(snapshot,'تعویض کالا');
   if(!committed){exchangeBusy=false;refresh();return;}
   exchangeSourceSaleId='';exchangeNewCart=[];exchangePreview=null;
-  $('exchangeInvoiceSearch').value='';$('exchangeSourceInfo').textContent='هنوز فاکتوری انتخاب نشده است.';$('exchangeReturnLines').innerHTML='';$('exchangeNewLines').innerHTML='';$('exchangeConfirmSummary').textContent='';$('exchangeTotals').textContent='تعویض با موفقیت ثبت شد.';
+  $('exchangeInvoiceSearch').value='';$('exchangeSourceInfo').textContent='هنوز فاکتوری انتخاب نشده است.';$('exchangeReturnLines').innerHTML='';$('exchangeNewLines').innerHTML='';$('exchangeConfirmSummary').textContent='';$('exchangeTotals').textContent='تعویض با موفقیت ثبت شد.';$('exchangePaidAmount').value='';
   refresh();alert('تعویض با موفقیت ثبت شد. فاکتور جدید: '+invoiceNo);
  }catch(e){
   db=JSON.parse(snapshot);normalizeDB();
