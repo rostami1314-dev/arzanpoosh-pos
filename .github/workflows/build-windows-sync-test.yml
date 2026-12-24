@@ -2,7 +2,7 @@ name: Build Windows 7 x86 sync integration test
 on:
   push:
     branches:
-      - feature/google-drive-sync-windows-integration
+      - feature/google-drive-sync-windows-final
   workflow_dispatch:
 permissions:
   contents: read
