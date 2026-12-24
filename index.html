@@ -6547,6 +6547,7 @@ async function renderSyncInboxList(){
   });
  }catch(error){host.textContent='خواندن صندوق بررسی ناموفق بود: '+(error.message||'خطای نامشخص');}
 }
+let syncMergeBusy=false,remoteApplyBusy=false;
 async function commitRemoteSyncOperation(entry,mergedState){
  await flushPrimarySaves();
  if(!syncJournalReady||!syncDeviceId)throw Error('دفتر تغییرات این دستگاه آماده نیست؛ اعمال متوقف شد.');
@@ -6588,6 +6589,8 @@ async function commitRemoteSyncOperation(entry,mergedState){
  finally{syncMergeBusy=false;document.body.style.pointerEvents=previousPointer;}
 }
 async function applyRemoteSyncOperation(operationId){
+ if(remoteApplyBusy)return;
+ remoteApplyBusy=true;
  try{
   const entry=(await readSyncInboxRows()).find(x=>x.operationId===operationId);
   if(!entry||entry.reviewState==='applied')throw Error('این عملیات در صندوق بررسی موجود نیست.');
