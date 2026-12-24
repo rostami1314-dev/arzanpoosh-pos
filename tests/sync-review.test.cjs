@@ -6,7 +6,7 @@ const { analyzeBatch, validateEnvelope } = require('../src/sync-review.js');
 function entry(operationId, deviceId, sequence, collections={}) {
   return {
     format: 'arzanpoosh-local-journal-entry-v1', operationId, deviceId, sequence,
-    delta: { format: 'arzanpoosh-local-delta-v1', collections, rootChanges: {}, deletedRootKeys: [] }
+    delta: { format: 'arzanpoosh-local-delta-v2', collections, rootChanges: {}, rootBefore:{}, rootBeforeMissing:[], deletedRootKeys:[] }
   };
 }
 
@@ -44,7 +44,7 @@ test('detects two different operations claiming the same device sequence', () =>
 
 test('rejects malformed or legacy delta envelopes', () => {
   assert.equal(validateEnvelope(entry('a','phone',1)), true);
-  assert.equal(validateEnvelope({...entry('b','phone',2),delta:{}}), false);
+  assert.equal(validateEnvelope({...entry('b','phone',2),delta:{format:'arzanpoosh-local-delta-v2',collections:{},rootChanges:{},rootBefore:{},rootBeforeMissing:[],deletedRootKeys:[]}}), false);
   const result = analyzeBatch([null, {...entry('c','phone',3),sequence:0}]);
   assert.equal(result.invalidCount, 2);
 });
