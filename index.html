@@ -6523,7 +6523,7 @@ async function runDriveSyncPrototype(){
   const validRemote=remote.filter(entry=>window.ArzanPooshSyncReview.validateEnvelope(entry));
   const received=await saveRemoteSyncInbox(validRemote,syncDeviceId);
   const stats=await getSyncJournalStats();
-  $('driveSyncCounts').textContent='ارسال‌شده در این نوبت: '+uploaded+' | تغییرات جدید دستگاه دیگر: '+received+' | نیازمند بررسی: '+review.reviewRequiredCount+' | شکاف احتمالی دفتر: '+review.sequenceGaps.length+' | تعارض شماره ترتیبی: '+review.sequenceCollisions.length+' | در انتظار ارسال: '+stats.pendingUploads+' | دریافتی ذخیره‌شده: '+stats.inboxEntries;
+  $('driveSyncCounts').textContent='ارسال‌شده در این نوبت: '+uploaded+' | تغییرات جدید دستگاه دیگر: '+received+' | نیازمند بررسی: '+review.reviewRequiredCount+' | شکاف احتمالی دفتر: '+review.sequenceGaps.length+' | تعارض شماره ترتیبی: '+review.sequenceCollisions.length+' | داده نامعتبر: '+review.invalidCount+' | در انتظار ارسال: '+stats.pendingUploads+' | دریافتی ذخیره‌شده: '+stats.inboxEntries;
   driveSyncStatus('انتقال فایل‌ها انجام شد. هیچ‌یک از تغییرات دریافتی هنوز روی کالاها، فروش، موجودی یا صندوق اعمال نشده است.');
  }catch(error){
   driveSyncStatus('همگام‌سازی آزمایشی انجام نشد: '+(error&&error.message?error.message:'خطای نامشخص'),true);
