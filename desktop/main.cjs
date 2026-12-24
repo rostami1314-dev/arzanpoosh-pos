@@ -1,7 +1,11 @@
-const { app, BrowserWindow, session, shell } = require('electron');
+const { app, BrowserWindow, session, shell, ipcMain, safeStorage } = require('electron');
 const http = require('node:http');
+const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
+const { URL } = require('node:url');
+const { createGoogleDriveAuth } = require('./google-drive-auth.cjs');
+const { ensureFolder, pushEntry, pullEntries } = require('../src/google-drive-sync.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const HOST = '127.0.0.1';
@@ -13,6 +17,9 @@ const MIME = {
   '.svg': 'image/svg+xml', '.webp': 'image/webp', '.ico': 'image/x-icon'
 };
 let server;
+let driveAuth;
+let driveConfig = { clientId: '', clientSecret: '' };
+let syncFolderId = '';
 
 function startLocalServer() {
   return new Promise((resolve, reject) => {
@@ -40,6 +47,96 @@ function startLocalServer() {
   });
 }
 
+function readDriveConfig() {
+  const configPath = path.join(app.getPath('userData'), 'google-oauth.json');
+  if (!fs.existsSync(configPath)) return { clientId: '', clientSecret: '' };
+  try {
+    const value = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    return {
+      clientId: typeof value.clientId === 'string' ? value.clientId.trim() : '',
+      clientSecret: typeof value.clientSecret === 'string' ? value.clientSecret.trim() : ''
+    };
+  } catch {
+    throw new Error('فایل تنظیمات Google OAuth معتبر نیست؛ قالب آن را طبق راهنما اصلاح کنید.');
+  }
+}
+
+// Minimal HTTPS adapter for the Drive transport. Tokens remain in Electron's main process.
+function driveHttpsFetch(url, options = {}) {
+  return new Promise((resolve, reject) => {
+    const target = new URL(url);
+    if (target.protocol !== 'https:' || target.hostname !== 'www.googleapis.com') {
+      reject(new Error('درخواست خارج از دامنه مجاز Google Drive رد شد.'));
+      return;
+    }
+    const req = https.request({
+      hostname: target.hostname, path: target.pathname + target.search,
+      method: options.method || 'GET', headers: options.headers || {}, timeout: 30000
+    }, res => {
+      const chunks = [];
+      let size = 0;
+      res.on('data', chunk => {
+        size += chunk.length;
+        if (size > 15 * 1024 * 1024) req.destroy(new Error('پاسخ Google Drive بیش از حد بزرگ است.'));
+        else chunks.push(chunk);
+      });
+      res.on('end', () => {
+        const body = Buffer.concat(chunks).toString('utf8');
+        resolve({
+          ok: res.statusCode >= 200 && res.statusCode < 300,
+          status: res.statusCode,
+          text: async () => body,
+          json: async () => JSON.parse(body)
+        });
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('مهلت ارتباط با Google Drive تمام شد.')));
+    req.on('error', reject);
+    if (options.body) req.write(options.body);
+    req.end();
+  });
+}
+
+function installDriveIpc() {
+  driveConfig = readDriveConfig();
+  driveAuth = createGoogleDriveAuth({ app, safeStorage, shell, config: driveConfig });
+  const assertTrustedSender = event => {
+    const senderUrl = event.senderFrame && event.senderFrame.url || '';
+    if (!senderUrl.startsWith(`http://${HOST}:${PORT}/`)) {
+      throw new Error('درخواست Google Drive از مبدأ غیرمجاز رد شد.');
+    }
+  };
+  const token = () => driveAuth.getAccessToken();
+  ipcMain.handle('arzanpoosh-drive:authorize', async event => {
+    assertTrustedSender(event);
+    return driveAuth.authorize();
+  });
+  ipcMain.handle('arzanpoosh-drive:status', event => {
+    assertTrustedSender(event);
+    return { configured: !!driveConfig.clientId, ...driveAuth.status() };
+  });
+  ipcMain.handle('arzanpoosh-drive:ensure-folder', async event => {
+    assertTrustedSender(event);
+    syncFolderId = await ensureFolder(await token(), driveHttpsFetch);
+    return { ready: true };
+  });
+  ipcMain.handle('arzanpoosh-drive:push-entry', async (event, entry) => {
+    assertTrustedSender(event);
+    if (!syncFolderId) syncFolderId = await ensureFolder(await token(), driveHttpsFetch);
+    return pushEntry(await token(), syncFolderId, entry, driveHttpsFetch);
+  });
+  ipcMain.handle('arzanpoosh-drive:pull-entries', async event => {
+    assertTrustedSender(event);
+    if (!syncFolderId) syncFolderId = await ensureFolder(await token(), driveHttpsFetch);
+    return pullEntries(await token(), syncFolderId, driveHttpsFetch);
+  });
+  ipcMain.handle('arzanpoosh-drive:sign-out', async event => {
+    assertTrustedSender(event);
+    syncFolderId = '';
+    return driveAuth.signOut();
+  });
+}
+
 async function createWindow() {
   const win = new BrowserWindow({
     width: 1440, height: 920, minWidth: 980, minHeight: 680,
@@ -47,6 +144,7 @@ async function createWindow() {
     autoHideMenuBar: true,
     backgroundColor: '#f5f6f8',
     webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
       nodeIntegration: false, contextIsolation: true, sandbox: true
     }
   });
@@ -55,6 +153,9 @@ async function createWindow() {
     if (url.startsWith('https://') || url.startsWith('http://')) shell.openExternal(url);
     return { action: 'deny' };
   });
+  win.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith(`http://${HOST}:${PORT}/`)) event.preventDefault();
+  });
   await win.loadURL(`http://${HOST}:${PORT}/index.html`);
 }
 
@@ -62,6 +163,7 @@ app.whenReady().then(async () => {
   session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
     callback(['media', 'camera', 'microphone'].includes(permission));
   });
+  installDriveIpc();
   await startLocalServer();
   await createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
