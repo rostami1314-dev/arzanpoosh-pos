@@ -3417,7 +3417,7 @@ async function commitExchange(){
    returnProfit+=profitImpact;
    const r={id:uid(),exchangeId,saleId:d.sale.id,invoiceNo:d.sale.invoiceNo,productId:item.id,productName:item.name,qty:entry.qty,unitIds,condition:entry.condition,reason:'تعویض کالا با فاکتور '+d.sale.invoiceNo,refund:entry.refund,profitImpact,debtReduction:0,cashRefund:0,cardRefund:0,transferRefund:0,bankRefund:0,refundMethod:d.method,exchangeCredit:true,...now};
    cancelBarcodeRecycleForUnits(unitIds,'تعویض فاکتور '+d.sale.invoiceNo);
-   const p=db.products.find(x=>x.id===item.productId);
+   const p=db.products.find(x=>x.id===item.id);
    if(!p)throw Error('کالای برگشتی در فهرست کالاها پیدا نشد.');
    if(entry.condition==='good'){
     unitIds.forEach(id=>{const u=db.stockUnits.find(x=>x.id===id);if(!u)throw Error('واحد فیزیکی کالای برگشتی پیدا نشد.');u.status='available';u.saleId=null;u.soldAt=null;});
