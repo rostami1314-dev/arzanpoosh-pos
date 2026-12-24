@@ -74,7 +74,7 @@ function addBarcodeToolsUI() {
     var usb = document.createElement('button');
     usb.type = 'button';
     usb.className = 'action orange small-btn';
-    usb.textContent = 'USB';
+    usb.textContent = 'بارکدخوان سیمی';
     usb.title = 'فعال‌سازی بارکدخوان USB';
     usb.setAttribute('data-usb-target', match[1]);
     usb.addEventListener('click', function () { startUsbScan(match[1]); });
@@ -102,8 +102,8 @@ function setUsbState(active, target) {
     input.placeholder = 'بارکدخوان USB فعال است؛ بارکد را اسکن کن';
   }
   document.querySelectorAll('[data-usb-target],#arzanSaleUsbScan').forEach(function (b) {
-    b.textContent = active && b.getAttribute('data-usb-target') === USB.target ? 'USB فعال ✓' :
-      (b.id === 'arzanSaleUsbScan' && active && USB.target === 'sellSearch' ? 'USB فعال ✓' : (b.id === 'arzanSaleUsbScan' ? 'فعال‌سازی بارکدخوان USB' : 'USB'));
+    b.textContent = active && b.getAttribute('data-usb-target') === USB.target ? 'بارکدخوان فعال ✓' :
+      (b.id === 'arzanSaleUsbScan' && active && USB.target === 'sellSearch' ? 'بارکدخوان فعال ✓' : (b.id === 'arzanSaleUsbScan' ? 'بارکدخوان سیمی' : 'بارکدخوان سیمی'));
   });
   status(active ? 'بارکدخوان USB آماده است؛ بارکد را اسکن کن. برای پایان، دوباره دکمه را بزن.' : 'حالت بارکدخوان USB خاموش شد.');
 }
@@ -366,6 +366,10 @@ window.importBarcodeBank = async function () {
 document.addEventListener('DOMContentLoaded', function () {
   addBarcodeToolsUI();
   setTimeout(addBarcodeToolsUI, 800);
+  if (window.MutationObserver && document.body) {
+    var cameraButtonObserver = new MutationObserver(function () { addBarcodeToolsUI(); });
+    cameraButtonObserver.observe(document.body, { childList: true, subtree: true });
+  }
 });
 window.ArzanPooshBarcodeTools = {
   isValidCode: isValidCode,
