@@ -16,12 +16,12 @@ Status: isolated test integration on `feature/google-drive-sync-secure-final`. I
 
 1. This is still a manual encrypted relay, not automatic two-way synchronization.
 2. Remote operations are decrypted locally and saved to a separate review inbox. A manual apply action now uses a three-way base-value comparison; it applies the complete operation atomically only if all changed rows still match their recorded base values. Conflicts are left unapplied. Financial ledger collections are append-only and cannot be remotely edited or deleted.
-3. This is not an automatic merge: every remote operation needs a manual apply action. There is no device revocation/pairing management, cursor/acknowledgement state, or retention/compaction.
+3. This is not an automatic merge: every remote operation needs a manual apply action. There is no device revocation/pairing management or retention/compaction. Per-device applied sequence cursors are stored locally to enforce ordered manual apply.
 4. The journal captures serialized snapshot deltas with before-values for three-way comparison. Complete mutation coverage, cross-entity invariants, and every business workflow still need end-to-end testing.
 5. Drive filenames are not unique at the API level; simultaneous uploads can still create duplicate files. Client-side deduplication handles repeated operation tags when pulling.
 6. No real Google account or two-device Android/Windows sync test has been completed.
 7. The Windows OAuth bridge needs a Desktop OAuth client ID configured locally through the app panel. It must belong to the same Google Cloud project/app identity used by the Android Drive integration and the Drive API must be enabled.
-8. The APK build is only safely installable as an update if it is signed with the same signing key as the installed APK. The CI debug APK is not guaranteed to match the user's existing app signature.
+8. The sync journal and inbox are stored as an extra record in the existing IndexedDB `appdata` object store. The code opens the database without requesting a higher version, so this branch does not upgrade the existing POS database schema. The APK still needs the same signing key as the installed APK to update it in place; a fresh CI debug key may not match.
 
 ## Windows OAuth setup
 
