@@ -13,7 +13,13 @@ function validateEnvelope(entry) {
     typeof entry.operationId === 'string' && entry.operationId.length > 0 &&
     typeof entry.deviceId === 'string' && entry.deviceId.length > 0 &&
     Number.isSafeInteger(entry.sequence) && entry.sequence > 0 &&
-    entry.delta && entry.delta.format === 'arzanpoosh-local-delta-v1';
+    entry.delta && entry.delta.format === 'arzanpoosh-local-delta-v1' &&
+    entry.delta.collections && typeof entry.delta.collections === 'object' && !Array.isArray(entry.delta.collections) &&
+    entry.delta.rootChanges && typeof entry.delta.rootChanges === 'object' && !Array.isArray(entry.delta.rootChanges) &&
+    Array.isArray(entry.delta.deletedRootKeys) &&
+    Object.values(entry.delta.collections).every(change => change && typeof change === 'object' &&
+      (change.mode === 'replace' ? Array.isArray(change.items) :
+       change.mode === 'by-id' && Array.isArray(change.upsert) && Array.isArray(change.deleteIds)));
 }
 
 function summarizeEntry(entry) {
