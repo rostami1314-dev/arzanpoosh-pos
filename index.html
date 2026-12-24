@@ -1242,7 +1242,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
   }
   return {received:valid.length,invalidCount:invalid.length,invalid,duplicateOperationIds:[],sequenceCollisions:collisions,sequenceGaps:gaps,criticalCount:valid.length,reviewRequiredCount:valid.length,entries:valid.map(e=>({operationId:e.operationId,deviceId:e.deviceId,sequence:e.sequence,requiresManualReview:true})),appliedCount:0,automaticMergeAllowed:false};
  }
- root.ArzanPooshSyncReview={validateEnvelope,analyzeBatch};
+ root.ArzanPooshSyncReview={validateEnvelope:validEnvelope,analyzeBatch};
 })(window);
 </script>
 <script src="./src/sync-crypto.js"></script>
