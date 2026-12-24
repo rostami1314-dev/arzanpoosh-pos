@@ -25,6 +25,7 @@ jobs:
           node --check src/google-drive-sync.js
           node --check src/sync-review.js
           node --check src/sync-crypto.js
+          node --check src/sync-merge.js
       - name: Run isolated sync and OAuth tests
         run: |
           node --test tests/sync-journal.test.cjs
@@ -32,6 +33,7 @@ jobs:
           node --test tests/google-drive-auth.test.cjs
           node --test tests/sync-review.test.cjs
           node --test tests/sync-crypto.test.cjs
+          node --test tests/sync-merge.test.cjs
       - name: Build Windows x86 installer
         run: npm run windows:dist
       - name: Verify installer
