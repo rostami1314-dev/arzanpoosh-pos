@@ -5261,7 +5261,7 @@ async function toggleFieldBarcodeTorch(){
  }catch(e){console.warn('Torch toggle failed:',e);const status=$('fieldBarcodeStatus');if(status)status.textContent='امکان تغییر چراغ‌قوه وجود ندارد.';}
 }
 function handleFieldBarcodeValue(raw){
- if(!raw||(!fieldBarcodeStream&&!window.Capacitor?.isNativePlatform?.()))return;
+ if(!raw||(!fieldBarcodeStream&&!window.Capacitor?.isNativePlatform?.()&&!window.__arzanUsbScanActive))return;
  const value=String(raw).trim(),id=fieldBarcodeTarget;
  fieldBarcodeSuccessFeedback();
  stopFieldBarcodeScan();$('fieldBarcodePanel')?.remove();
@@ -6779,4 +6779,5 @@ async function runDriveSyncPrototype(){
 }
 
 </script>
+<script src="./src/usb-barcode-scanner.js"></script>
 </body>
