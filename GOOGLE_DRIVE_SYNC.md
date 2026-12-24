@@ -20,14 +20,14 @@ Status: isolated test integration on `feature/google-drive-sync-secure-final`. I
 4. The journal captures serialized snapshot deltas with before-values for three-way comparison. Complete mutation coverage, cross-entity invariants, and every business workflow still need end-to-end testing.
 5. Drive filenames are not unique at the API level; simultaneous uploads can still create duplicate files. Client-side deduplication handles repeated operation tags when pulling.
 6. No real Google account or two-device Android/Windows sync test has been completed.
-7. The Windows OAuth bridge needs a Desktop OAuth client ID configured locally. It must belong to the same Google Cloud project/app identity used by the Android Drive integration and the Drive API must be enabled.
+7. The Windows OAuth bridge needs a Desktop OAuth client ID configured locally through the app panel. It must belong to the same Google Cloud project/app identity used by the Android Drive integration and the Drive API must be enabled.
 8. The APK build is only safely installable as an update if it is signed with the same signing key as the installed APK. The CI debug APK is not guaranteed to match the user's existing app signature.
 
 ## Windows OAuth setup
 
 Create an OAuth client ID of type **Desktop app** in the same Google Cloud project as the Android Drive integration. Enable the Google Drive API. Do not use the Android OAuth client ID in the desktop app.
 
-Place `google-oauth.json` in the Windows app user-data directory (normally `%APPDATA%\\arzanpoosh-pos`) with:
+In the Windows app, open the backup/settings section and enter the Desktop OAuth client ID in the **Windows Google Drive connection** panel. The app writes `google-oauth.json` to its user-data directory (normally `%APPDATA%\\arzanpoosh-pos`) for you. The equivalent file format is:
 
 ```json
 {
