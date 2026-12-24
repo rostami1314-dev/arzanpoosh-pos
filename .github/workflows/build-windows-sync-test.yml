@@ -34,6 +34,7 @@ jobs:
           node --test tests/sync-review.test.cjs
           node --test tests/sync-crypto.test.cjs
           node --test tests/sync-merge.test.cjs
+          node --test tests/sync-e2e.test.cjs
       - name: Build Windows x86 installer
         run: npm run windows:dist
       - name: Verify installer
