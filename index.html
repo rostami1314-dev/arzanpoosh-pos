@@ -1415,7 +1415,7 @@ function getSyncJournalStats(){
   metaReq.onsuccess=()=>{meta=metaReq.result||null;};countReq.onsuccess=()=>{count=countReq.result||0;};
   tx.oncomplete=()=>{d.close();resolve({deviceId:meta?.deviceId||'',lastSequence:Number(meta?.lastSequence)||0,journalEntries:count,transportEnabled:false});};
   tx.onerror=()=>{d.close();reject(tx.error||Error('خواندن وضعیت دفتر تغییرات ناموفق بود'));};
- });
+ }));
 }
 function showPrimaryStorageError(error){
  primaryStorageFailed=true;
