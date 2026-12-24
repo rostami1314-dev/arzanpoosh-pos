@@ -1,0 +1,67 @@
+'use strict';
+const APPEND_ONLY=new Set(['sales','settlements','returns','exchanges','purchases','purchaseReturns','inventoryMovements','audit','stocktakes','cashClosings','voids','expenses']);
+const PROTECTED_ROOTS=new Set(['settings','appVersion','schemaVersion']);
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function validDelta(delta){
+ if(!delta||delta.format!=='arzanpoosh-local-delta-v2'||!delta.collections||typeof delta.collections!=='object'||Array.isArray(delta.collections)||
+    !delta.rootChanges||typeof delta.rootChanges!=='object'||Array.isArray(delta.rootChanges)||
+    !delta.rootBefore||typeof delta.rootBefore!=='object'||Array.isArray(delta.rootBefore)||
+    !Array.isArray(delta.rootBeforeMissing)||!Array.isArray(delta.deletedRootKeys))return false;
+ return Object.values(delta.collections).every(change=>{
+  if(!change||typeof change!=='object')return false;
+  if(change.mode==='replace')return Array.isArray(change.beforeItems)&&Array.isArray(change.items);
+  return change.mode==='by-id'&&Array.isArray(change.before)&&Array.isArray(change.upsert)&&Array.isArray(change.deleteIds);
+ });
+}
+function applyDelta(currentState,delta){
+ if(!currentState||typeof currentState!=='object'||!validDelta(delta))return{ok:false,state:currentState,conflicts:[{type:'invalid-delta'}]};
+ const next=JSON.parse(JSON.stringify(currentState)),conflicts=[];
+ for(const key of [...Object.keys(delta.rootBefore),...delta.rootBeforeMissing]){
+  if(PROTECTED_ROOTS.has(key)){conflicts.push({type:'protected-root',key});continue;}
+  const expectedMissing=delta.rootBeforeMissing.includes(key);
+  if(expectedMissing?own(next,key):(!own(next,key)||!equal(next[key],delta.rootBefore[key])))
+   conflicts.push({type:'root-changed',key});
+ }
+ for(const key of Object.keys(delta.collections)){
+  const change=delta.collections[key],rows=Array.isArray(next[key])?next[key]:[];
+  if(change.mode==='replace'){
+   if(!equal(rows,change.beforeItems)){conflicts.push({type:'collection-changed',collection:key});continue;}
+   next[key]=change.items;
+   continue;
+  }
+  const map=new Map();
+  let malformed=false;
+  for(const row of rows){if(!row||row.id==null||map.has(String(row.id))){malformed=true;break;}map.set(String(row.id),row);}
+  if(malformed){conflicts.push({type:'duplicate-or-invalid-local-ids',collection:key});continue;}
+  const beforeMap=new Map();
+  for(const row of change.before){if(!row||row.id==null||beforeMap.has(String(row.id))){malformed=true;break;}beforeMap.set(String(row.id),row);}
+  if(malformed){conflicts.push({type:'invalid-base-rows',collection:key});continue;}
+  if(APPEND_ONLY.has(key)&&(change.before.length||change.deleteIds.length)){
+   conflicts.push({type:'append-only-record-modification',collection:key});continue;
+  }
+  let safe=true;
+  for(const [id,base] of beforeMap){if(!map.has(id)||!equal(map.get(id),base)){safe=false;break;}}
+  if(!safe){conflicts.push({type:'row-changed',collection:key});continue;}
+  for(const row of change.upsert){
+   if(!row||row.id==null){safe=false;break;}
+   const id=String(row.id),hadBase=beforeMap.has(id);
+   if(hadBase?!map.has(id):map.has(id)){safe=false;break;}
+  }
+  if(!safe){conflicts.push({type:'insert-or-update-collision',collection:key});continue;}
+  for(const idValue of change.deleteIds){
+   const id=String(idValue);
+   if(!beforeMap.has(id)||!map.has(id)){safe=false;break;}
+  }
+  if(!safe){conflicts.push({type:'delete-collision',collection:key});continue;}
+  const deleted=new Set(change.deleteIds.map(String));
+  const upserts=new Map(change.upsert.map(row=>[String(row.id),row]));
+  next[key]=rows.filter(row=>!deleted.has(String(row.id))).map(row=>upserts.get(String(row.id))||row);
+  for(const [id,row] of upserts)if(!map.has(id))next[key].push(row);
+ }
+ if(conflicts.length)return{ok:false,state:currentState,conflicts};
+ for(const [key,value] of Object.entries(delta.rootChanges))next[key]=value;
+ for(const key of delta.deletedRootKeys)delete next[key];
+ return{ok:true,state:next,conflicts:[]};
+}
+module.exports={validDelta,applyDelta,APPEND_ONLY:Array.from(APPEND_ONLY),PROTECTED_ROOTS:Array.from(PROTECTED_ROOTS)};
