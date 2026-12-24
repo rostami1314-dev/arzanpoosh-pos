@@ -1,9 +1,9 @@
-name: Build Arzan Poosh Windows
+name: Build Arzan Poosh Windows 7 x86
 on:
   workflow_dispatch:
   push:
     branches:
-      - feature/windows-desktop-foundation
+      - feature/windows7-x86-legacy
     paths:
       - 'desktop/**'
       - 'package.json'
@@ -37,7 +37,7 @@ jobs:
       - name: Upload Windows installer
         uses: actions/upload-artifact@v4
         with:
-          name: arzanpoosh-windows-test
+          name: arzanpoosh-windows7-x86-test
           path: dist/*.exe
           if-no-files-found: error
           retention-days: 14
