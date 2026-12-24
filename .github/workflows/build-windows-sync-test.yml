@@ -17,12 +17,6 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
-      - name: Run isolated sync and OAuth tests
-        run: |
-          node --test tests/sync-journal.test.cjs
-          node --test tests/google-drive-sync.test.cjs
-          node --test tests/google-drive-auth.test.cjs
-          node --test tests/sync-review.test.cjs
       - name: Check desktop JavaScript syntax
         run: |
           node --check desktop/main.cjs
@@ -30,6 +24,12 @@ jobs:
           node --check desktop/google-drive-auth.cjs
           node --check src/google-drive-sync.js
           node --check src/sync-review.js
+      - name: Run isolated sync and OAuth tests
+        run: |
+          node --test tests/sync-journal.test.cjs
+          node --test tests/google-drive-sync.test.cjs
+          node --test tests/google-drive-auth.test.cjs
+          node --test tests/sync-review.test.cjs
       - name: Build Windows x86 installer
         run: npm run windows:dist
       - name: Verify installer
