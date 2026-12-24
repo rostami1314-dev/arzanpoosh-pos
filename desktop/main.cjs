@@ -113,6 +113,22 @@ function installDriveIpc() {
     assertTrustedSender(event);
     return driveAuth.authorize();
   });
+  ipcMain.handle('arzanpoosh-drive:configure', async (event, clientId) => {
+    assertTrustedSender(event);
+    const value = typeof clientId === 'string' ? clientId.trim() : '';
+    if (!/^[0-9]+-[A-Za-z0-9_-]+\\.apps\\.googleusercontent\\.com$/.test(value)) {
+      throw new Error('شناسه OAuth دسکتاپ معتبر نیست؛ شناسه‌ای با پسوند apps.googleusercontent.com وارد کنید.');
+    }
+    if (driveAuth) await driveAuth.signOut();
+    const configPath = path.join(app.getPath('userData'), 'google-oauth.json');
+    fs.mkdirSync(path.dirname(configPath), { recursive: true });
+    fs.writeFileSync(configPath, JSON.stringify({ clientId: value }, null, 2), { encoding: 'utf8', mode: 0o600 });
+    driveConfig = { clientId: value, clientSecret: '' };
+    driveConfigError = '';
+    driveAuth = createGoogleDriveAuth({ app, safeStorage, shell, config: driveConfig });
+    syncFolderId = '';
+    return { configured: true };
+  });
   ipcMain.handle('arzanpoosh-drive:status', event => {
     assertTrustedSender(event);
     return { configured: !!driveConfig.clientId, configurationError: driveConfigError, ...driveAuth.status() };
