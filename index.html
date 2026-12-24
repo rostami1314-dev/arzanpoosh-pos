@@ -947,6 +947,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <button class="action danger" type="button" onclick="commitExchange()" id="exchangeCommitBtn" disabled>تأیید نهایی و ثبت یکپارچه تعویض</button>
 </div>
 <div class="card"><h3>سوابق تعویض</h3><div id="exchangeHistory"></div></div>
+<div class="card"><h3>کالاهای معیوب و قرنطینه‌شده</h3><p class="muted">این کالاها در موجودی قابل فروش محاسبه نمی‌شوند و تا زمان بررسی یا تعمیر، جدا نگهداری می‌شوند.</p><div id="exchangeDefectiveStock"></div></div>
 <div class="notice">ثبت تعویض به‌صورت یک عملیات یکپارچه انجام می‌شود. در صورت خطای ذخیره‌سازی، اطلاعات به وضعیت قبل برگردانده می‌شود. نسخه آزمایشی را ابتدا با فاکتورهای ساختگی بررسی کن.</div>
 </section>
 
@@ -1568,6 +1569,7 @@ function refresh(){
  safeRender('گزارش‌ها',renderReports);
  safeRender('مرجوعی',renderReturns);
  safeRender('تعویض کالا',renderExchangeHistory);
+ safeRender('کالاهای معیوب تعویض',renderExchangeDefectiveStock);
  safeRender('صندوق',renderCash);
  safeRender('انبارگردانی',renderStocktake);
  safeRender('بستن صندوق',renderCashClosing);
@@ -3481,6 +3483,11 @@ async function commitExchange(){
 function renderExchangeHistory(){
  const host=$('exchangeHistory');if(!host)return;
  host.innerHTML=(db.exchanges||[]).slice().reverse().map(x=>'<div class="item"><b>سند تعویض '+escapeHTML(x.id)+'</b> | فاکتور قبلی '+escapeHTML(x.sourceInvoiceNo)+' ← فاکتور جدید '+escapeHTML(x.newInvoiceNo)+'<div class="muted">'+escapeHTML(x.dateText||'')+' '+escapeHTML(x.timeText||'')+' | اعتبار برگشتی '+money(x.refundTotal)+' | کالای جدید '+money(x.newTotal)+' | دریافت '+money(x.paid)+' | بازپرداخت '+money(x.cashRefund)+' | بدهی جدید '+money(x.newDebt)+'</div></div>').join('')||'هنوز تعویضی ثبت نشده است.';
+}
+function renderExchangeDefectiveStock(){
+ const host=$('exchangeDefectiveStock');if(!host)return;
+ const rows=(db.defectiveStock||[]).filter(x=>x.status==='quarantined');
+ host.innerHTML=rows.slice().reverse().map(x=>'<div class="item"><b>'+escapeHTML(x.productName||'کالا')+'</b> × '+money(x.qty)+' عدد | فاکتور '+escapeHTML(x.sourceInvoiceNo||'-')+'<div class="muted">وضعیت: قرنطینه؛ وارد موجودی فروش نشده است.</div></div>').join('')||'کالای معیوب قرنطینه‌شده‌ای ثبت نشده است.';
 }
 
 function purchaseProductOptions(listId,selected=''){
