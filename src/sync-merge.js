@@ -8,6 +8,8 @@ function validDelta(delta){
     !delta.rootChanges||typeof delta.rootChanges!=='object'||Array.isArray(delta.rootChanges)||
     !delta.rootBefore||typeof delta.rootBefore!=='object'||Array.isArray(delta.rootBefore)||
     !Array.isArray(delta.rootBeforeMissing)||!Array.isArray(delta.deletedRootKeys))return false;
+ if(delta.bootstrap===true&&(!Array.isArray(delta.bootstrapCollections)||delta.bootstrapCollections.some(key=>typeof key!=='string')||new Set(delta.bootstrapCollections).size!==delta.bootstrapCollections.length))return false;
+ if(delta.bootstrap!=null&&typeof delta.bootstrap!=='boolean')return false;
  const rootKeys=new Set([...Object.keys(delta.rootBefore),...delta.rootBeforeMissing]);
  if(new Set(delta.rootBeforeMissing).size!==delta.rootBeforeMissing.length ||
     new Set(delta.deletedRootKeys).size!==delta.deletedRootKeys.length ||
@@ -31,6 +33,13 @@ function validDelta(delta){
 function applyDelta(currentState,delta){
  if(!currentState||typeof currentState!=='object'||!validDelta(delta))return{ok:false,state:currentState,conflicts:[{type:'invalid-delta'}]};
  const next=JSON.parse(JSON.stringify(currentState)),conflicts=[];
+ if(delta.bootstrap){
+  for(const key of delta.bootstrapCollections){
+   const value=currentState[key];
+   if(Array.isArray(value)?value.length>0:value!=null){conflicts.push({type:'bootstrap-target-not-empty',collection:key});}
+  }
+  if(conflicts.length)return{ok:false,state:currentState,conflicts};
+ }
  for(const key of [...Object.keys(delta.rootBefore),...delta.rootBeforeMissing]){
   if(PROTECTED_ROOTS.has(key)){conflicts.push({type:'protected-root',key});continue;}
   const expectedMissing=delta.rootBeforeMissing.includes(key);
@@ -41,7 +50,7 @@ function applyDelta(currentState,delta){
   const change=delta.collections[key],rows=Array.isArray(next[key])?next[key]:[];
   if(change.mode==='replace'){
    if(!equal(rows,change.beforeItems)){conflicts.push({type:'collection-changed',collection:key});continue;}
-   if(APPEND_ONLY.has(key)){
+   if(APPEND_ONLY.has(key)&&!delta.bootstrap){
     conflicts.push({type:'append-only-collection-without-stable-ids',collection:key});continue;
    }
    next[key]=change.items;
