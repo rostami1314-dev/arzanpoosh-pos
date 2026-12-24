@@ -5910,6 +5910,14 @@ if ("serviceWorker" in navigator) {
 })();
 document.addEventListener('DOMContentLoaded',()=>{
  const name=$('pName');
+ if(name)name.addEventListener('input',()=>{
+  const host=$('singleVariantRows');if(!host)return;
+  const shouldUseChildGrid=typeof isChildClothingSizeGrid==='function'&&isChildClothingSizeGrid();
+  if(shouldUseChildGrid!==(host.dataset.layout==='child-grid'))renderSingleEntryLayout();
+ });
+});
+document.addEventListener('DOMContentLoaded',()=>{
+ const name=$('pName');
  if(name)name.addEventListener('change',()=>updateBulkSizePresetOptions());
  updateBulkSizePresetOptions();
 });
