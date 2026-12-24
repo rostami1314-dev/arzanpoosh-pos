@@ -55,7 +55,9 @@ function readDriveConfig() {
     const value = JSON.parse(fs.readFileSync(configPath, 'utf8'));
     return {
       clientId: typeof value.clientId === 'string' ? value.clientId.trim() : '',
-      clientSecret: typeof value.clientSecret === 'string' ? value.clientSecret.trim() : ''
+      clientSecret: value.clientSecretEncrypted && safeStorage.isEncryptionAvailable()
+        ? safeStorage.decryptString(Buffer.from(value.clientSecretEncrypted, 'base64'))
+        : (typeof value.clientSecret === 'string' ? value.clientSecret.trim() : '')
     };
   } catch {
     driveConfigError = 'فایل تنظیمات Google OAuth معتبر نیست؛ قالب آن را طبق راهنما اصلاح کنید.';
@@ -113,17 +115,21 @@ function installDriveIpc() {
     assertTrustedSender(event);
     return driveAuth.authorize();
   });
-  ipcMain.handle('arzanpoosh-drive:configure', async (event, clientId) => {
+  ipcMain.handle('arzanpoosh-drive:configure', async (event, credentials) => {
     assertTrustedSender(event);
-    const value = typeof clientId === 'string' ? clientId.trim() : '';
+    const value = credentials && typeof credentials.clientId === 'string' ? credentials.clientId.trim() : '';
+    const secret = credentials && typeof credentials.clientSecret === 'string' ? credentials.clientSecret.trim() : '';
     if (!/^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(value)) {
       throw new Error('شناسه OAuth دسکتاپ معتبر نیست؛ شناسه‌ای با پسوند apps.googleusercontent.com وارد کنید.');
     }
+    if (!secret) throw new Error('Client Secret وارد نشده است. هر دو مقدار Client ID و Client Secret لازم هستند.');
+    if (!safeStorage.isEncryptionAvailable()) throw new Error('رمزنگاری امن ویندوز در دسترس نیست؛ Client Secret ذخیره نشد.');
     if (driveAuth) await driveAuth.signOut();
     const configPath = path.join(app.getPath('userData'), 'google-oauth.json');
     fs.mkdirSync(path.dirname(configPath), { recursive: true });
-    fs.writeFileSync(configPath, JSON.stringify({ clientId: value }, null, 2), { encoding: 'utf8', mode: 0o600 });
-    driveConfig = { clientId: value, clientSecret: '' };
+    const encryptedSecret = safeStorage.encryptString(secret).toString('base64');
+    fs.writeFileSync(configPath, JSON.stringify({ clientId: value, clientSecretEncrypted: encryptedSecret }, null, 2), { encoding: 'utf8', mode: 0o600 });
+    driveConfig = { clientId: value, clientSecret: secret };
     driveConfigError = '';
     driveAuth = createGoogleDriveAuth({ app, safeStorage, shell, config: driveConfig });
     syncFolderId = '';
