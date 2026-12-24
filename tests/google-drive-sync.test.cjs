@@ -17,7 +17,7 @@ function mockFetch(routes) {
   fetch.calls=calls;
   return fetch;
 }
-const entry={format:'arzanpoosh-local-journal-entry-v1',operationId:'op-abc',deviceId:'device-a',sequence:1,schemaVersion:1,state:'queued-local',transportEnabled:false,requiresConflictReview:true,delta:{format:'arzanpoosh-local-delta-v1',rootChanges:{},deletedRootKeys:[],collections:{sales:{mode:'by-id',upsert:[{id:'s1'}],deleteIds:[]}}}};
+const entry={format:'arzanpoosh-encrypted-operation-v1',version:1,operationTag:'a'.repeat(64),iv:'AAAAAAAAAAAAAAAA',ciphertext:'AAAAAAAAAAAAAAAAAAAAAA=='};
 
 test('creates a Drive folder when none exists', async()=>{
  const fetch=mockFetch([
@@ -37,7 +37,7 @@ test('does not upload an operation already present', async()=>{
 test('uploads a new immutable operation file', async()=>{
  const fetch=mockFetch([
   {match:(u,o)=>u.includes('/files?')&&(!o.method||o.method==='GET'),run:()=>response({files:[]})},
-  {match:(u,o)=>u.includes('uploadType=multipart')&&o.method==='POST',run:()=>response({id:'file-2',name:'arzanpoosh-op-op-abc.json'})}
+  {match:(u,o)=>u.includes('uploadType=multipart')&&o.method==='POST',run:()=>response({id:'file-2',name:'arzanpoosh-op-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.json'})}
  ]);
  const result=await pushEntry('token','folder-1',entry,fetch);
  assert.equal(result.uploaded,true);
@@ -51,8 +51,8 @@ test('pulls operations, validates them, and deduplicates operation IDs', async()
  ]);
  const rows=await pullEntries('token','folder-1',fetch);
  assert.equal(rows.length,1);
- assert.equal(rows[0].operationId,'op-abc');
+ assert.equal(rows[0].operationTag,'a'.repeat(64));
 });
-test('rejects malformed entries before upload', async()=>{
- await assert.rejects(()=>pushEntry('token','folder-1',{...entry,sequence:0},async()=>{throw new Error('must not fetch')}));
+test('rejects malformed encrypted envelopes before upload', async()=>{
+ await assert.rejects(()=>pushEntry('token','folder-1',{...entry,operationTag:'bad'},async()=>{throw new Error('must not fetch')}));
 });
