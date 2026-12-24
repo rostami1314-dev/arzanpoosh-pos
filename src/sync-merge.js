@@ -25,7 +25,7 @@ function validDelta(delta){
   const beforeSet=new Set(beforeIds),upsertSet=new Set(upsertIds),deleteSet=new Set(deleteIds);
   return [...beforeSet].every(id=>upsertSet.has(id)||deleteSet.has(id)) &&
     [...deleteSet].every(id=>beforeSet.has(id)) &&
-    [...upsertSet].every(id=>!deleteSet.has(id)||beforeSet.has(id));
+    [...upsertSet].every(id=>!deleteSet.has(id));
  });
 }
 function applyDelta(currentState,delta){
