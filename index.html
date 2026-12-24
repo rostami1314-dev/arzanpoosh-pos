@@ -1117,6 +1117,13 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  <button class="action orange" type="button" onclick="restoreFromDrive()">بازیابی نسخه از Google Drive</button>
  <div class="muted">پس از اتصال موفق، برنامه روزی یک‌بار در صورت دسترسی به اینترنت نسخه پشتیبان را به‌روزرسانی می‌کند. فایل با نام arzanpoosh-backup.json در Drive ذخیره می‌شود.</div>
 </div>
+<div class="card" style="margin-top:12px;border:1px solid #c7d2fe">
+ <h3>همگام‌سازی آزمایشی بین گوشی و ویندوز</h3>
+ <div id="driveSyncStatus" class="notice" aria-live="polite">این بخش فقط دفتر تغییرات را بین دستگاه‌ها جابه‌جا می‌کند؛ اطلاعات دریافتی خودکار وارد فروش، موجودی یا صندوق نمی‌شود.</div>
+ <button class="action purple" type="button" onclick="runDriveSyncPrototype()">ارسال و دریافت تغییرات از Google Drive</button>
+ <div id="driveSyncCounts" class="muted">وضعیت دفتر تغییرات پس از بررسی نمایش داده می‌شود.</div>
+ <div class="muted">این مرحله آزمایشی است. ابتدا فقط با اطلاعات ساختگی استفاده شود. برای فعال‌سازی روی ویندوز، تنظیم OAuth طبق راهنمای فنی لازم است.</div>
+</div>
 <div class="card" style="margin-top:12px">
  <h3>فضای ذخیره‌سازی دستگاه</h3>
  <div id="storageStatus" class="notice" aria-live="polite">در حال بررسی فضای ذخیره‌سازی...</div>
@@ -1188,6 +1195,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 
 </main>
 <script src="./src/sync-journal.js"></script>
+<script src="./src/google-drive-sync.js"></script>
 <script>
 "use strict";
 
@@ -1330,7 +1338,7 @@ function addStockMovement(product,delta,type,reason,reference=''){
 let primaryStorageReady=false,primaryStorageFailed=false,primarySaveQueue=Promise.resolve(),primarySavePending=0;
 let backupReady=false;
 const PRIMARY_DB_NAME='arzanpoosh_primary_v1',PRIMARY_STORE='appdata',PRIMARY_RECORD_ID='main';
-const SYNC_META_STORE='sync_meta',SYNC_OUTBOX_STORE='sync_outbox',SYNC_DEVICE_META_ID='device';
+const SYNC_META_STORE='sync_meta',SYNC_OUTBOX_STORE='sync_outbox',SYNC_INBOX_STORE='sync_inbox',SYNC_DEVICE_META_ID='device';
 let syncDeviceId='',syncSequence=0,syncJournalReady=false;
 function openPrimaryDB(){
  return new Promise((resolve,reject)=>{
@@ -1339,8 +1347,8 @@ function openPrimaryDB(){
   const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);fn(value);};
   const timer=setTimeout(()=>finish(reject,Error('اتصال به پایگاه داده پس از ۸ ثانیه پاسخ نداد؛ پایگاه داده ممکن است قفل شده باشد')),8000);
   let req;
-  try{req=indexedDB.open(PRIMARY_DB_NAME,2);}catch(e){finish(reject,e);return;}
-  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(PRIMARY_STORE))d.createObjectStore(PRIMARY_STORE,{keyPath:'id'});if(!d.objectStoreNames.contains(SYNC_META_STORE))d.createObjectStore(SYNC_META_STORE,{keyPath:'id'});if(!d.objectStoreNames.contains(SYNC_OUTBOX_STORE))d.createObjectStore(SYNC_OUTBOX_STORE,{keyPath:'id'});};
+  try{req=indexedDB.open(PRIMARY_DB_NAME,3);}catch(e){finish(reject,e);return;}
+  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(PRIMARY_STORE))d.createObjectStore(PRIMARY_STORE,{keyPath:'id'});if(!d.objectStoreNames.contains(SYNC_META_STORE))d.createObjectStore(SYNC_META_STORE,{keyPath:'id'});if(!d.objectStoreNames.contains(SYNC_OUTBOX_STORE))d.createObjectStore(SYNC_OUTBOX_STORE,{keyPath:'id'});if(!d.objectStoreNames.contains(SYNC_INBOX_STORE))d.createObjectStore(SYNC_INBOX_STORE,{keyPath:'id'});};
   req.onsuccess=()=>finish(resolve,req.result);
   req.onerror=()=>finish(reject,req.error||Error('بازکردن پایگاه داده اصلی ناموفق بود'));
   req.onblocked=()=>finish(reject,Error('پایگاه داده در برگه دیگری باز است؛ همه برگه‌های ارزان‌پوش را ببندید'));
@@ -1411,9 +1419,19 @@ async function ensureSyncDeviceIdentity(){
 }
 function getSyncJournalStats(){
  return openPrimaryDB().then(d=>new Promise((resolve,reject)=>{
-  const tx=d.transaction([SYNC_META_STORE,SYNC_OUTBOX_STORE],'readonly'),metaReq=tx.objectStore(SYNC_META_STORE).get(SYNC_DEVICE_META_ID),countReq=tx.objectStore(SYNC_OUTBOX_STORE).count();let meta=null,count=0;
-  metaReq.onsuccess=()=>{meta=metaReq.result||null;};countReq.onsuccess=()=>{count=countReq.result||0;};
-  tx.oncomplete=()=>{d.close();resolve({deviceId:meta?.deviceId||'',lastSequence:Number(meta?.lastSequence)||0,journalEntries:count,transportEnabled:false});};
+  const tx=d.transaction([SYNC_META_STORE,SYNC_OUTBOX_STORE,SYNC_INBOX_STORE],'readonly');
+  const metaReq=tx.objectStore(SYNC_META_STORE).get(SYNC_DEVICE_META_ID);
+  const outboxReq=tx.objectStore(SYNC_OUTBOX_STORE).getAll();
+  const inboxReq=tx.objectStore(SYNC_INBOX_STORE).count();
+  let meta=null,outbox=[],inboxCount=0;
+  metaReq.onsuccess=()=>{meta=metaReq.result||null;};
+  outboxReq.onsuccess=()=>{outbox=Array.isArray(outboxReq.result)?outboxReq.result:[];};
+  inboxReq.onsuccess=()=>{inboxCount=inboxReq.result||0;};
+  tx.oncomplete=()=>{d.close();resolve({
+   deviceId:meta?.deviceId||'',lastSequence:Number(meta?.lastSequence)||0,
+   journalEntries:outbox.length,pendingUploads:outbox.filter(x=>!x.uploadedAt).length,
+   inboxEntries:inboxCount,transportEnabled:true
+  });};
   tx.onerror=()=>{d.close();reject(tx.error||Error('خواندن وضعیت دفتر تغییرات ناموفق بود'));};
  }));
 }
@@ -6417,5 +6435,100 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(name)name.addEventListener('change',()=>updateBulkSizePresetOptions());
  updateBulkSizePresetOptions();
 });
+
+/* انتقال آزمایشی دفتر تغییرات؛ هیچ داده‌ای به پایگاه اصلی ادغام نمی‌شود. */
+let driveSyncPrototypeBusy=false;
+function driveSyncStatus(message,isError=false){
+ const el=$('driveSyncStatus');
+ if(el){el.textContent=message;el.style.color=isError?'#991b1b':'';}
+}
+async function readLocalSyncOutbox(){
+ const d=await openPrimaryDB();
+ return new Promise((resolve,reject)=>{
+  const tx=d.transaction(SYNC_OUTBOX_STORE,'readonly');
+  const req=tx.objectStore(SYNC_OUTBOX_STORE).getAll();
+  let rows=[];
+  req.onsuccess=()=>{rows=Array.isArray(req.result)?req.result:[];};
+  tx.oncomplete=()=>{d.close();resolve(rows);};
+  tx.onerror=()=>{d.close();reject(tx.error||Error('خواندن دفتر ارسال تغییرات ناموفق بود'));};
+ });
+}
+async function markLocalSyncUploaded(operationId,fileId){
+ const d=await openPrimaryDB();
+ return new Promise((resolve,reject)=>{
+  const tx=d.transaction(SYNC_OUTBOX_STORE,'readwrite');
+  const store=tx.objectStore(SYNC_OUTBOX_STORE),req=store.get(operationId);
+  req.onsuccess=()=>{
+   if(req.result)store.put({...req.result,uploadedAt:new Date().toISOString(),driveFileId:fileId||''});
+  };
+  tx.oncomplete=()=>{d.close();resolve(true);};
+  tx.onerror=()=>{d.close();reject(tx.error||Error('ثبت تأیید ارسال تغییرات ناموفق بود'));};
+ });
+}
+async function saveRemoteSyncInbox(entries,localDeviceId){
+ const d=await openPrimaryDB();
+ return new Promise((resolve,reject)=>{
+  const tx=d.transaction(SYNC_INBOX_STORE,'readwrite'),store=tx.objectStore(SYNC_INBOX_STORE);
+  let added=0;
+  (Array.isArray(entries)?entries:[]).forEach(entry=>{
+   if(!entry||!entry.operationId||entry.deviceId===localDeviceId)return;
+   const req=store.get(entry.operationId);
+   req.onsuccess=()=>{
+    if(!req.result){
+     store.add({...entry,id:entry.operationId,receivedAt:new Date().toISOString(),reviewState:'pending-review'});
+     added++;
+    }
+   };
+  });
+  tx.oncomplete=()=>{d.close();resolve(added);};
+  tx.onerror=()=>{d.close();reject(tx.error||Error('ذخیره تغییرات دریافتی برای بررسی ناموفق بود'));};
+ });
+}
+async function runDriveSyncPrototype(){
+ if(driveSyncPrototypeBusy)return;
+ driveSyncPrototypeBusy=true;
+ const button=document.querySelector('button[onclick="runDriveSyncPrototype()"]');
+ if(button)button.disabled=true;
+ try{
+  if(!navigator.onLine)throw Error('اینترنت در دسترس نیست؛ اطلاعات محلی بدون تغییر باقی می‌ماند.');
+  if(!syncJournalReady||!syncDeviceId)throw Error('دفتر تغییرات محلی آماده نیست؛ یک‌بار برنامه را ببندید و دوباره باز کنید.');
+  await flushPrimarySaves();
+  let push,pull;
+  if(window.ArzanPooshDesktopDrive){
+   await window.ArzanPooshDesktopDrive.authorize();
+   await window.ArzanPooshDesktopDrive.ensureFolder();
+   push=entry=>window.ArzanPooshDesktopDrive.pushEntry(entry);
+   pull=()=>window.ArzanPooshDesktopDrive.pullEntries();
+  }else if(window.ArzanPooshGoogleDrive&&window.ArzanPooshGoogleDriveSync){
+   const auth=await window.ArzanPooshGoogleDrive.authorize();
+   if(!auth||!auth.accessToken)throw Error('مجوز Google Drive دریافت نشد.');
+   const token=auth.accessToken;
+   const folderId=await window.ArzanPooshGoogleDriveSync.ensureFolder(token);
+   push=entry=>window.ArzanPooshGoogleDriveSync.pushEntry(token,folderId,entry);
+   pull=()=>window.ArzanPooshGoogleDriveSync.pullEntries(token,folderId);
+  }else throw Error('پل ارتباطی Google Drive در این نسخه در دسترس نیست.');
+  driveSyncStatus('در حال ارسال تغییرات ثبت‌شده...');
+  const outbox=await readLocalSyncOutbox();
+  let uploaded=0;
+  for(const entry of outbox){
+   if(entry.uploadedAt)continue;
+   const result=await push(entry);
+   await markLocalSyncUploaded(entry.operationId,result.fileId||'');
+   uploaded++;
+  }
+  driveSyncStatus('در حال دریافت تغییرات دستگاه دیگر...');
+  const remote=await pull();
+  const received=await saveRemoteSyncInbox(remote,syncDeviceId);
+  const stats=await getSyncJournalStats();
+  $('driveSyncCounts').textContent='ارسال‌شده در این نوبت: '+uploaded+' | تغییرات جدید دستگاه دیگر برای بررسی: '+received+' | در انتظار ارسال: '+stats.pendingUploads+' | دریافتی ذخیره‌شده برای بررسی: '+stats.inboxEntries;
+  driveSyncStatus('انتقال فایل‌ها انجام شد. هیچ‌یک از تغییرات دریافتی هنوز روی کالاها، فروش، موجودی یا صندوق اعمال نشده است.');
+ }catch(error){
+  driveSyncStatus('همگام‌سازی آزمایشی انجام نشد: '+(error&&error.message?error.message:'خطای نامشخص'),true);
+ }finally{
+  driveSyncPrototypeBusy=false;
+  if(button)button.disabled=false;
+ }
+}
+
 </script>
 </body>
