@@ -35,6 +35,8 @@ In the Windows app, open the backup/settings section and enter the Desktop OAuth
 }
 ```
 
+The Windows panel now asks for both the Desktop OAuth client ID and its matching client secret. The secret is encrypted with Electron safeStorage (Windows-protected storage) in a separate local file; it is never committed to the repository or sent to the renderer after saving. Use the secret shown for that exact OAuth client in Google Cloud. Do not paste credentials into GitHub or chat.
+
 No client ID, secret, or access token is committed to this repository. Do not upload credentials into GitHub.
 
 ## First-time two-device setup
