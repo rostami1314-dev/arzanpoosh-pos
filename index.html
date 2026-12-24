@@ -1164,21 +1164,12 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 
 <section id="barcodeRecycle">
 <div class="card">
-<h3>بازیافت و استفاده مجدد از بارکد</h3>
-<div class="notice">بارکد داخلی هر واحد پس از فروش همان واحد وارد صف انتظار می‌شود. پس از پایان مهلت ۲۰ روزه (قابل تغییر از همین بخش)، در صورت نبود ابطال یا مرجوعی، آماده انتقال به کالای دیگری خواهد شد. سوابق فاکتورهای قبلی محفوظ می‌مانند.</div>
-<div class="card" style="margin:10px 0;background:#f8faff"><b>مهلت انتظار بازیافت</b><div class="row"><select id="barcodeRecycleDays"><option value="3">۳ روز</option><option value="7">۷ روز</option><option value="14">۱۴ روز</option><option value="20">۲۰ روز (پیش‌فرض)</option><option value="30">۳۰ روز</option><option value="45">۴۵ روز</option><option value="60">۶۰ روز</option></select><button class="action green" type="button" onclick="saveBarcodeRecycleSettings()">ذخیره مهلت</button></div><div class="muted" id="barcodeRecycleSummary"></div></div>
-<div class="grid"><div class="stat">در انتظار<b id="barcodeRecycleWaiting">۰</b></div><div class="stat">آماده بازیافت<b id="barcodeRecycleReady">۰</b></div></div>
-<label for="recycleBarcode">بارکد لیبل</label>
-<div class="row"><input id="recycleBarcode" inputmode="numeric" placeholder="بارکد را اسکن یا وارد کن" onkeydown="if(event.key==='Enter')findRecycleBarcode()"><button class="action" type="button" onclick="startFieldBarcodeScan('recycleBarcode')">📷 اسکن بارکد</button><button class="action gray" type="button" onclick="findRecycleBarcode()">بررسی بارکد</button></div>
-
-<div id="recycleSourceResult"></div>
-<div id="recycleAssignBox" class="hidden">
-<label for="recycleTarget">کالای مقصد برای دریافت بارکد</label>
-<select id="recycleTarget"><option value="">انتخاب کالای مقصد</option></select>
-<button class="action green" type="button" onclick="transferRecycledBarcode()">انتقال و بازیافت بارکد</button>
+<h3>قانون بارکد اختصاصی هر قطعه</h3>
+<div class="notice">بارکد هر قطعه لباس دائمی و یکتا است. پس از فروش، مرجوعی، تعویض یا خروج از انبار، همان بارکد به قطعه دیگری منتقل نمی‌شود. برای قطعه جدید، بارکد تازه از بانک داخلی ساخته و ثبت می‌شود.</div>
+<div id="barcodeRecycleSummary" class="muted">بازیافت و انتقال مجدد بارکد غیرفعال است؛ سوابق انتقال‌های قدیمی فقط برای ردیابی نگهداری می‌شوند.</div>
+<div class="grid"><div class="stat">بارکدهای ثبت‌شده<b id="barcodeRecycleWaiting">۰</b></div><div class="stat">انتقال‌های قدیمی<b id="barcodeRecycleReady">۰</b></div></div>
 </div>
-</div>
-<div class="card"><h3>سوابق بازیافت بارکد</h3><div id="barcodeRecycleHistory"></div></div>
+<div class="card"><h3>سوابق انتقال‌های قدیمی</h3><div id="barcodeRecycleHistory"></div></div>
 </section>
 
 </main>
@@ -2958,7 +2949,9 @@ async function voidSale(id){
 function scanReturnBarcode(){
  const input=$('returnBarcodeScan'),raw=input.value.trim();if(!raw)return;
  input.value='';
- const code=normalizeBarcode(raw),unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
+ const code=normalizeBarcode(raw);
+ if(barcodeWasHistoricallyReassigned(code)){$('scanReturnStatus').textContent='این بارکد در گذشته به قطعه دیگری منتقل شده است؛ برای جلوگیری از مرجوعی اشتباه، شماره فاکتور را جستجو کن.';return;}
+ const unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
  if(unit){
   if(unit.status!=='sold'){$('scanReturnStatus').textContent='این بارکد متعلق به واحدی است که در حال حاضر فروخته‌شده نیست؛ وضعیت: '+(unit.status||'نامشخص');return;}
   const sale=db.sales.find(s=>!s.voided&&(s.id===unit.saleId||(s.items||[]).some(i=>(i.unitIds||[]).includes(unit.id))));
@@ -3078,6 +3071,7 @@ function stopReturnCamera(){
 function inputFocusReturnScanner(){const x=$('returnBarcodeScan');if(x){x.value='';x.focus();}}
 function findReturn(){
  const q=$('returnSearch').value.trim(),code=normalizeBarcode(q);
+ if(barcodeWasHistoricallyReassigned(code)){$('returnResult').textContent='این بارکد در سوابق قدیمی چند مالک داشته است؛ شماره فاکتور را جستجو کن.';return;}
  let sale=db.sales.find(x=>String(x.invoiceNo)===q||x.id===q),preferredUnitId=null;
  if(!sale){
   const unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
@@ -3344,6 +3338,7 @@ function loadExchangeInvoice(){
 function selectExchangeReturnedBarcode(){
  const input=$('exchangeReturnBarcode'),raw=String(input?.value||'').trim(),code=normalizeBarcode(raw);
  if(!code)return;
+ if(barcodeWasHistoricallyReassigned(code))return alert('این بارکد در سوابق قدیمی به قطعه دیگری منتقل شده است؛ برای جلوگیری از شناسایی اشتباه، از جستجوی شماره فاکتور استفاده کن.');
  let unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code),sale=null,item=null,unitId=null;
  // شناسه‌های قدیمی فاقد واحد فیزیکی فقط از مسیر سازگاری تاریخی بررسی می‌شوند؛ بارکد واحد جدید دقیقاً به همان قطعه وصل است.
  if(unit&&unit.status==='legacy_sold')unit=null;
@@ -4377,10 +4372,12 @@ let recycleBarcodeValue='';
 
 
 
-function barcodeRecycleDays(){return Math.max(1,Math.min(365,Number(db.settings?.barcodeRecycleDays)||20));}
+function barcodeRecycleDays(){return 0;}
+function barcodeWasHistoricallyReassigned(code){const normalized=normalizeBarcode(code);return !!normalized&&(db.barcodeRecycling||[]).some(x=>normalizeBarcode(x.barcode)===normalized);}
 function updateBarcodeRecycleQueue(){
  db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
  db.barcodeRecycleQueue.forEach(q=>{
+  if(['waiting','ready'].includes(q.status)){q.status='cancelled';q.cancelReason='بارکد هر قطعه دائمی است و انتقال مجدد غیرفعال شده است';q.cancelledAt=new Date().toISOString();}
   if(!['waiting','ready'].includes(q.status))return;
   const unit=q.unitId?(db.stockUnits||[]).find(u=>u.id===q.unitId):null;
   const sale=db.sales.find(s=>s.id===q.saleId);
@@ -4396,6 +4393,8 @@ function updateBarcodeRecycleQueue(){
  });
 }
 function queueBarcodeRecycle(unit,sale,reason='',resetClock=false){
+ // بارکد هر قطعه دائمی است؛ فروش هرگز آن را برای انتقال به قطعه دیگری آزاد نمی‌کند.
+ return null;
  if(!unit||!unit.barcode||unit.status!=='sold'||!sale||sale.voided)return null;
  const code=normalizeBarcode(unit.barcode);if(!code)return null;
  const bankEntry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
@@ -4412,6 +4411,7 @@ function cancelBarcodeRecycleForProduct(productId,reason){
  (db.barcodeRecycleQueue||[]).forEach(q=>{if(q.productId===productId&&['waiting','ready'].includes(q.status)){q.status='cancelled';q.cancelReason=reason||'ابطال یا مرجوعی';q.cancelledAt=new Date().toISOString();}});
 }
 function saveBarcodeRecycleSettings(){
+ return alert('بارکد هر قطعه دائمی است و امکان تنظیم مهلت یا انتقال مجدد وجود ندارد.');
  const days=Number($('barcodeRecycleDays')?.value);
  if(!Number.isInteger(days)||days<1||days>365)return alert('مهلت بازیافت معتبر نیست.');
  const snapshot=JSON.stringify(db);db.settings.barcodeRecycleDays=days;
@@ -4421,11 +4421,9 @@ function saveBarcodeRecycleSettings(){
 }
 function renderBarcodeRecycle(){
  updateBarcodeRecycleQueue();
- const days=barcodeRecycleDays(),waiting=(db.barcodeRecycleQueue||[]).filter(q=>q.status==='waiting'),ready=(db.barcodeRecycleQueue||[]).filter(q=>q.status==='ready');
- if($('barcodeRecycleDays'))$('barcodeRecycleDays').value=String(days);
- if($('barcodeRecycleWaiting'))$('barcodeRecycleWaiting').textContent=money(waiting.length);
- if($('barcodeRecycleReady'))$('barcodeRecycleReady').textContent=money(ready.length);
- if($('barcodeRecycleSummary'))$('barcodeRecycleSummary').textContent='مهلت فعلی '+money(days)+' روز است؛ از تاریخ فروش همان واحد محاسبه می‌شود.';
+ if($('barcodeRecycleWaiting'))$('barcodeRecycleWaiting').textContent=money((db.barcodeBank||[]).filter(x=>x.status==='assigned').length);
+ if($('barcodeRecycleReady'))$('barcodeRecycleReady').textContent=money((db.barcodeRecycling||[]).length);
+ if($('barcodeRecycleSummary'))$('barcodeRecycleSummary').textContent='بازیافت بارکد غیرفعال است؛ هر بارکد برای همیشه به همان قطعه تعلق دارد.';
  const history=$('barcodeRecycleHistory');if(!history)return;
  const queueRows=(db.barcodeRecycleQueue||[]).slice().reverse().slice(0,100).map(q=>{
   const due=new Date(Number(q.dueAt)||Date.now()).toLocaleDateString('fa-IR');
@@ -4438,6 +4436,7 @@ function renderBarcodeRecycle(){
 }
 function prepareRecycleBarcode(id){const q=(db.barcodeRecycleQueue||[]).find(x=>x.id===id);if(!q||q.status!=='ready')return alert('این بارکد هنوز آماده بازیافت نیست.');$('recycleBarcode').value=q.barcode;findRecycleBarcode();}
 function findRecycleBarcode(){
+ return alert('انتقال و بازیافت بارکد غیرفعال است؛ هر بارکد برای همیشه به همان قطعه تعلق دارد.');
  updateBarcodeRecycleQueue();
  const code=normalizeBarcode($('recycleBarcode')?.value||'');
  $('recycleSourceResult').innerHTML='';$('recycleAssignBox').classList.add('hidden');recycleSourceProductId=null;recycleSourceUnitId=null;recycleBarcodeValue='';
@@ -4455,6 +4454,7 @@ function findRecycleBarcode(){
  $('recycleAssignBox').classList.remove('hidden');
 }
 async function transferRecycledBarcode(){
+ return alert('انتقال مجدد بارکد غیرفعال است؛ برای قطعه جدید باید بارکد تازه اختصاص داده شود.');
  const source=db.products.find(p=>p.id===recycleSourceProductId),target=db.products.find(p=>p.id===$('recycleTarget').value),code=recycleBarcodeValue;
  const q=(db.barcodeRecycleQueue||[]).find(x=>x.unitId===recycleSourceUnitId&&x.barcode===code&&x.status==='ready');
  const sourceUnit=db.stockUnits.find(u=>u.id===recycleSourceUnitId),targetUnit=availableUnits(target?.id||'').find(u=>!normalizeBarcode(u.barcode));
