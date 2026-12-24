@@ -554,7 +554,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <button onclick="tab('cash',this)">صندوق و هزینه</button>
 <button onclick="tab('reports',this)">گزارش‌ها</button>
 
-<button onclick="tab('barcodeRecycle',this)">بازیافت بارکد</button>
+<button onclick="tab('barcodeRecycle',this)">قانون بارکد</button>
 <button onclick="tab('backup',this)">تنظیمات و پشتیبانی</button>
 </nav>
 
@@ -4389,47 +4389,20 @@ function barcodeWasHistoricallyReassigned(code){const normalized=normalizeBarcod
 function updateBarcodeRecycleQueue(){
  db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
  db.barcodeRecycleQueue.forEach(q=>{
-  if(['waiting','ready'].includes(q.status)){q.status='cancelled';q.cancelReason='بارکد هر قطعه دائمی است و انتقال مجدد غیرفعال شده است';q.cancelledAt=new Date().toISOString();}
-  if(!['waiting','ready'].includes(q.status))return;
-  const unit=q.unitId?(db.stockUnits||[]).find(u=>u.id===q.unitId):null;
-  const sale=db.sales.find(s=>s.id===q.saleId);
-  const entry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===normalizeBarcode(q.barcode));
-  if(!unit||!entry||entry.status!=='assigned'||entry.unitId!==unit.id||normalizeBarcode(unit.barcode)!==normalizeBarcode(q.barcode)){
-   q.status='cancelled';q.cancelReason='مالکیت بارکد دیگر با این واحد منطبق نیست';q.cancelledAt=new Date().toISOString();return;
+  if(['waiting','ready'].includes(q.status)){
+   q.status='cancelled';q.cancelReason='بارکد هر قطعه دائمی است و انتقال مجدد غیرفعال شده است';q.cancelledAt=new Date().toISOString();
   }
-  if(unit.status!=='sold'){q.status='cancelled';q.cancelReason='واحد دیگر در وضعیت فروش نیست';q.cancelledAt=new Date().toISOString();return;}
-  if(sale?.voided||(unit&&db.returns.some(r=>r.saleId===q.saleId&&(r.unitIds||[]).includes(unit.id)))){
-   q.status='cancelled';q.cancelReason='ابطال یا مرجوعی';q.cancelledAt=new Date().toISOString();return;
-  }
-  if(q.status==='waiting'&&Number(q.dueAt)<=Date.now())q.status='ready';
  });
 }
 function queueBarcodeRecycle(unit,sale,reason='',resetClock=false){
- // بارکد هر قطعه دائمی است؛ فروش هرگز آن را برای انتقال به قطعه دیگری آزاد نمی‌کند.
+ // هر واحد فیزیکی بارکد دائمی دارد و پس از فروش نیز بارکدش آزاد یا منتقل نمی‌شود.
  return null;
- if(!unit||!unit.barcode||unit.status!=='sold'||!sale||sale.voided)return null;
- const code=normalizeBarcode(unit.barcode);if(!code)return null;
- const bankEntry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
- // فقط بارکدهای بانک داخلی با مالکیت قطعی واحد قابل بازیافت‌اند؛ بارکدهای قدیمی هرگز وارد چرخه انتقال نمی‌شوند.
- if(!bankEntry||bankEntry.status!=='assigned'||bankEntry.unitId!==unit.id)return null;
- db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
- const old=db.barcodeRecycleQueue.find(q=>q.unitId===unit.id&&q.saleId===sale.id&&['waiting','ready'].includes(q.status));if(old)return old;
- const soldAt=resetClock?Date.now():(Date.parse(sale.date)||Date.now()),dueAt=soldAt+barcodeRecycleDays()*86400000;
- const p=db.products.find(x=>x.id===unit.productId);
- const q={id:uid(),unitId:unit.id,productId:unit.productId,barcode:code,productName:p?.name||'کالای قبلی',color:p?.color||'',size:p?.size||'',saleId:sale.id,invoiceNo:sale.invoiceNo||'',soldAt:new Date(soldAt).toISOString(),dueAt,status:dueAt<=Date.now()?'ready':'waiting',reason,...stamp()};
- db.barcodeRecycleQueue.push(q);return q;
 }
 function cancelBarcodeRecycleForProduct(productId,reason){
  (db.barcodeRecycleQueue||[]).forEach(q=>{if(q.productId===productId&&['waiting','ready'].includes(q.status)){q.status='cancelled';q.cancelReason=reason||'ابطال یا مرجوعی';q.cancelledAt=new Date().toISOString();}});
 }
 function saveBarcodeRecycleSettings(){
  return alert('بارکد هر قطعه دائمی است و امکان تنظیم مهلت یا انتقال مجدد وجود ندارد.');
- const days=Number($('barcodeRecycleDays')?.value);
- if(!Number.isInteger(days)||days<1||days>365)return alert('مهلت بازیافت معتبر نیست.');
- const snapshot=JSON.stringify(db);db.settings.barcodeRecycleDays=days;
- (db.barcodeRecycleQueue||[]).filter(q=>q.status==='waiting').forEach(q=>{q.dueAt=(Date.parse(q.soldAt)||Date.now())+days*86400000;q.status=q.dueAt<=Date.now()?'ready':'waiting';});
- if(!save()){db=JSON.parse(snapshot);normalizeDB();return alert('ذخیره مهلت ناموفق بود.');}
- commitCriticalMutation(snapshot,'تنظیم مهلت بازیافت بارکد').then(ok=>{if(ok){renderBarcodeRecycle();alert('مهلت بازیافت روی '+days+' روز تنظیم شد.');}});
 }
 function renderBarcodeRecycle(){
  updateBarcodeRecycleQueue();
@@ -4446,58 +4419,15 @@ function renderBarcodeRecycle(){
  const recycled=(db.barcodeRecycling||[]).slice().reverse().slice(0,50).map(x=>'<div class="item"><b>'+escapeHTML(x.barcode)+'</b><div class="muted">از: '+escapeHTML(x.fromName||'کالای قبلی')+' ← به: '+escapeHTML(x.toName||'کالای مقصد')+' | '+escapeHTML(x.dateText||'')+' '+escapeHTML(x.timeText||'')+'</div></div>').join('');
  history.innerHTML='<h4>صف انتظار و وضعیت بارکدها</h4>'+(queueRows||'<div class="muted">بارکدی در صف بازیافت نیست.</div>')+'<hr><h4>تاریخچه انتقال‌ها</h4>'+(recycled||'<div class="muted">هنوز بارکدی بازیافت نشده است.</div>');
 }
-function prepareRecycleBarcode(id){const q=(db.barcodeRecycleQueue||[]).find(x=>x.id===id);if(!q||q.status!=='ready')return alert('این بارکد هنوز آماده بازیافت نیست.');$('recycleBarcode').value=q.barcode;findRecycleBarcode();}
+function prepareRecycleBarcode(){
+ return alert('انتقال مجدد بارکد غیرفعال است؛ برای قطعه جدید باید بارکد تازه اختصاص داده شود.');
+}
 function findRecycleBarcode(){
  return alert('انتقال و بازیافت بارکد غیرفعال است؛ هر بارکد برای همیشه به همان قطعه تعلق دارد.');
- updateBarcodeRecycleQueue();
- const code=normalizeBarcode($('recycleBarcode')?.value||'');
- $('recycleSourceResult').innerHTML='';$('recycleAssignBox').classList.add('hidden');recycleSourceProductId=null;recycleSourceUnitId=null;recycleBarcodeValue='';
- if(!code)return alert('ابتدا بارکد را وارد یا اسکن کن.');
- const q=(db.barcodeRecycleQueue||[]).find(x=>normalizeBarcode(x.barcode)===code&&x.status==='ready'&&x.unitId);
- if(!q)return alert('این بارکد برای یک واحد فروخته‌شده آماده بازیافت نیست؛ مهلت '+barcodeRecycleDays()+' روزه باید کامل شود و ابطال یا مرجوعی نباید وجود داشته باشد.');
- const unit=db.stockUnits.find(u=>u.id===q.unitId),source=db.products.find(p=>p.id===q.productId);
- if(!unit||unit.status!=='sold'||!source)return alert('سابقه واحد این بارکد پیدا نشد؛ انتقال متوقف شد.');
- recycleSourceProductId=source.id;recycleSourceUnitId=unit.id;recycleBarcodeValue=code;
- const readyDate=new Date(Number(q.dueAt)).toLocaleDateString('fa-IR');
- $('recycleSourceResult').innerHTML='<div class="notice"><b>بارکد این واحد آماده بازیافت است.</b><br>کالای قبلی: '+escapeHTML(source.name)+' | '+escapeHTML(source.color||'')+' | سایز '+escapeHTML(source.size||'-')+'<br>شناسه واحد: '+escapeHTML(unit.id)+' | آماده از: '+readyDate+'<br>بارکد: '+escapeHTML(code)+'</div>';
- const targets=db.products.filter(p=>p.id!==source.id&&p.active!==false&&availableUnits(p.id).some(u=>!normalizeBarcode(u.barcode)));
- $('recycleTarget').innerHTML='<option value="">انتخاب کالای مقصد</option>'+targets.map(p=>'<option value="'+escapeHTML(p.id)+'">'+escapeHTML(p.name)+' | '+escapeHTML(p.color||'')+' | '+escapeHTML(p.size||'بدون سایز')+' | '+availableUnits(p.id).filter(u=>!normalizeBarcode(u.barcode)).length+' واحد بدون بارکد</option>').join('');
- if(!targets.length){$('recycleSourceResult').innerHTML+='<div class="muted">برای انتقال، کالای مقصد باید حداقل یک واحد موجودِ بدون بارکد داشته باشد.</div>';return;}
- $('recycleAssignBox').classList.remove('hidden');
 }
 async function transferRecycledBarcode(){
  return alert('انتقال مجدد بارکد غیرفعال است؛ برای قطعه جدید باید بارکد تازه اختصاص داده شود.');
- const source=db.products.find(p=>p.id===recycleSourceProductId),target=db.products.find(p=>p.id===$('recycleTarget').value),code=recycleBarcodeValue;
- const q=(db.barcodeRecycleQueue||[]).find(x=>x.unitId===recycleSourceUnitId&&x.barcode===code&&x.status==='ready');
- const sourceUnit=db.stockUnits.find(u=>u.id===recycleSourceUnitId),targetUnit=availableUnits(target?.id||'').find(u=>!normalizeBarcode(u.barcode));
- const bankEntry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
- if(!source||!target||!sourceUnit||!targetUnit||!code||!q)return alert('بارکد آماده یا واحد مقصدِ بدون بارکد معتبر نیست.');
- if(sourceUnit.status!=='sold'||normalizeBarcode(sourceUnit.barcode)!==code||!bankEntry||bankEntry.status!=='assigned'||bankEntry.unitId!==sourceUnit.id)return alert('مالکیت بارکد یا وضعیت واحد قبلی تغییر کرده است؛ انتقال متوقف شد.');
- if(Number(q.dueAt)>Date.now())return alert('مهلت انتظار هنوز کامل نشده است.');
- if(db.returns.some(r=>(r.unitIds||[]).includes(sourceUnit.id)&&r.saleId===q.saleId))return alert('برای این واحد مرجوعی ثبت شده است.');
- if(target.id===source.id||target.active===false)return alert('کالای مقصد معتبر نیست.');
- const snapshot=JSON.stringify(db),fromName=source.name+' '+(source.color||'')+' '+(source.size||''),toName=target.name+' '+(target.color||'')+' '+(target.size||'');
- try{
-  if(!releaseUnitBarcode(sourceUnit,'آزادسازی پس از مهلت بازیافت'))throw Error('آزادسازی امن بارکد از واحد قبلی ممکن نشد.');
-  sourceUnit.status='recycled';sourceUnit.recycledAt=Date.now();
-  assignUnitBarcode(targetUnit,code,'بازیافت بارکد پس از پایان مهلت انتظار');
-  source.barcode=availableUnits(source.id)[0]?.barcode||'';target.barcode=code;
-  q.status='recycled';q.recycledAt=new Date().toISOString();q.toProductId=target.id;q.toUnitId=targetUnit.id;
-  db.barcodeRecycling=db.barcodeRecycling||[];db.barcodeRecycling.push({id:uid(),barcode:code,fromUnitId:sourceUnit.id,toUnitId:targetUnit.id,fromProductId:source.id,toProductId:target.id,fromName,toName,queueId:q.id,saleId:q.saleId,invoiceNo:q.invoiceNo,...stamp()});
-  log('بازیافت بارکد',code+'؛ از '+fromName+' به '+toName);
-  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return alert('ذخیره‌سازی ناموفق بود؛ اطلاعات قبلی بازگردانده شد.');}
-  if(!await commitCriticalMutation(snapshot,'بازیافت بارکد'))return;
-  $('recycleBarcode').value='';$('recycleSourceResult').innerHTML='<div class="notice">بارکد پس از پایان مهلت به یک واحد مشخص و بدون بارکد از کالای مقصد اختصاص یافت؛ سابقه بارکد و فروش قبلی محفوظ است.</div>';
-  $('recycleAssignBox').classList.add('hidden');recycleSourceProductId=null;recycleSourceUnitId=null;recycleBarcodeValue='';refresh();
- }catch(error){
-  db=JSON.parse(snapshot);normalizeDB();refresh();
-  alert('بازیافت بارکد انجام نشد و اطلاعات قبلی حفظ شد: '+(error.message||'خطای نامشخص'));
- }
 }
-/* پشتیبان‌گیری خودکار روزانه در IndexedDB */
-const BACKUP_DB_NAME='arzanpoosh_daily_backups_v1';
-const BACKUP_STORE='snapshots';
-let backupReady=false,backupRunPromise=null;
 function openBackupDB(){
  return new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(Error('IndexedDB پشتیبانی نمی‌شود'));return;}
