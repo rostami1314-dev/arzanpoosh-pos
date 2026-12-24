@@ -64,4 +64,6 @@ function applyDelta(currentState,delta){
  for(const key of delta.deletedRootKeys)delete next[key];
  return{ok:true,state:next,conflicts:[]};
 }
-module.exports={validDelta,applyDelta,APPEND_ONLY:Array.from(APPEND_ONLY),PROTECTED_ROOTS:Array.from(PROTECTED_ROOTS)};
+const api={validDelta,applyDelta,APPEND_ONLY:Array.from(APPEND_ONLY),PROTECTED_ROOTS:Array.from(PROTECTED_ROOTS)};
+if(typeof module==='object'&&module.exports)module.exports=api;
+if(typeof globalThis!=='undefined')globalThis.ArzanPooshSyncMerge=api;
