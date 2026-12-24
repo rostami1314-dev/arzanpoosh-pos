@@ -59,6 +59,7 @@ jobs:
           cp index.html manifest.json service-worker.js sw.js www/
           cp src/sync-journal.js www/src/sync-journal.js
           cp src/google-drive-sync.js www/src/google-drive-sync.js
+          cp src/sync-review.js www/src/sync-review.js
           npm run android:bundle-scanner
           npm run android:bundle-voice
           npm run android:bundle-drive
