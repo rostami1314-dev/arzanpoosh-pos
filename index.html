@@ -3354,6 +3354,9 @@ function getExchangeDraft(){
   newTotal+=x.qty*x.price;
  });
  const oldDebt=Math.max(0,Number(sale.debtRemaining)||0);
+ const account=sale.customer?db.customers.find(x=>String(x.name||'').toLowerCase()===String(sale.customer).toLowerCase()):null;
+ if(oldDebt>0&&!sale.customer)throw Error('این فاکتور مانده بدهی دارد اما مشتری به آن متصل نیست؛ ابتدا حساب مشتری باید اصلاح شود.');
+ if(oldDebt>0&&(!account||Number(account.debt)<oldDebt))throw Error('مانده بدهی فاکتور با حساب تجمیعی مشتری همخوانی ندارد؛ برای جلوگیری از مغایرت، تعویض متوقف شد.');
  const oldDebtReduction=Math.min(refund,oldDebt);
  const availableCredit=refund-oldDebtReduction;
  const creditApplied=Math.min(availableCredit,newTotal);
