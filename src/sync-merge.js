@@ -6,7 +6,7 @@ function canonicalUnique(value,field){
  if(value==null)return '';
  const text=String(value).trim();
  if(!text||text==='قدیمی')return '';
- return field==='barcode'?text.replace(/\D/g,''):text;
+ return field==='barcode'?text.replace(/[\s\u200e\u200f-]/g,'').toUpperCase():text;
 }
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
