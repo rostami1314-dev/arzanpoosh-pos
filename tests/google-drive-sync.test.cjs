@@ -17,7 +17,7 @@ function mockFetch(routes) {
   fetch.calls=calls;
   return fetch;
 }
-const entry={format:'arzanpoosh-local-journal-entry-v1',operationId:'op-abc',deviceId:'device-a',sequence:1,schemaVersion:1,state:'queued-local',transportEnabled:false,requiresConflictReview:true,delta:{collections:{sales:{mode:'by-id',upsert:[{id:'s1'}],deleteIds:[]}}}};
+const entry={format:'arzanpoosh-local-journal-entry-v1',operationId:'op-abc',deviceId:'device-a',sequence:1,schemaVersion:1,state:'queued-local',transportEnabled:false,requiresConflictReview:true,delta:{format:'arzanpoosh-local-delta-v1',rootChanges:{},deletedRootKeys:[],collections:{sales:{mode:'by-id',upsert:[{id:'s1'}],deleteIds:[]}}}};
 
 test('creates a Drive folder when none exists', async()=>{
  const fetch=mockFetch([
