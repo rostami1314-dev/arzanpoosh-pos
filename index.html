@@ -2389,8 +2389,8 @@ autocompletePopup.addEventListener('pointerdown',event=>{const option=event.targ
 document.addEventListener('pointerdown',event=>{if(activeAutocompleteInput&&!event.target.closest('.autocomplete-pop')&&event.target!==activeAutocompleteInput)closeAutocomplete();});
 window.addEventListener('resize',positionAutocomplete);window.addEventListener('scroll',positionAutocomplete,true);if(window.visualViewport){visualViewport.addEventListener('resize',positionAutocomplete);visualViewport.addEventListener('scroll',positionAutocomplete);}
 
-function toggleProductDetails(productId){
- const host=$('productDetails_'+productId);
+function toggleProductDetails(productId,hostId='productDetails_'+productId){
+ const host=$(hostId);
  if(!host)return;
  if(host.style.display!=='none'){host.style.display='none';return;}
  const p=db.products.find(x=>x.id===productId);
@@ -2450,8 +2450,8 @@ function renderInventoryOverview(){
    '<div class="muted">بارکد: '+escapeHTML(p.barcode||'-')+' | برند: '+escapeHTML(p.brand||'-')+'</div>'+
    '<div>وضعیت: <b class="'+cls+'">'+status+'</b> | موجودی: <b>'+money(n)+'</b> | حد هشدار: '+money(m)+'</div>'+
    '<div class="muted">ارزش خرید این تنوع: '+money(n*(Number(p.buy)||0))+' تومان</div>'+
-   '<button class="action" onclick="toggleProductDetails(\''+p.id+'\')">مشاهده مشخصات کامل</button>'+
-   '<div id="productDetails_'+p.id+'" class="card" style="display:none;margin:8px 0;background:#f8fafc"></div>'+
+   '<button class="action" onclick="toggleProductDetails(\''+p.id+'\',\'inventoryProductDetails_'+p.id+'\')">مشاهده مشخصات کامل</button>'+
+   '<div id="inventoryProductDetails_'+p.id+'" class="card" style="display:none;margin:8px 0;background:#f8fafc"></div>'+
    '<button class="action purple" onclick="editProduct(\''+p.id+'\')">ویرایش مشخصات</button></div>';
  }).join('')||'تنوعی با این فیلتر پیدا نشد';
  if(rows.length>300)host.innerHTML+='<div class="notice">۳۰۰ مورد نخست نمایش داده شده‌اند؛ برای محدودکردن نتایج جستجو را دقیق‌تر کن.</div>';
