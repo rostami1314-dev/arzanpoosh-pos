@@ -68,3 +68,27 @@ test('bootstrap snapshots apply only to a completely empty peer',()=>{
  assert.equal(blocked.ok,false);
  assert.ok(blocked.conflicts.some(x=>x.type==='bootstrap-target-not-empty'));
 });
+
+test('bootstrap safely merges a barcode bank into a peer with unrelated local products',()=>{
+ const base={products:[],barcodeBank:[],sales:[],cash:{opening:0,day:''},settings:{pin:'source'}};
+ const source={products:[{id:'android-p1',name:'بلوز'}],barcodeBank:[{id:'b1',barcode:'6260000000000',status:'free'}],sales:[],cash:{opening:0,day:''},settings:{pin:'source'}};
+ const delta=createDelta(JSON.stringify(base),JSON.stringify(source));
+ delta.bootstrap=true;delta.bootstrapCollections=['products','barcodeBank','sales'];
+ const local={products:[{id:'windows-p1',name:'شلوار'}],barcodeBank:[],sales:[],cash:{opening:0,day:''},settings:{pin:'windows-local'}};
+ const result=applyDelta(local,delta);
+ assert.equal(result.ok,true);
+ assert.deepEqual(result.state.products.map(x=>x.id),['windows-p1','android-p1']);
+ assert.equal(result.state.barcodeBank.length,1);
+ assert.equal(result.state.barcodeBank[0].barcode,'6260000000000');
+ assert.equal(result.state.settings.pin,'windows-local');
+});
+test('bootstrap still rejects an overlapping barcode-bank identity without changing local data',()=>{
+ const base={products:[],barcodeBank:[],cash:{opening:0,day:''}};
+ const source={products:[],barcodeBank:[{id:'b1',barcode:'6260000000000',status:'free'}],cash:{opening:0,day:''}};
+ const delta=createDelta(JSON.stringify(base),JSON.stringify(source));
+ delta.bootstrap=true;delta.bootstrapCollections=['products','barcodeBank'];
+ const local={products:[],barcodeBank:[{id:'b1',barcode:'6260000000000',status:'assigned'}],cash:{opening:0,day:''}};
+ const result=applyDelta(local,delta);
+ assert.equal(result.ok,false);
+ assert.equal(result.state.barcodeBank[0].status,'assigned');
+});
