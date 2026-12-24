@@ -1,4 +1,4 @@
-name: Build Arzan Poosh Windows 7 x86
+name: Build and publish Arzan Poosh Windows 7 x86
 on:
   workflow_dispatch:
   push:
@@ -11,7 +11,7 @@ on:
       - 'manifest.json'
       - '.github/workflows/build-windows.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build-windows:
     runs-on: windows-latest
@@ -34,10 +34,20 @@ jobs:
           if (-not $installer) { throw 'Windows installer was not generated.' }
           Write-Host "Installer: $($installer.FullName)"
           Write-Host "Size: $($installer.Length) bytes"
-      - name: Upload Windows installer
+      - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
           name: arzanpoosh-windows7-x86-test
           path: dist/*.exe
           if-no-files-found: error
           retention-days: 14
+      - name: Publish public test release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows7-x86-test-2026-12-24
+          name: Arzan Poosh Windows 7 (32-bit) — Test
+          body: |
+            Test installer for Windows 7 32-bit (x86).
+            This is a preliminary test build and has not yet been verified on the user's actual Windows 7 computer.
+          prerelease: true
+          files: dist/*.exe
