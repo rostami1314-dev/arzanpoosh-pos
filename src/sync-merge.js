@@ -1,6 +1,13 @@
 'use strict';
 const APPEND_ONLY=new Set(['sales','settlements','returns','exchanges','purchases','purchaseReturns','inventoryMovements','audit','stocktakes','cashClosings','voids','expenses']);
 const PROTECTED_ROOTS=new Set(['settings','appVersion','schemaVersion']);
+const UNIQUE_FIELDS={sales:['invoiceNo'],purchases:['invoiceNo'],stockUnits:['barcode'],barcodeBank:['barcode'],barcodeAssignments:['barcode']};
+function canonicalUnique(value,field){
+ if(value==null)return '';
+ const text=String(value).trim();
+ if(!text||text==='قدیمی')return '';
+ return field==='barcode'?text.replace(/\\D/g,''):text;
+}
 const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 function validDelta(delta){
@@ -60,6 +67,23 @@ function applyDelta(currentState,delta){
   let malformed=false;
   for(const row of rows){if(!row||row.id==null||map.has(String(row.id))){malformed=true;break;}map.set(String(row.id),row);}
   if(malformed){conflicts.push({type:'duplicate-or-invalid-local-ids',collection:key});continue;}
+  const uniqueFields=UNIQUE_FIELDS[key]||[];
+  for(const field of uniqueFields){
+   const seen=new Map();
+   for(const row of change.upsert){
+    const value=canonicalUnique(row&&row[field],field);if(!value)continue;
+    const owner=seen.get(value);
+    if(owner&&owner!==String(row.id)){conflicts.push({type:'incoming-unique-value-collision',collection:key,field,value});safe=false;break;}
+    seen.set(value,String(row.id));
+    const localOwner=rows.find(local=>canonicalUnique(local&&local[field],field)===value&&String(local.id)!==String(row.id));
+    if(localOwner){
+     if(key==='barcodeAssignments'&&String(localOwner.unitId||'')===String(row.unitId||''))continue;
+     conflicts.push({type:'unique-value-collision',collection:key,field,value});safe=false;break;
+    }
+   }
+   if(!safe)break;
+  }
+  if(!safe)continue;
   const beforeMap=new Map();
   for(const row of change.before){if(!row||row.id==null||beforeMap.has(String(row.id))){malformed=true;break;}beforeMap.set(String(row.id),row);}
   if(malformed){conflicts.push({type:'invalid-base-rows',collection:key});continue;}
