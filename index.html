@@ -1868,6 +1868,8 @@ function initializeBulkPickers(){
  }
  renderAllBulkPickers();
 }
+// فعال‌سازی فیدرهای انتخاب رنگ و سایز برای هر سه گروه؛ بدون این فراخوانی فقط ورودی‌های خام نمایش داده می‌شوند.
+initializeBulkPickers();
 function addBulkManualChoice(group,kind){
  const input=$('bulkGroup'+group+kind+'Manual'),field=$('bulkGroup'+group+kind);if(!input||!field)return;
  const value=input.value.trim();if(!value)return;
