@@ -3331,7 +3331,7 @@ function renderExchangeNewLines(){
  host.innerHTML=exchangeNewCart.map(x=>'<div class="item"><b>'+escapeHTML(x.name)+' '+escapeHTML(x.color)+' '+escapeHTML(x.size)+'</b> × '+money(x.qty)+' | '+money(x.price)+' تومان | جمع '+money(x.qty*x.price)+' تومان <button class="action danger" type="button" onclick="removeExchangeProduct(\''+escapeHTML(x.productId)+'\')">حذف</button></div>').join('')||'<div class="muted">هنوز کالای جایگزین انتخاب نشده است.</div>';
 }
 function getExchangeDraft(){
- const sale=db.sales.find(x=>x.id===exchangeSourceSaleId);if(!sale)throw Error('فاکتور اولیه انتخاب نشده است.');
+ const sale=db.sales.find(x=>x.id===exchangeSourceSaleId);if(!sale||sale.voided)throw Error('فاکتور اولیه انتخاب نشده یا باطل شده است.');
  const returned=[];
  document.querySelectorAll('.exchange-return-line').forEach(row=>{
   const qty=Number(row.querySelector('.exchange-return-qty').value||0),condition=row.querySelector('.exchange-return-condition').value;
@@ -3359,7 +3359,7 @@ function getExchangeDraft(){
  const creditApplied=Math.min(availableCredit,newTotal);
  const cashRefund=Math.max(0,availableCredit-creditApplied);
  const netDue=Math.max(0,newTotal-creditApplied);
- const customer=String($('exchangeCustomer').value||sale.customer||'').trim();
+ const customer=sale.customer?String(sale.customer):String($('exchangeCustomer').value||'').trim();
  const method=$('exchangePayMethod').value;
  if(!['cash','card','transfer','bank'].includes(method))throw Error('روش تسویه معتبر نیست.');
  if(sale.customer&&customer.toLowerCase()!==String(sale.customer).toLowerCase())throw Error('نام مشتری باید با فاکتور اولیه یکسان باشد.');
@@ -3405,6 +3405,7 @@ async function commitExchange(){
   for(const entry of d.returned){
    const item=d.sale.items.find(x=>x.id===entry.itemId),unitIds=unitIdsForReturn(item,d.sale.id,entry.qty);
    if((item.unitIds||[]).length&&unitIds.length!==entry.qty)throw Error('شناسه واحدهای فیزیکی کالای برگشتی کامل نیست.');
+   if(unitIds.some(id=>{const u=db.stockUnits.find(x=>x.id===id);return !u||u.status!=='sold'||(u.saleId&&u.saleId!==d.sale.id&&u.saleId!==d.sale.invoiceNo);}))throw Error('وضعیت یا مالکیت یکی از واحدهای برگشتی با فاکتور اولیه مطابقت ندارد.');
    const costs=unitIds.length?unitIds.map(id=>{const u=db.stockUnits.find(x=>x.id===id);return Math.max(0,Number(u?.unitCost??item.unitCosts?.[(item.unitIds||[]).indexOf(id)]??item.unitCost??item.buy??item.originalCost)||0);}):Array(entry.qty).fill(Math.max(0,Number(item.unitCost??item.buy??item.originalCost)||0));
    if(costs.length!==entry.qty)throw Error('بهای تمام‌شده بعضی واحدهای برگشتی قابل تشخیص نیست.');
    const unitRefund=Math.max(0,Number(item.price)-(Number(item.discount)||0)/Math.max(1,item.qty));
