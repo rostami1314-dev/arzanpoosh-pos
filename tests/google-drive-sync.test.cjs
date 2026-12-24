@@ -21,7 +21,7 @@ const entry={format:'arzanpoosh-local-journal-entry-v1',operationId:'op-abc',dev
 
 test('creates a Drive folder when none exists', async()=>{
  const fetch=mockFetch([
-  {match:u=>u.includes('/files?'),run:()=>response({files:[]})},
+  {match:(u,o)=>u.includes('/files?')&&(!o.method||o.method==='GET'),run:()=>response({files:[]})},
   {match:(u,o)=>u.endsWith('/files?fields=id,name')&&o.method==='POST',run:()=>response({id:'folder-1'})}
  ]);
  assert.equal(await ensureFolder('token',fetch),'folder-1');
