@@ -8,10 +8,24 @@ function validDelta(delta){
     !delta.rootChanges||typeof delta.rootChanges!=='object'||Array.isArray(delta.rootChanges)||
     !delta.rootBefore||typeof delta.rootBefore!=='object'||Array.isArray(delta.rootBefore)||
     !Array.isArray(delta.rootBeforeMissing)||!Array.isArray(delta.deletedRootKeys))return false;
+ const rootKeys=new Set([...Object.keys(delta.rootBefore),...delta.rootBeforeMissing]);
+ if(new Set(delta.rootBeforeMissing).size!==delta.rootBeforeMissing.length ||
+    new Set(delta.deletedRootKeys).size!==delta.deletedRootKeys.length ||
+    [...Object.keys(delta.rootChanges),...delta.deletedRootKeys].some(key=>!rootKeys.has(key)))return false;
  return Object.values(delta.collections).every(change=>{
   if(!change||typeof change!=='object')return false;
   if(change.mode==='replace')return Array.isArray(change.beforeItems)&&Array.isArray(change.items);
-  return change.mode==='by-id'&&Array.isArray(change.before)&&Array.isArray(change.upsert)&&Array.isArray(change.deleteIds);
+  if(change.mode!=='by-id'||!Array.isArray(change.before)||!Array.isArray(change.upsert)||!Array.isArray(change.deleteIds))return false;
+  const beforeIds=change.before.map(row=>row&&row.id!=null?String(row.id):'');
+  const upsertIds=change.upsert.map(row=>row&&row.id!=null?String(row.id):'');
+  const deleteIds=change.deleteIds.map(String);
+  if(beforeIds.some(x=>!x)||upsertIds.some(x=>!x) ||
+     new Set(beforeIds).size!==beforeIds.length || new Set(upsertIds).size!==upsertIds.length ||
+     new Set(deleteIds).size!==deleteIds.length)return false;
+  const beforeSet=new Set(beforeIds),upsertSet=new Set(upsertIds),deleteSet=new Set(deleteIds);
+  return [...beforeSet].every(id=>upsertSet.has(id)||deleteSet.has(id)) &&
+    [...deleteSet].every(id=>beforeSet.has(id)) &&
+    [...upsertSet].every(id=>!deleteSet.has(id)||beforeSet.has(id));
  });
 }
 function applyDelta(currentState,delta){
