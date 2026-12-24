@@ -20,6 +20,8 @@ jobs:
         run: node --test tests/sync-journal.test.cjs
       - name: Test Google Drive transport
         run: node --test tests/google-drive-sync.test.cjs
+      - name: Test conflict review engine
+        run: node --test tests/sync-review.test.cjs
       - name: Test Windows OAuth PKCE helpers
         run: node --test tests/google-drive-auth.test.cjs
       - name: Check JavaScript syntax
