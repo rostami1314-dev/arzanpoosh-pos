@@ -56,6 +56,9 @@ jobs:
       - name: Test conflict review engine
         run: node --test tests/sync-review.test.cjs
 
+      - name: Test safe three-way merge engine
+        run: node --test tests/sync-merge.test.cjs
+
       - name: Run Arzanpoosh pre-release safety checks
         run: node scripts/release-preflight.mjs
 
@@ -67,6 +70,7 @@ jobs:
           cp src/google-drive-sync.js www/src/google-drive-sync.js
           cp src/sync-review.js www/src/sync-review.js
           cp src/sync-crypto.js www/src/sync-crypto.js
+          cp src/sync-merge.js www/src/sync-merge.js
           npm run android:bundle-scanner
           npm run android:bundle-voice
           npm run android:bundle-drive
