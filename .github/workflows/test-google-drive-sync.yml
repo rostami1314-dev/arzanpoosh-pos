@@ -2,7 +2,7 @@ name: Test isolated Google Drive sync prototype
 on:
   push:
     branches:
-      - feature/google-drive-sync-windows-final
+      - feature/google-drive-sync-secure-final
   pull_request:
     branches:
       - main
@@ -23,10 +23,13 @@ jobs:
           node --check desktop/google-drive-auth.cjs
           node --check src/google-drive-sync.js
           node --check src/sync-review.js
+          node --check src/sync-crypto.js
       - name: Test local journal
         run: node --test tests/sync-journal.test.cjs
       - name: Test Google Drive transport
         run: node --test tests/google-drive-sync.test.cjs
+      - name: Test encrypted sync crypto
+        run: node --test tests/sync-crypto.test.cjs
       - name: Test conflict review engine
         run: node --test tests/sync-review.test.cjs
       - name: Test Windows OAuth PKCE helpers
