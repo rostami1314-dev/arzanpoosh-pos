@@ -41,6 +41,9 @@ function applyDelta(currentState,delta){
   const change=delta.collections[key],rows=Array.isArray(next[key])?next[key]:[];
   if(change.mode==='replace'){
    if(!equal(rows,change.beforeItems)){conflicts.push({type:'collection-changed',collection:key});continue;}
+   if(APPEND_ONLY.has(key)&&(change.items.length<change.beforeItems.length||!change.beforeItems.every((row,index)=>equal(row,change.items[index])))){
+    conflicts.push({type:'append-only-record-modification',collection:key});continue;
+   }
    next[key]=change.items;
    continue;
   }
