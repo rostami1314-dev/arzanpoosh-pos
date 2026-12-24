@@ -2738,7 +2738,7 @@ async function completeSale(fromVoice=false){
    if(units.length!==Math.max(0,Math.floor(Number(p.stock)||0))){syncProductUnits(p);units=availableUnits(p.id);}
    const reconciled=availableUnits(p.id),selected=(x.unitIds||[]);
    if(reconciled.length<x.qty)throw Error('تعداد واحدهای موجود برای '+x.name+' کافی نیست؛ موجودی را بررسی کن.');
-   if(reconciled.some(u=>!normalizeBarcode(u.barcode)))throw Error('برای تمام واحدهای موجود کالای '+x.name+' هنوز بارکد واقعی از بانک اختصاص داده نشده است؛ از انبار، بارکد هر واحد را دستی متصل کن.');
+   if(reconciled.filter(u=>normalizeBarcode(u.barcode)).length<x.qty)throw Error('برای تعداد درخواستی از کالای '+x.name+' بارکد واقعی کافی در موجودی نیست؛ از انبار، بارکد واحدهایی را که می‌خواهی بفروشی دستی متصل کن.');
    if(new Set(selected).size!==selected.length||selected.some(id=>!reconciled.some(u=>u.id===id)))throw Error('بارکد انتخاب‌شده برای '+x.name+' دیگر در موجودی آزاد نیست؛ سبد را دوباره بررسی کن.');
   }
  }catch(error){
