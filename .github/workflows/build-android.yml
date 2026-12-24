@@ -42,13 +42,17 @@ jobs:
       - name: Install Capacitor
         run: npm install
 
+      - name: Test offline sync journal primitives
+        run: node --test tests/sync-journal.test.cjs
+
       - name: Run Arzanpoosh pre-release safety checks
         run: node scripts/release-preflight.mjs
 
       - name: Prepare offline web assets
         run: |
-          mkdir -p www
+          mkdir -p www/src
           cp index.html manifest.json service-worker.js sw.js www/
+          cp src/sync-journal.js www/src/sync-journal.js
           npm run android:bundle-scanner
           npm run android:bundle-voice
           npm run android:bundle-drive
