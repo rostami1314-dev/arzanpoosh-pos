@@ -84,3 +84,16 @@ Build a Windows desktop shell around the shared web application core. Evaluate a
 - Inventory and financial totals reconcile after synchronization.
 - Pairing, revocation, transport security, and backup/restore are verified.
 - A user-visible sync status explains pending, synced, and conflicted changes.
+
+
+## Implemented on the isolated feature branch (not yet a sync release)
+
+- IndexedDB schema version 2 adds separate `sync_meta` and `sync_outbox` object stores while retaining the existing `appdata` record and database name.
+- A persistent per-installation device identity and monotonically increasing local sequence are created in the metadata store.
+- Every successful changed POS snapshot is diffed against the last persisted snapshot. The resulting local delta records entity upserts, delete tombstones, and root-object replacements.
+- The POS snapshot, sequence increment, and journal entry are written in one IndexedDB read/write transaction. Duplicate delivery identifiers are generated for future idempotent transport.
+- If journal creation or writing fails, the app pauses journaling and retries the POS snapshot write without sync metadata. The journal must never block local POS persistence.
+- Journal entries are explicitly marked `queued-local`, `transportEnabled:false`, and `requiresConflictReview:true`. No network requests or cloud credentials are present. These records are not yet safe to replay or merge between devices.
+- The Android build copies and caches the new helper module; unit tests run in the build workflow.
+
+Before enabling a relay, the implementation still needs mutation-coverage verification, a reviewed merge/apply engine, outbox retention/compaction policy, secure pairing/authentication, server acknowledgements/cursors, and multi-device integration tests. The local journal can grow over time; do not enable long-term sync until retention and recovery behavior are implemented and tested.
