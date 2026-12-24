@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/google-drive-sync-secure-final
+      - fix/windows-google-drive-client-secret
   workflow_dispatch:
 permissions:
   contents: read
