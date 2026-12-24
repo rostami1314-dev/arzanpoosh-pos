@@ -650,15 +650,128 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 </section>
 
 <section id="products">
-<div class="card unified-stock-card" id="unifiedStockEntryCard"><div class="unified-stock-head"><h3 id="unifiedStockTitle">ثبت موجودی انبار</h3><span>● آماده ثبت اطلاعات</span></div><div class="unified-stock-fields"><div><label>نام کالا *</label><input id="unifiedProductName" list="unifiedNames" placeholder="نام کالا را انتخاب یا وارد کن"><datalist id="unifiedNames"><option value="بلوز"><option value="بلوز و شلوار"><option value="تیشرت"><option value="تیشرت و شلوارک"><option value="شلوار لی"><option value="شلوار راحتی"><option value="شلوارک لی"><option value="شلوارک راحتی"></datalist></div><div><label>دسته‌بندی *</label><select id="unifiedCategory"><option selected>بچگانه</option><option>زنانه</option><option>مردانه</option><option>سایر</option></select></div><div><label>جنس، چاپ یا نشانه دیگر</label><input id="unifiedMarker" placeholder="مثلاً جین، طرح کارتونی، چاپ گل"></div></div><div class="unified-size-head"><b>سایز، رنگ و قیمت هر تنوع</b><small id="unifiedSizeHint">نام کالا را انتخاب کن.</small></div><div class="unified-table-wrap"><table class="unified-size-table"><thead><tr><th>سایز</th><th>انتخاب رنگ</th><th>قیمت خرید</th><th>قیمت فروش</th><th>تعداد</th></tr></thead><tbody id="unifiedSizeRows"><tr><td colspan="5">ابتدا نام کالا را انتخاب کن.</td></tr></tbody></table></div><div class="unified-bottom"><div><label>بارکد (برای یک تنوع)</label><div class="row"><input id="pBarcode" inputmode="numeric" maxlength="13" placeholder="بارکد ۱۳ رقمی"><button class="action gray" type="button" onclick="makeBarcode()">تولید</button><button class="action gray" type="button" onclick="startFieldBarcodeScan('pBarcode')">📷</button></div><small>برای چند سایز، بارکد هر تنوع را مانند قبل از فهرست انبار اختصاص بده.</small></div><div class="unified-buttons"><button class="action green" type="button" onclick="saveUnifiedStockEntry()">ذخیره موجودی</button><button class="action purple" type="button" onclick="clearUnifiedStockEntry()">فرم جدید</button><button class="action red" type="button" id="unifiedDeleteBtn" onclick="deleteUnifiedEditingProduct()" hidden>حذف</button></div></div><input type="hidden" id="unifiedEditingId"><input type="hidden" id="pId"><input type="hidden" id="pModelId"></div>
-<div class="stock-quick-nav" aria-label="دسترسی سریع انبار"><a href="#unifiedStockEntryCard">➕ ثبت موجودی</a>
+<div class="stock-quick-nav" aria-label="دسترسی سریع انبار">
  <a href="#stockSearchCard">🔎 جستجو و کالاها</a>
  <a href="#stockOverviewCard">📊 خلاصه موجودی</a>
+ <a href="#stockRegisterCard">＋ ثبت کالا</a>
  <a href="#stockAdjustCard">✏️ اصلاح موجودی</a>
  <a href="#stocktakeCard">📋 انبارگردانی</a>
  <a href="#stockMovementCard">↕️ گردش موجودی</a>
  <a href="#stockCardexCard">📒 کاردکس</a>
 </div>
+<div class="card" id="stockRegisterCard">
+<h3 id="pTitle">ثبت کالا / تنوع جدید</h3>
+<input type="hidden" id="pId">
+<input type="hidden" id="pModelId">
+<label>نام مدل کالا</label>
+<input id="pName" list="productNameOptions" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن">
+<div id="pantsFitWrap" style="margin:10px 0">
+<label for="pFit">مدل شلوار (برای شلوار لی و شلوار)</label>
+<input id="pFit" list="pFitOptions" placeholder="مدل شلوار را بنویس یا از پیشنهادها انتخاب کن" autocomplete="off">
+<datalist id="pFitOptions">
+<option value="بگ"></option><option value="نیم‌بگ"></option><option value="فول‌بگ"></option>
+<option value="مام‌فیت"></option><option value="مام‌استایل"></option>
+<option value="شافل"></option><option value="چاکدار"></option>
+<option value="اسکینی"></option><option value="اسلیم‌فیت"></option>
+<option value="راسته"></option><option value="بوت‌کات"></option>
+<option value="وایدلگ"></option><option value="دمپاگشاد"></option>
+<option value="کارگو"></option><option value="جاگر"></option>
+<option value="اسلش"></option><option value="کلاسیک"></option>
+<option value="جذب"></option><option value="آزاد"></option><option value="سایر"></option>
+</datalist>
+<small class="muted">این مشخصه فقط برای مدل‌های شلوار استفاده می‌شود و اختیاری است.</small>
+</div>
+<datalist id="productNameOptions">
+<option value="بلوز تک دخترانه"></option><option value="بلوز تک پسرانه"></option><option value="بلوز و شلوار دخترانه"></option><option value="بلوز و شلوار پسرانه"></option><option value="تیشرت دخترانه"></option><option value="تیشرت پسرانه"></option><option value="تیشرت و شلوارک دخترانه"></option><option value="تیشرت و شلوارک پسرانه"></option><option value="شلوارک لی"></option><option value="شلوارک راحتی"></option><option value="شلوار لی"></option><option value="شلوار راحتی"></option><option value="شلوار"></option>
+<option value="بلوز"></option><option value="تیشرت"></option><option value="کاپشن"></option><option value="سارافون"></option><option value="پیراهن"></option><option value="مانتو"></option>
+<option value="هودی"></option><option value="سویشرت"></option><option value="بافت"></option><option value="پلیور"></option><option value="ژاکت"></option><option value="جلیقه"></option><option value="کت"></option><option value="پالتو"></option>
+<option value="بارانی"></option><option value="تونیک"></option><option value="دامن"></option><option value="لگ"></option><option value="شلوارک"></option><option value="تاپ"></option><option value="زیرپوش"></option><option value="لباس راحتی"></option>
+<option value="لباس خواب"></option><option value="ست لباس"></option><option value="لباس مجلسی"></option><option value="لباس نوزادی"></option><option value="بادی"></option><option value="سرهمی"></option><option value="جوراب"></option><option value="کلاه"></option>
+<option value="شال"></option><option value="روسری"></option><option value="لباس ورزشی"></option><option value="مایو"></option>
+</datalist>
+<div class="grid">
+<div><label>دسته‌بندی</label><select id="pCategory" onchange="updateBulkSizePresetOptions();renderSingleEntryLayout()"><option value="">انتخاب دسته‌بندی</option><option value="بچگانه" selected>بچگانه</option><option value="زنانه">زنانه</option><option value="مردانه">مردانه</option><option value="سایر">سایر</option></select></div>
+<div><label>برند / تولیدی</label><input id="pBrand" list="brandOptions" placeholder="انتخاب یا تایپ برند"></div>
+<datalist id="colorOptions">
+<option value="مشکی"><option value="سفید"><option value="طوسی"><option value="ذغالی"><option value="کرم"><option value="نسکافه‌ای"><option value="قهوه‌ای"><option value="شیری"><option value="استخوانی"><option value="بژ"><option value="شتری"><option value="سرمه‌ای"><option value="آبی"><option value="آبی روشن"><option value="آبی تیره"><option value="جین"><option value="آسمانی"><option value="فیروزه‌ای"><option value="سبز"><option value="سبز زیتونی"><option value="سبز یشمی"><option value="سبز سدری"><option value="قرمز"><option value="زرشکی"><option value="صورتی"><option value="گلبهی"><option value="یاسی"><option value="بنفش"><option value="نارنجی"><option value="زرد"><option value="طلایی"><option value="نقره‌ای"><option value="مسی"><option value="لیمویی"><option value="آجری"><option value="کله‌غازی"><option value="چند رنگ"><option value="طرح‌دار"><option value="سایر">
+</datalist>
+
+<small class="muted">از فهرست انتخاب کن یا رنگ دلخواه را تایپ کن.</small></div>
+<div><label>طرح / نوع چاپ</label><input id="pPrint" list="printOptions" placeholder="انتخاب یا تایپ طرح چاپ"></div>
+<div><label>جنس پارچه</label><input id="pFabric" list="fabricOptions" placeholder="انتخاب یا تایپ جنس پارچه"></div>
+<div><label>ویژگی ظاهری / جزئیات</label><input id="pDetail" list="detailOptions" placeholder="انتخاب یا تایپ ویژگی"></div>
+
+
+
+
+
+</div>
+<div class="card" id="singleVariantCard" style="border:1px solid #c7d2fe;background:#f8faff">
+ <h4>ثبت تکی کالا</h4>
+ <p class="muted">مشخصات مشترک کالا را در بخش بالا وارد کن؛ سپس این قسمت را باز کن و یک تنوع را دقیقاً مانند گروه‌های ثبت گروهی تکمیل کن.</p>
+ <div class="bulk-size-group" style="background:#fff">
+  <div class="bulk-picker-heading"><b>تنوع‌ها را جداگانه وارد کن</b><span>برای هر ردیف سایز، تعداد و رنگ مستقل</span></div>
+  <div id="singleVariantRows"></div>
+  <button class="action purple" type="button" onclick="addSingleVariantRow()">＋ افزودن ردیف سایز و رنگ</button>
+  <div class="grid" style="margin-top:10px">
+   <div><label for="pBuy">قیمت خرید (تومان) برای ردیف‌ها</label><input id="pBuy" type="number" min="0" step="1" placeholder="قیمت خرید"></div>
+   <div><label for="pPrice">قیمت فروش (تومان) برای ردیف‌ها</label><input id="pPrice" type="number" min="0" step="1" placeholder="قیمت فروش"></div>
+  </div>
+ </div>
+ <input id="pColor" type="hidden"><input id="pColorCustom" type="hidden"><input id="pSize" type="hidden"><input id="pStock" type="hidden" value="0">
+ <button class="action green product-save-single" type="button" style="width:100%;min-height:58px;font-size:17px;font-weight:800;border-radius:13px" onclick="saveSingleVariantRows()">ثبت تنوع‌های تکی</button>
+ <p class="muted">هر ردیف با رنگ، سایز و تعداد خودش به‌عنوان یک تنوع مستقل ثبت می‌شود و بارکد بعداً از انبار اختصاص داده می‌شود.</p>
+ <button class="action green product-save-single" type="button" style="width:100%;min-height:58px;font-size:17px;font-weight:800;border-radius:13px" onclick="saveProduct()">ثبت تکی کالا</button>
+ <p class="muted">هر ثبت تکی یک تنوع مستقل است؛ برای رنگ یا سایز دیگر، همین فرم را دوباره تکمیل کن.</p>
+</div>
+<div class="card" id="bulkVariantCard" style="border:1px solid #c7d2fe;background:#f8faff">
+<h4>ثبت کالا در سه گروه سایزبندی</h4>
+<p class="muted">برای هر گروه، سایزها و رنگ‌ها، قیمت خرید و فروش و تعداد را جداگانه وارد کن. تعداد واردشده برای هر ترکیب رنگ و سایز همان گروه اعمال می‌شود.</p>
+<details class="bulk-size-group bulk-size-collapsible">
+<summary>گروه اول سایزها<small>برای باز کردن لمس کن</small></summary>
+<div class="grid">
+ <div><label>سایزهای گروه اول</label><select id="bulkGroup1Preset" aria-label="سایزبندی گروه 1" onchange="setBulkSizePreset(1,this.value)"><option value="">انتخاب سایز آماده یا دستی</option><option value="preset">آماده: ۳۵، ۴۰، ۴۵</option><option value="manual">ورود دستی</option></select><input id="bulkGroup1Sizes" list="bulkSizeSuggestions" autocomplete="off" placeholder="از پیشنهادها انتخاب کن یا سایزها را دستی وارد کن"></div>
+ <div><label>رنگ‌های گروه اول</label><input id="bulkGroup1Colors" list="bulkColorSuggestions" autocomplete="off" placeholder="از پیشنهادها انتخاب کن یا چند رنگ را دستی بنویس"></div>
+ <div><label>قیمت خرید (تومان)</label><input id="bulkGroup1Buy" type="number" min="0" placeholder="قیمت خرید"></div>
+ <div><label>قیمت فروش (تومان)</label><input id="bulkGroup1Sell" type="number" min="0" placeholder="قیمت فروش"></div>
+ <div><label>تعداد کل گروه (بین همه سایزها و رنگ‌ها تقسیم می‌شود)</label><input id="bulkGroup1Qty" type="number" min="0" step="1" value="0"></div>
+</div></details>
+<details class="bulk-size-group bulk-size-collapsible">
+<summary>گروه دوم سایزها<small>برای باز کردن لمس کن</small></summary>
+<div class="grid">
+ <div><label>سایزهای گروه دوم</label><select id="bulkGroup2Preset" aria-label="سایزبندی گروه 2" onchange="setBulkSizePreset(2,this.value)"><option value="">انتخاب سایز آماده یا دستی</option><option value="preset">آماده: ۵۰، ۵۵</option><option value="manual">ورود دستی</option></select><input id="bulkGroup2Sizes" list="bulkSizeSuggestions" autocomplete="off" placeholder="از پیشنهادها انتخاب کن یا سایزها را دستی وارد کن"></div>
+ <div><label>رنگ‌های گروه دوم</label><input id="bulkGroup2Colors" list="bulkColorSuggestions" autocomplete="off" placeholder="از پیشنهادها انتخاب کن یا چند رنگ را دستی بنویس"></div>
+ <div><label>قیمت خرید (تومان)</label><input id="bulkGroup2Buy" type="number" min="0" placeholder="قیمت خرید"></div>
+ <div><label>قیمت فروش (تومان)</label><input id="bulkGroup2Sell" type="number" min="0" placeholder="قیمت فروش"></div>
+ <div><label>تعداد کل گروه (بین همه سایزها و رنگ‌ها تقسیم می‌شود)</label><input id="bulkGroup2Qty" type="number" min="0" step="1" value="0"></div>
+</div></details>
+<details class="bulk-size-group bulk-size-collapsible">
+<summary>گروه سوم سایزها<small>برای باز کردن لمس کن</small></summary>
+<div class="grid">
+ <div><label>سایزهای گروه سوم</label><select id="bulkGroup3Preset" aria-label="سایزبندی گروه 3" onchange="setBulkSizePreset(3,this.value)"><option value="">انتخاب سایز آماده یا دستی</option><option value="preset">آماده: ۶۰، ۶۵</option><option value="manual">ورود دستی</option></select><input id="bulkGroup3Sizes" list="bulkSizeSuggestions" autocomplete="off" placeholder="از پیشنهادها انتخاب کن یا سایزها را دستی وارد کن"></div>
+ <div><label>رنگ‌های گروه سوم</label><input id="bulkGroup3Colors" list="bulkColorSuggestions" autocomplete="off" placeholder="از پیشنهادها انتخاب کن یا چند رنگ را دستی بنویس"></div>
+ <div><label>قیمت خرید (تومان)</label><input id="bulkGroup3Buy" type="number" min="0" placeholder="قیمت خرید"></div>
+ <div><label>قیمت فروش (تومان)</label><input id="bulkGroup3Sell" type="number" min="0" placeholder="قیمت فروش"></div>
+ <div><label>تعداد کل گروه (بین همه سایزها و رنگ‌ها تقسیم می‌شود)</label><input id="bulkGroup3Qty" type="number" min="0" step="1" value="0"></div>
+</div></details>
+<datalist id="bulkColorSuggestions"><option value="مشکی"></option><option value="سفید"></option><option value="طوسی"></option><option value="ذغالی"></option><option value="کرم"></option><option value="نسکافه‌ای"></option><option value="قهوه‌ای"></option><option value="شیری"></option><option value="استخوانی"></option><option value="بژ"></option><option value="شتری"></option><option value="سرمه‌ای"></option><option value="آبی"></option><option value="آبی روشن"></option><option value="آبی تیره"></option><option value="جین"></option><option value="آسمانی"></option><option value="فیروزه‌ای"></option><option value="سبز"></option><option value="سبز زیتونی"></option><option value="سبز یشمی"></option><option value="سبز سدری"></option><option value="قرمز"></option><option value="زرشکی"></option><option value="صورتی"></option><option value="گلبهی"></option><option value="یاسی"></option><option value="بنفش"></option><option value="نارنجی"></option><option value="زرد"></option><option value="طلایی"></option><option value="نقره‌ای"></option><option value="مسی"></option><option value="لیمویی"></option><option value="آجری"></option><option value="کله‌غازی"></option><option value="چند رنگ"></option><option value="طرح‌دار"></option><option value="سایر"></option></datalist>
+<datalist id="bulkSizeSuggestions"><option value="۳۰"></option><option value="۳۵"></option><option value="۴۰"></option><option value="۴۵"></option><option value="۵۰"></option><option value="۵۵"></option><option value="۶۰"></option><option value="۶۵"></option><option value="۷۰"></option><option value="۷۵"></option><option value="۸۰"></option><option value="۸۵"></option><option value="۹۰"></option><option value="۹۵"></option><option value="۱۰۰"></option><option value="۱۰۵"></option><option value="S"></option><option value="M"></option><option value="L"></option><option value="XL"></option><option value="XXL"></option><option value="XXXL"></option><option value="فری‌سایز"></option></datalist>
+<div id="bulkVariantMatrix" class="tablewrap" hidden></div>
+<p class="muted">با زدن دکمه «ثبت کالا» ترکیب‌های رنگ و سایز به‌صورت خودکار بررسی و ثبت می‌شوند؛ نیازی به ساخت جدول یا ثبت جداگانه نیست.</p>
+</div>
+<div class="grid"><div><label>حد هشدار موجودی</label><input id="pMin" type="number" min="0" value="2"></div></div>
+<label>بارکد (فعلاً خالی بگذار؛ بعداً از انبار بارکد اختصاص بده)</label>
+<div class="row"><input id="pBarcode" inputmode="numeric"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pBarcode')">📷 دوربین</button></div>
+<div class="product-register-actions">
+<button class="action green product-save-primary" type="button" onclick="saveBulkVariants()">ثبت کالا</button>
+<div class="row product-secondary-actions">
+<button class="action gray" type="button" onclick="makeBarcode()">انتخاب بارکد از بانک</button>
+<button class="action" type="button" onclick="clearProduct()">پاک‌کردن فرم</button>
+</div>
+</div>
+<p class="muted">هر ترکیب رنگ و سایز یک تنوع مستقل با بارکد جداگانه دارد. بارکد کالا پس از ثبت، هنگام ویرایش ثابت می‌ماند مگر اینکه خودت آن را تغییر بدهی.</p>
+</div>
+
 <div class="card stock-overview-card" id="stockOverviewCard">
 <details class="stock-overview-disclosure">
  <summary class="stock-overview-summary">
@@ -1778,25 +1891,32 @@ document.addEventListener('keydown',event=>{const el=event.target;if(el?.id&&/^b
 
 function updateBulkSizePresetOptions(){
  const category=$('pCategory')?.value||'';
- const manualOnly=category==='زنانه'||category==='مردانه'||category==='سایر'||!category;
- const groupPresets={1:['۳۵','۴۰','۴۵'],2:['۵۰','۵۵'],3:['۶۰','۶۵']};
+ const name=String($('pName')?.value||'').trim();
+ const child=category==='بچگانه';
+ const isTop=/بلوز|تیشرت|تی.?شرت/.test(name);
+ const isPants=/شلوار|شلوارک/.test(name);
+ let presets={1:[],2:[],3:[]};
+ if(child&&isTop)presets={1:['۳۰','۳۵','۴۰','۴۵'],2:['۵۰','۵۵'],3:['۶۰','۶۵','۷۰']};
+ else if(child&&isPants)presets={1:['۴۵','۵۰','۵۵','۶۰'],2:['۶۵','۷۰','۷۵','۸۰'],3:['۸۵','۹۰','۹۵','۱۰۰','۱۰۵']};
+ const manualOnly=!child||(!isTop&&!isPants);
  for(let n=1;n<=3;n++){
   const select=$('bulkGroup'+n+'Preset'),field=$('bulkGroup'+n+'Sizes');
   if(!select||!field)continue;
-  if(manualOnly){
-   select.innerHTML='<option value="manual">ورود دستی</option>';
-   select.value='manual';field.value='';field.setAttribute('list','bulkSizeSuggestions');
-   field.placeholder='از پیشنهادها انتخاب کن یا سایزها را دستی وارد کن';
-  }else{
-   select.innerHTML='<option value="">انتخاب سایز آماده یا دستی</option><option value="preset">آماده: '+groupPresets[n].join('، ')+'</option><option value="manual">ورود دستی</option>';
-   select.value='';field.setAttribute('list','bulkSizeSuggestions');
-   field.placeholder='سایزهای گروه '+n+' را وارد کن';
+  if(manualOnly){select.innerHTML='<option value="manual">ورود دستی</option>';select.value='manual';field.setAttribute('list','bulkSizeSuggestions');field.placeholder='سایزها را دستی وارد کن یا از پیشنهادها انتخاب کن';}
+  else{
+   const values=presets[n];
+   select.innerHTML='<option value="">انتخاب سایز آماده یا دستی</option><option value="preset">آماده: '+values.join('، ')+'</option><option value="manual">ورود دستی</option>';
+   if(select.value!=='preset'&&select.value!=='manual')select.value='';
+   field.setAttribute('list','bulkSizeSuggestions');field.placeholder='سایزهای گروه '+n+' را وارد کن';
   }
  }
 }
 function setBulkSizePreset(group,value){
  const field=$('bulkGroup'+group+'Sizes');if(!field)return;
- const presets={1:['۳۵','۴۰','۴۵'],2:['۵۰','۵۵'],3:['۶۰','۶۵']};
+ const category=$('pCategory')?.value||'',name=String($('pName')?.value||'').trim();
+ let presets={};
+ if(category==='بچگانه'&&/بلوز|تیشرت|تی.?شرت/.test(name))presets={1:['۳۰','۳۵','۴۰','۴۵'],2:['۵۰','۵۵'],3:['۶۰','۶۵','۷۰']};
+ else if(category==='بچگانه'&&/شلوار|شلوارک/.test(name))presets={1:['۴۵','۵۰','۵۵','۶۰'],2:['۶۵','۷۰','۷۵','۸۰'],3:['۸۵','۹۰','۹۵','۱۰۰','۱۰۵']};
  if(value==='preset')field.value=(presets[group]||[]).join('، ');
  if(value==='manual'){field.value='';field.focus();}
 }
@@ -5788,100 +5908,10 @@ if ("serviceWorker" in navigator) {
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
+document.addEventListener('DOMContentLoaded',()=>{
+ const name=$('pName');
+ if(name)name.addEventListener('change',()=>updateBulkSizePresetOptions());
+ updateBulkSizePresetOptions();
+});
 </script>
-<script>
-(function(){
- const $=id=>document.getElementById(id);
- const norm=v=>String(v||'').trim().replace(/[۰-۹٠-٩]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)>=0?'۰۱۲۳۴۵۶۷۸۹'.indexOf(d):'٠١٢٣٤٥٦٧٨٩'.indexOf(d))).toLowerCase();
- const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const colors=bulkChoicePalette('Colors');
- function sizes(){
-  const c=$('unifiedCategory').value,n=norm($('unifiedProductName').value);
-  if(c==='بچگانه'){
-   if(/بلوز|تیشرت|تی.?شرت/.test(n))return ['۳۰','۳۵','۴۰','۴۵','۵۰','۵۵','۶۰','۶۵','۷۰'];
-   if(/شلوار|شلوارک/.test(n))return ['۴۵','۵۰','۵۵','۶۰','۶۵','۷۰','۷۵','۸۰','۸۵','۹۰','۹۵','۱۰۰','۱۰۵'];
-   return [];
-  }
-  return c==='سایر'?['فری‌سایز']:['L','XL','XXL','XXXL','فری‌سایز'];
- }
- function readRows(){
-  return [...document.querySelectorAll('#unifiedSizeRows [data-size-card]')].map(card=>({
-   size:card.dataset.size,
-   color:card.querySelector('.unified-color-value').value.trim(),
-   buy:Number(card.querySelector('.unified-buy').value||0),
-   price:Number(card.querySelector('.unified-price').value||0),
-   stock:Number(card.querySelector('.unified-qty').value||0)
-  }));
- }
- function render(extra){
-  const host=$('unifiedSizeRows'),old={};
-  readRows().forEach(v=>old[v.size]=v);
-  const list=sizes();if(extra&&!list.some(x=>norm(x)===norm(extra)))list.push(String(extra));
-  $('unifiedSizeHint').textContent=$('unifiedCategory').value==='بچگانه'&&/بلوز|تیشرت|تی.?شرت/.test(norm($('unifiedProductName').value))?'لباس‌های بالاتنه و ست: سایز ۳۰ تا ۷۰':$('unifiedCategory').value==='بچگانه'&&/شلوار|شلوارک/.test(norm($('unifiedProductName').value))?'شلوار و شلوارک، لی یا راحتی: سایز ۴۵ تا ۱۰۵':'سایزهای متناسب با دسته انتخاب‌شده';
-  if(!list.length){host.innerHTML='<div class="notice">نام کالا را انتخاب یا وارد کن تا گروه سایز مناسب نمایش داده شود.</div>';return;}
-  host.innerHTML=list.map((size,index)=>{
-   const v=old[size]||{},selected=v.color||'';
-   const chips=colors.map(color=>'<button type="button" class="bulk-choice-chip '+(norm(color)===norm(selected)?'is-selected':'')+'" data-color-pick="'+esc(size)+'" data-color="'+esc(color)+'"><i class="bulk-color-dot" style="background:'+bulkColorHex(color)+'"></i>'+esc(color)+(norm(color)===norm(selected)?' ✓':'')+'</button>').join('');
-   return '<div class="bulk-size-group" data-size-card data-size="'+esc(size)+'"><div class="bulk-picker-heading"><b>سایز '+esc(size)+'</b><span class="bulk-variant-new">تنظیم مستقل این سایز</span></div><details class="unified-color-details"><summary>انتخاب رنگ <small class="unified-color-summary">'+esc(selected||'هنوز انتخاب نشده')+'</small></summary><input class="bulk-picker-search unified-color-search" type="search" placeholder="جستجوی رنگ..." autocomplete="off"><div class="bulk-choice-picker unified-color-picker">'+chips+'</div><div class="bulk-picker-add"><input class="unified-color-manual" type="text" placeholder="رنگ دلخواه را وارد کن"><button type="button" class="action gray small-btn unified-add-color">افزودن رنگ</button></div></details><input class="unified-color-value" type="hidden" value="'+esc(selected)+'"><div class="unified-size-fields"><label>قیمت خرید<input class="unified-buy" type="number" min="0" inputmode="numeric" placeholder="قیمت خرید" value="'+(v.buy||'')+'"></label><label>قیمت فروش<input class="unified-price" type="number" min="0" inputmode="numeric" placeholder="قیمت فروش" value="'+(v.price||'')+'"></label><label>تعداد<input class="unified-qty" type="number" min="0" inputmode="numeric" placeholder="۰" value="'+(v.stock??0)+'"></label></div></div>';
-  }).join('');
- }
- function setColor(card,color){
-  card.querySelector('.unified-color-value').value=color;
-  card.querySelector('.unified-color-summary').textContent=color||'هنوز انتخاب نشده';
-  card.querySelectorAll('[data-color-pick]').forEach(b=>{const active=norm(b.dataset.color)===norm(color);b.classList.toggle('is-selected',active);b.innerHTML='<i class="bulk-color-dot" style="background:'+bulkColorHex(b.dataset.color)+'"></i>'+esc(b.dataset.color)+(active?' ✓':'');});
- }
- window.clearUnifiedStockEntry=function(){
-  ['unifiedEditingId','pId','pModelId','unifiedProductName','unifiedMarker','pBarcode'].forEach(id=>{const el=$(id);if(el)el.value='';});
-  $('unifiedCategory').value='بچگانه';$('unifiedStockTitle').textContent='ثبت موجودی انبار';$('unifiedDeleteBtn').hidden=true;render();
- };
- window.editProduct=function(id){
-  const p=db.products.find(x=>x.id===id);if(!p)return;
-  $('unifiedEditingId').value=p.id;$('pId').value=p.id;$('pModelId').value=p.modelId||'';
-  $('unifiedProductName').value=p.name||'';$('unifiedCategory').value=['بچگانه','زنانه','مردانه','سایر'].includes(p.category)?p.category:'سایر';
-  $('unifiedMarker').value=p.detail||p.print||p.fabric||'';$('pBarcode').value=p.barcode||'';
-  render(p.size);
-  const card=[...document.querySelectorAll('#unifiedSizeRows [data-size-card]')].find(x=>norm(x.dataset.size)===norm(p.size));
-  if(card){setColor(card,p.color||'');card.querySelector('.unified-buy').value=p.buy||0;card.querySelector('.unified-price').value=p.price||0;card.querySelector('.unified-qty').value=p.stock||0;}
-  $('unifiedStockTitle').textContent='ویرایش کالا و موجودی';$('unifiedDeleteBtn').hidden=false;$('unifiedStockEntryCard').scrollIntoView({behavior:'smooth'});
- };
- window.deleteUnifiedEditingProduct=function(){const id=$('unifiedEditingId').value;if(id)deleteProduct(id);};
- window.saveUnifiedStockEntry=async function(){
-  const name=$('unifiedProductName').value.trim(),category=$('unifiedCategory').value,marker=$('unifiedMarker').value.trim();
-  if(!name){alert('نام کالا الزامی است.');return;}
-  const rows=readRows().filter(v=>v.color||v.buy||v.price||v.stock);
-  if(!rows.length){alert('برای حداقل یک سایز، رنگ یا قیمت یا تعداد وارد کن.');return;}
-  if(rows.some(v=>!v.color||!Number.isSafeInteger(v.buy)||v.buy<0||!Number.isSafeInteger(v.price)||v.price<0||!Number.isInteger(v.stock)||v.stock<0)){alert('برای هر سایز رنگ را انتخاب کن و قیمت و تعداد معتبر وارد کن.');return;}
-  const barcode=normalizeBarcode($('pBarcode').value);
-  if(barcode&&rows.length!==1){alert('بارکد دستی فقط برای یک تنوع قابل ثبت است؛ برای چند سایز بعداً از فهرست انبار بارکد اختصاص بده.');return;}
-  if(barcode&&!/^\\d{13}$/.test(barcode)){alert('بارکد باید ۱۳ رقم باشد.');return;}
-  const edit=$('unifiedEditingId').value,oldEdit=edit?db.products.find(p=>p.id===edit):null;
-  if(oldEdit&&rows.length!==1){alert('برای ویرایش یک تنوع، فقط همان سایز را تکمیل کن.');return;}
-  const snapshot=JSON.stringify(db),model=oldEdit?.modelId||$('pModelId').value||findModelId(name,category,'');
-  for(const r of rows){
-   const old=oldEdit||db.products.find(p=>p.active!==false&&(p.modelId||p.id)===model&&norm(p.name)===norm(name)&&norm(p.category)===norm(category)&&norm(p.size)===norm(r.size)&&norm(p.color)===norm(r.color));
-   const code=old?normalizeBarcode(old.barcode):barcode;
-   if(code&&db.products.some(p=>p.active!==false&&normalizeBarcode(p.barcode)===code&&p.id!==(old?.id||''))){alert('این بارکد قبلاً استفاده شده است.');return;}
-   const p={id:old?.id||uid(),modelId:old?.modelId||model,name,category,detail:marker,print:marker,brand:old?.brand||'',fit:old?.fit||'',fabric:old?.fabric||'',color:r.color,size:r.size,buy:r.buy,price:r.price,stock:r.stock,min:Number(old?.min??2),barcode:code,active:true,createdAt:old?.createdAt||Date.now(),updatedAt:Date.now()};
-   if(old){const delta=r.stock-(Number(old.stock)||0);Object.assign(old,p);if(delta>0)addInventoryLot(old,delta,r.buy,'افزایش موجودی از فرم جدید');else if(delta<0)takeInventoryCost(old,Math.abs(delta));if(delta)addStockMovement(old,delta,'اصلاح موجودی','ویرایش از فرم جدید');log('ویرایش کالا',name+' / '+r.size);}
-   else{db.products.push(p);if(r.stock){addInventoryLot(p,r.stock,r.buy,'موجودی اولیه');addStockMovement(p,r.stock,'موجودی اولیه','ثبت از فرم جدید');}log('ثبت کالا',name+' / '+r.size);}
-   syncProductUnits(p);
-  }
-  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
-  if(!await commitCriticalMutation(snapshot,'ثبت موجودی'))return;
-  clearUnifiedStockEntry();refresh();alert('موجودی با موفقیت ذخیره شد.');
- };
- document.addEventListener('click',event=>{
-  const pick=event.target.closest('[data-color-pick]');
-  if(pick){const card=pick.closest('[data-size-card]');setColor(card,pick.dataset.color);return;}
-  const add=event.target.closest('.unified-add-color');
-  if(add){const card=add.closest('[data-size-card]'),value=card.querySelector('.unified-color-manual').value.trim();if(!value)return;setColor(card,value);return;}
- });
- document.addEventListener('input',event=>{
-  if(event.target.matches('.unified-color-search')){const q=norm(event.target.value);const picker=event.target.nextElementSibling;picker.querySelectorAll('[data-color-pick]').forEach(b=>b.hidden=!!q&&!norm(b.dataset.color).includes(q));}
- });
- document.addEventListener('DOMContentLoaded',()=>{
-  ['unifiedProductName','unifiedCategory'].forEach(id=>$(id).addEventListener(id==='unifiedCategory'?'change':'input',()=>render()));
-  render();
- });
-})();
-</script></body>
+</body>
