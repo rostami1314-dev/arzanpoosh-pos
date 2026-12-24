@@ -2951,7 +2951,7 @@ function scanReturnBarcode(){
  const input=$('returnBarcodeScan'),raw=input.value.trim();if(!raw)return;
  input.value='';
  const code=normalizeBarcode(raw);
- if(barcodeWasHistoricallyReassigned(code)){$('scanReturnStatus').textContent='این بارکد در گذشته به قطعه دیگری منتقل شده است؛ برای جلوگیری از مرجوعی اشتباه، شماره فاکتور را جستجو کن.';return;}
+
  const unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
  if(unit){
   if(unit.status!=='sold'){$('scanReturnStatus').textContent='این بارکد متعلق به واحدی است که در حال حاضر فروخته‌شده نیست؛ وضعیت: '+(unit.status||'نامشخص');return;}
@@ -3072,7 +3072,7 @@ function stopReturnCamera(){
 function inputFocusReturnScanner(){const x=$('returnBarcodeScan');if(x){x.value='';x.focus();}}
 function findReturn(){
  const q=$('returnSearch').value.trim(),code=normalizeBarcode(q);
- if(barcodeWasHistoricallyReassigned(code)){$('returnResult').textContent='این بارکد در سوابق قدیمی چند مالک داشته است؛ شماره فاکتور را جستجو کن.';return;}
+
  let sale=db.sales.find(x=>String(x.invoiceNo)===q||x.id===q),preferredUnitId=null;
  if(!sale){
   const unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
@@ -3819,7 +3819,7 @@ function stopPurchaseReturnCamera(){
 }
 function findPurchaseForReturn(){
  const code=normalizeBarcode($('purchaseReturnBarcode').value||'');if(!code)return;
- if(barcodeWasHistoricallyReassigned(code)){$('purchaseReturnMatches').textContent='این بارکد در سوابق قدیمی به قطعه دیگری منتقل شده است؛ برای جلوگیری از برگشت اشتباه، خرید را از سوابق فاکتور انتخاب کن.';return;}
+
  const unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
  if(unit){
   if(unit.status!=='available'){$('purchaseReturnMatches').textContent='این قطعه در موجودی آزاد نیست؛ وضعیت فعلی: '+(unit.status||'نامشخص');return;}
