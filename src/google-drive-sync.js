@@ -78,25 +78,26 @@ async function ensureFolder(token, fetchImpl = globalThis.fetch) {
   return folder.id;
 }
 function validateEntry(entry) {
-  if (!entry || entry.format !== 'arzanpoosh-local-journal-entry-v1' ||
-      typeof entry.operationId !== 'string' || !entry.operationId ||
-      typeof entry.deviceId !== 'string' || !entry.deviceId ||
-      !Number.isSafeInteger(entry.sequence) || entry.sequence < 1 ||
-      !entry.delta || entry.delta.format !== 'arzanpoosh-local-delta-v1' ||
-      !entry.delta.collections || typeof entry.delta.collections !== 'object' || Array.isArray(entry.delta.collections) ||
-      !entry.delta.rootChanges || typeof entry.delta.rootChanges !== 'object' || Array.isArray(entry.delta.rootChanges) ||
-      !Array.isArray(entry.delta.deletedRootKeys) ||
-      !Object.values(entry.delta.collections).every(change => change && typeof change === 'object' &&
-        (change.mode === 'replace' ? Array.isArray(change.items) :
-         change.mode === 'by-id' && Array.isArray(change.upsert) && Array.isArray(change.deleteIds)))) {
-    throw new Error('Invalid ArzanPoosh journal entry.');
+  if (!entry || entry.format !== 'arzanpoosh-encrypted-operation-v1' || entry.version !== 1 ||
+      typeof entry.operationTag !== 'string' || !/^[a-f0-9]{64}$/.test(entry.operationTag) ||
+      typeof entry.iv !== 'string' || typeof entry.ciphertext !== 'string') {
+    throw new Error('Invalid encrypted ArzanPoosh sync envelope.');
+  }
+  const ivLength = typeof Buffer !== 'undefined'
+    ? Buffer.from(entry.iv, 'base64').length
+    : atob(entry.iv).length;
+  const cipherLength = typeof Buffer !== 'undefined'
+    ? Buffer.from(entry.ciphertext, 'base64').length
+    : atob(entry.ciphertext).length;
+  if (ivLength !== 12 || cipherLength < 17 || cipherLength > 12 * 1024 * 1024) {
+    throw new Error('Invalid encrypted ArzanPoosh sync payload size.');
   }
 }
 async function pushEntry(token, folderId, entry, fetchImpl = globalThis.fetch) {
   assertToken(token);
   if (!folderId) throw new Error('Google Drive sync folder ID is required.');
   validateEntry(entry);
-  const name = PREFIX + encodeURIComponent(entry.operationId) + '.json';
+  const name = PREFIX + entry.operationTag + '.json';
   const q = "'" + escapeQuery(folderId) + "' in parents and name = '" + escapeQuery(name) + "' and trashed = false";
   const existing = await listFiles(token, q, fetchImpl);
   if (existing.length) return { uploaded: false, duplicate: true, fileId: existing[0].id };
@@ -114,9 +115,9 @@ async function pullEntries(token, folderId, fetchImpl = globalThis.fetch) {
     const entry = await (await request(API + '/files/' + encodeURIComponent(file.id) + '?alt=media',
       token, {}, fetchImpl)).json();
     validateEntry(entry);
-    const prior = byOperation.get(entry.operationId);
+    const prior = byOperation.get(entry.operationTag);
     if (!prior || String(file.createdTime) < String(prior.createdTime)) {
-      byOperation.set(entry.operationId, { ...entry, _driveFileId: file.id, _driveCreatedTime: file.createdTime || '' });
+      byOperation.set(entry.operationTag, { ...entry, _driveFileId: file.id, _driveCreatedTime: file.createdTime || '' });
     }
   }
   return Array.from(byOperation.values()).sort((a,b) =>
