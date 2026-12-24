@@ -4,7 +4,8 @@ const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./src/sync-journal.js"
+  "./src/sync-journal.js",
+  "./src/google-drive-sync.js"
 ];
 
 self.addEventListener("message", event => {
