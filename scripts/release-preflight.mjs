@@ -25,6 +25,9 @@ for (const source of inlineScripts) {
 }
 
 const checks = [
+  ['دفتر تغییرات نسخه‌بندی‌شده و صندوق بررسی مستقل', html.includes('SYNC_INBOX_STORE') && /indexedDB\\.open\\(PRIMARY_DB_NAME,3\\)/.test(html)],
+  ['رابط انتقال آزمایشی بدون ادغام خودکار', html.includes('runDriveSyncPrototype') && html.includes('هیچ‌یک از تغییرات دریافتی هنوز روی کالاها')],
+
   ['ذخیره‌سازی اصلی و IndexedDB', /initializePrimaryStorage/.test(html) && /indexedDB/.test(html)],
   ['بارگذاری موتور دفتر تغییرات مستقل', html.includes('src/sync-journal.js') && html.includes('createDelta')],
   ['شماره فاکتور و جزئیات فاکتور', /invoiceNo/.test(html) && /function showInvoice\(/.test(html) && /invoice-profit/.test(html)],
