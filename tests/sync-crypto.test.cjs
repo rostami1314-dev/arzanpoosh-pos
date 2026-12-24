@@ -5,7 +5,7 @@ const {webcrypto}=require('node:crypto');
 const {createKeyring,FORMAT}=require('../src/sync-crypto.js');
 
 const sample={format:'arzanpoosh-local-journal-entry-v1',operationId:'op-abc',deviceId:'phone-a',sequence:1,
- delta:{format:'arzanpoosh-local-delta-v1',collections:{products:{mode:'by-id',upsert:[{id:'p1',stock:4}],deleteIds:[]}},rootChanges:{},deletedRootKeys:[]}};
+ delta:{format:'arzanpoosh-local-delta-v2',collections:{products:{mode:'by-id',before:[],upsert:[{id:'p1',stock:4}],deleteIds:[]}},rootChanges:{},rootBefore:{},rootBeforeMissing:[],deletedRootKeys:[]}};
 
 test('encrypts journal entries without exposing operation identifiers and decrypts on paired device',async()=>{
  const a=await createKeyring('a long test phrase 2026!',webcrypto);
