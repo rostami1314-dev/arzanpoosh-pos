@@ -97,3 +97,16 @@ Build a Windows desktop shell around the shared web application core. Evaluate a
 - The Android build copies and caches the new helper module; unit tests run in the build workflow.
 
 Before enabling a relay, the implementation still needs mutation-coverage verification, a reviewed merge/apply engine, outbox retention/compaction policy, secure pairing/authentication, server acknowledgements/cursors, and multi-device integration tests. The local journal can grow over time; do not enable long-term sync until retention and recovery behavior are implemented and tested.
+
+
+## Network availability and fallback (confirmed requirement)
+The sync transport must be network-agnostic and use the currently available internet route; it must not bind to the shop Wi-Fi SSID or a fixed local IP.
+
+1. Preferred path: both clients use the shop Wi-Fi and sync with the same authenticated HTTPS relay.
+2. Fallback path: if shop Wi-Fi or its internet connection is unavailable, the laptop may connect to the Android phone's mobile hotspot. The laptop then reaches the same HTTPS relay over the phone's mobile-data connection. No separate pairing or second database is created merely because the network changed.
+3. If the phone is providing the hotspot, it can also sync over its mobile-data connection. If the phone is not available, Windows can use any other internet connection.
+4. If there is no internet route at all, both clients continue local offline work and retain their outbox entries. They resume upload/download automatically with bounded retry/backoff when internet returns.
+5. A network change must not reset device identity, clear pending operations, duplicate transactions, or mark entries synced before durable server acknowledgement.
+6. Show a clear status: online/syncing, offline with pending changes, fully synced, or conflict needs review. Warn about mobile-data usage and allow sync-on-mobile to be controlled by the user; do not silently upload large backups over mobile data.
+
+The hotspot is only an internet connection for the laptop. It is not the sync server and does not make the phone a required always-on host. The relay remains the independent rendezvous point, so either device may be powered off.
