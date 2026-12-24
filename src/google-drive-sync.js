@@ -115,9 +115,6 @@ async function pullEntries(token, folderId, fetchImpl = globalThis.fetch) {
   return Array.from(byOperation.values()).sort((a,b) =>
     String(a.deviceId).localeCompare(String(b.deviceId)) || a.sequence - b.sequence);
 }
-returnModule();
-function returnModule() {
-  const api = { ensureFolder, pushEntry, pullEntries, validateEntry };
-  if (typeof module === 'object' && module.exports) module.exports = api;
-  if (typeof globalThis !== 'undefined') globalThis.ArzanPooshGoogleDriveSync = api;
-}
+const api = { ensureFolder, pushEntry, pullEntries, validateEntry };
+if (typeof module === 'object' && module.exports) module.exports = api;
+if (typeof globalThis !== 'undefined') globalThis.ArzanPooshGoogleDriveSync = api;
