@@ -74,6 +74,7 @@ jobs:
           cp src/sync-review.js www/src/sync-review.js
           cp src/sync-crypto.js www/src/sync-crypto.js
           cp src/sync-merge.js www/src/sync-merge.js
+          cp src/usb-barcode-scanner.js www/src/usb-barcode-scanner.js
           npm run android:bundle-scanner
           npm run android:bundle-voice
           npm run android:bundle-drive
