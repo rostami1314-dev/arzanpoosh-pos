@@ -1731,6 +1731,22 @@ function syncProductUnits(p){
   releaseUnitBarcode(unit,'کاهش موجودی / اصلاح انبار');
   unit.status='removed';unit.removedAt=Date.now();
  }
+ // هر واحد فیزیکیِ موجود در انبار باید بارکد مستقل داشته باشد؛ واحدهای خرید، ثبت تکی و ثبت گروهی همگی از این مسیر تکمیل می‌شوند.
+ const allCodes=new Map();
+ (db.stockUnits||[]).forEach(u=>{
+  const code=normalizeBarcode(u.barcode||'');if(!code)return;
+  const previous=allCodes.get(code);
+  if(previous&&previous!==u.id)throw Error('بارکد تکراری در انبار شناسایی شد: '+code+'؛ برای جلوگیری از مغایرت، ذخیره متوقف شد.');
+  allCodes.set(code,u.id);
+ });
+ for(const unit of availableUnits(p.id)){
+  if(normalizeBarcode(unit.barcode))continue;
+  let entry=freeBarcodeBankEntries().find(x=>!allCodes.has(normalizeBarcode(x.barcode)));
+  if(!entry){appendBarcodeBank(5000);entry=freeBarcodeBankEntries().find(x=>!allCodes.has(normalizeBarcode(x.barcode)));}
+  if(!entry)throw Error('بانک بارکد آزاد در دسترس نیست؛ موجودی ذخیره نشد.');
+  assignUnitBarcode(unit,entry.barcode,'تخصیص خودکار بارکد یکتا به هر واحد موجودی');
+  allCodes.set(normalizeBarcode(entry.barcode),unit.id);
+ }
  const first=availableUnits(p.id)[0];p.barcode=first?.barcode||'';
 }
 function unitIdsForReturn(item,saleId,qty){
@@ -2593,7 +2609,9 @@ function addCart(id,qty=1){
  if(current+qty>Number(p.stock))return alert('موجودی کافی نیست؛ موجودی فعلی '+p.stock+' عدد است.');
  const scanCode=normalizeBarcode($('sellSearch')?.value||'');
  const scanned=(db.stockUnits||[]).find(u=>u.status==='available'&&normalizeBarcode(u.barcode)===scanCode&&u.productId===p.id);
- if(line){line.qty+=qty;if(scanned){line.unitIds=line.unitIds||[];if(!line.unitIds.includes(scanned.id))line.unitIds.push(scanned.id);}}
+ if(scanned&&qty!==1)return alert('هر بارکد متعلق به یک قطعه لباس است؛ برای هر قطعه یک‌بار جداگانه اسکن کن.');
+ if(scanned&&cart.some(x=>(x.unitIds||[]).includes(scanned.id)))return alert('این بارکد قبلاً در همین فاکتور اسکن شده است.');
+ if(line){line.qty+=qty;if(scanned){line.unitIds=line.unitIds||[];line.unitIds.push(scanned.id);}}
  else cart.push({id:p.id,name:p.name,category:p.category||'',brand:p.brand||'',barcode:scanned?.barcode||p.barcode,color:p.color,size:p.size,price:Number(p.price)||0,buy:p.buy,qty,unitIds:scanned?[scanned.id]:[]});
  $('sellSearch').value='';$('sellSuggest').innerHTML='';
  if($('saleAddQty'))$('saleAddQty').value='1';
@@ -3327,6 +3345,8 @@ function selectExchangeReturnedBarcode(){
  const input=$('exchangeReturnBarcode'),raw=String(input?.value||'').trim(),code=normalizeBarcode(raw);
  if(!code)return;
  let unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code),sale=null,item=null,unitId=null;
+ // شناسه‌های قدیمی فاقد واحد فیزیکی فقط از مسیر سازگاری تاریخی بررسی می‌شوند؛ بارکد واحد جدید دقیقاً به همان قطعه وصل است.
+ if(unit&&unit.status==='legacy_sold')unit=null;
  if(unit){
   if(unit.status!=='sold'){if($('exchangeReturnScanStatus'))$('exchangeReturnScanStatus').textContent='این بارکد متعلق به کالای فروخته‌شده نیست؛ وضعیت فعلی: '+(unit.status||'نامشخص');return alert('این واحد در وضعیت فروخته‌شده نیست.');}
   sale=db.sales.find(x=>!x.voided&&(x.id===unit.saleId||(x.items||[]).some(i=>(i.unitIds||[]).includes(unit.id))));
@@ -3342,15 +3362,29 @@ function selectExchangeReturnedBarcode(){
  }
  if(!sale||!item){if($('exchangeReturnScanStatus'))$('exchangeReturnScanStatus').textContent='فاکتور فروش معتبر برای این بارکد پیدا نشد.';return alert('فاکتور اصلی این کالا پیدا نشد؛ تعویض انجام نشد.');}
  if(!Number.isFinite(Number(sale.debtRemaining))){return alert('مانده بدهی فاکتور قدیمی مشخص نیست؛ برای جلوگیری از مغایرت از جستجوی دستی و بررسی سوابق استفاده کن.');}
- exchangeSourceSaleId=sale.id;exchangeNewCart=[];exchangePreview=null;exchangeReturnUnitIds={};
- $('exchangeInvoiceSearch').value=String(sale.invoiceNo);$('exchangeCustomer').value=sale.customer||'';$('exchangePaidAmount').value='';
+ const sameSource=exchangeSourceSaleId===sale.id;
+ if(!sameSource){
+  exchangeSourceSaleId=sale.id;exchangeNewCart=[];exchangeReturnUnitIds={};
+  $('exchangePaidAmount').value='';
+  renderExchangeReturnLines();renderExchangeNewLines();
+ }
+ exchangePreview=null;
+ $('exchangeInvoiceSearch').value=String(sale.invoiceNo);$('exchangeCustomer').value=sale.customer||'';
  $('exchangeSourceInfo').innerHTML='فاکتور '+escapeHTML(sale.invoiceNo)+' | '+escapeHTML(sale.dateText||'')+' '+escapeHTML(sale.timeText||'')+' | مشتری: '+escapeHTML(sale.customer||'بدون نام')+' | مبلغ: '+money(sale.total)+' تومان';
- renderExchangeReturnLines();renderExchangeNewLines();
  const row=[...document.querySelectorAll('.exchange-return-line')].find(x=>x.dataset.itemId===item.id);
  if(!row)return alert('قلم کالای اسکن‌شده در فاکتور پیدا نشد.');
- const qty=row.querySelector('.exchange-return-qty');qty.value='1';
- if(unitId){row.dataset.selectedUnitId=unitId;exchangeReturnUnitIds[item.id]=[unitId];}
- if($('exchangeReturnScanStatus'))$('exchangeReturnScanStatus').textContent='شناسایی شد: '+item.name+' '+(item.color||'')+' '+(item.size||'')+' | فاکتور '+sale.invoiceNo+' | تعداد برگشتی آماده: ۱. برای ادامه کالای جایگزین را انتخاب کن.';
+ const qtyInput=row.querySelector('.exchange-return-qty'),currentQty=Number(qtyInput.value||0),selectedIds=exchangeReturnUnitIds[item.id]||[];
+ const already=db.returns.filter(r=>r.saleId===sale.id&&r.productId===item.id).reduce((n,r)=>n+(Number(r.qty)||0),0);
+ if(currentQty>=Number(item.qty)-already)return alert('تمام تعداد قابل تعویض این قلم قبلاً انتخاب شده است.');
+ if(unitId){
+  if(selectedIds.includes(unitId))return alert('این قطعه قبلاً در همین تعویض اسکن شده است.');
+  if(currentQty>0&&selectedIds.length!==currentQty)return alert('برای جلوگیری از انتخاب اشتباه، تعداد دستی این کالا را پاک کن و قطعات را یکی‌یکی با بارکد اسکن کن.');
+  exchangeReturnUnitIds[item.id]=[...selectedIds,unitId];
+ }else{
+  if(currentQty>0)return alert('این بارکد قدیمی شناسه یکتای قطعه ندارد؛ برای تعداد بیشتر از جستجوی فاکتور استفاده کن.');
+ }
+ qtyInput.value=String(currentQty+1);
+ if($('exchangeReturnScanStatus'))$('exchangeReturnScanStatus').textContent='شناسایی شد: '+item.name+' '+(item.color||'')+' '+(item.size||'')+' | فاکتور '+sale.invoiceNo+' | تعداد اسکن‌شده: '+(currentQty+1)+'؛ برای ادامه کالای جایگزین را انتخاب کن.';
  updateExchangeTotals();$('exchangeCommitBtn').disabled=true;
 }
 function renderExchangeReturnLines(){
@@ -3371,8 +3405,10 @@ function addExchangeProduct(){
  if(!Number.isInteger(qty)||qty<1||qty>Number(p.stock)||availableUnits(p.id).length<qty){alert('تعداد واردشده از موجودی یا واحدهای دارای بارکد بیشتر است.');return;}
  const preferred=exchangeScannedUnitId?(db.stockUnits||[]).find(u=>u.id===exchangeScannedUnitId&&u.productId===p.id&&u.status==='available'):null;
  if(exchangeScannedUnitId&&!preferred){exchangeScannedUnitId='';return alert('واحد اسکن‌شده دیگر موجود نیست؛ دوباره اسکن کن.');}
+ if(preferred&&qty!==1)return alert('هر بارکد متعلق به یک قطعه است؛ برای چند قطعه، بارکد هر کدام را جداگانه اسکن کن.');
  const old=exchangeNewCart.find(x=>x.productId===p.id),existingIds=old?.unitIds||[];
- const chosenIds=preferred?[preferred.id,...availableUnits(p.id).filter(u=>u.id!==preferred.id&&!existingIds.includes(u.id)).slice(0,Math.max(0,qty-1)).map(u=>u.id)]:availableUnits(p.id).filter(u=>!existingIds.includes(u.id)).slice(0,qty).map(u=>u.id);
+ if(preferred&&existingIds.includes(preferred.id))return alert('این بارکد قبلاً در سبد کالای جایگزین ثبت شده است.');
+ const chosenIds=preferred?[preferred.id]:availableUnits(p.id).filter(u=>!existingIds.includes(u.id)).slice(0,qty).map(u=>u.id);
  if(chosenIds.length<qty||existingIds.length+qty>availableUnits(p.id).length)return alert('تعداد واحدهای موجود برای این کالا کافی نیست.');
  if(old){old.qty+=qty;old.unitIds=[...existingIds,...chosenIds];}
  else exchangeNewCart.push({productId:p.id,qty,unitIds:chosenIds,price:exchangeMoney(p.price),name:p.name,color:p.color||'',size:p.size||''});
