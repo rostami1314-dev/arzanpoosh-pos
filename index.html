@@ -2508,6 +2508,7 @@ function stockChildGender(product){
  return 'جنسیت نامشخص';
 }
 function renderProducts(){
+ const openedStockGroups=new Set([...document.querySelectorAll('#pList details[data-stock-group]')].filter(el=>el.open).map(el=>el.getAttribute('data-stock-group')));
  updateBarcodeBankSummary();
  const q=($('pSearch').value||'').trim().toLowerCase();
  const unitBarcodes=new Map();
@@ -2544,8 +2545,8 @@ function renderProducts(){
  const renderTypes=groups=>{
   const order=['بلوز و شلوار','تیشرت و شلوارک','شلوار','شلوارک','تیشرت','بلوز','سایر پوشاک'];
   return [...groups.entries()].sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0])).map(([type,models])=>{
-   const items=models.flatMap(x=>x.items),qty=items.reduce((n,p)=>n+(Number(p.stock)||0),0);
-   return '<details class="stock-type-group stock-type-nested"'+(q?' open':'')+'><summary><span>'+escapeHTML(type)+'</span><span class="stock-type-meta">'+models.length+' مدل · موجودی '+money(qty)+'</span></summary><div class="stock-type-rows">'+models.map(x=>renderModel(x.items)).join('')+'</div></details>';
+   const items=models.flatMap(x=>x.items),qty=items.reduce((n,p)=>n+(Number(p.stock)||0),0),groupKey='type:'+encodeURIComponent(String(items[0]?.category||''))+':'+encodeURIComponent(String(type));
+   return '<details class="stock-type-group stock-type-nested" data-stock-group="'+groupKey+'"'+((q||openedStockGroups.has(groupKey))?' open':'')+'><summary><span>'+escapeHTML(type)+'</span><span class="stock-type-meta">'+models.length+' مدل · موجودی '+money(qty)+'</span></summary><div class="stock-type-rows">'+models.map(x=>renderModel(x.items)).join('')+'</div></details>';
   }).join('');
  };
  $('pList').innerHTML=[...categoryMap.entries()].sort((a,b)=>sortCategories(a[0],b[0])).map(([category,models])=>{
@@ -2557,14 +2558,16 @@ function renderProducts(){
    const genderOrder=['دخترانه','پسرانه','جنسیت نامشخص'];
    inner=[...genders.entries()].sort((a,b)=>genderOrder.indexOf(a[0])-genderOrder.indexOf(b[0])).map(([gender,types])=>{
     const items=[...types.values()].flatMap(x=>x.flatMap(m=>m.items)),gQty=items.reduce((n,p)=>n+(Number(p.stock)||0),0),gModels=[...types.values()].reduce((n,x)=>n+x.length,0);
-    return '<details class="stock-type-group stock-child-gender"'+(q?' open':'')+'><summary><span>'+gender+'</span><span class="stock-type-meta">'+gModels+' مدل · موجودی '+money(gQty)+'</span></summary><div class="stock-type-rows">'+renderTypes(types)+'</div></details>';
+    const groupKey='gender:'+encodeURIComponent(String(items[0]?.category||''))+':'+encodeURIComponent(String(gender));
+    return '<details class="stock-type-group stock-child-gender" data-stock-group="'+groupKey+'"'+((q||openedStockGroups.has(groupKey))?' open':'')+'><summary><span>'+gender+'</span><span class="stock-type-meta">'+gModels+' مدل · موجودی '+money(gQty)+'</span></summary><div class="stock-type-rows">'+renderTypes(types)+'</div></details>';
    }).join('');
   }else{
    const types=new Map();
    models.forEach(model=>{const type=stockProductType(model.items[0]);if(!types.has(type))types.set(type,[]);types.get(type).push(model);});
    inner=renderTypes(types);
   }
-  return '<details class="stock-type-group stock-category-group"'+(q?' open':'')+'><summary><span>'+escapeHTML(category)+'</span><span class="stock-type-meta">'+models.length+' مدل · '+allItems.length+' تنوع · موجودی '+money(qty)+'</span></summary><div class="stock-type-rows">'+inner+'</div></details>';
+  const groupKey='category:'+encodeURIComponent(String(category));
+  return '<details class="stock-type-group stock-category-group" data-stock-group="'+groupKey+'"'+((q||openedStockGroups.has(groupKey))?' open':'')+'><summary><span>'+escapeHTML(category)+'</span><span class="stock-type-meta">'+models.length+' مدل · '+allItems.length+' تنوع · موجودی '+money(qty)+'</span></summary><div class="stock-type-rows">'+inner+'</div></details>';
  }).join('')||'<div class="muted">کالایی پیدا نشد</div>';
  refreshVoiceSuggestions();
  $('productOptions').innerHTML=db.products.filter(p=>p.active!==false).map(p=>'<option value="'+escapeHTML(p.barcode)+'">'+escapeHTML(p.name)+' '+escapeHTML(p.color)+' '+escapeHTML(p.size)+'</option>').join('');
