@@ -28,7 +28,7 @@ test('creates a Drive folder when none exists', async()=>{
  assert.equal(fetch.calls.length,2);
 });
 test('does not upload an operation already present', async()=>{
- const fetch=mockFetch([{match:u=>u.includes('/files?'),run:()=>response({files:[{id:'file-1'}]})}]);
+ const fetch=mockFetch([{match:(u,o)=>u.includes('/files?')&&(!o.method||o.method==='GET'),run:()=>response({files:[{id:'file-1'}]})}]);
  const result=await pushEntry('token','folder-1',entry,fetch);
  assert.equal(result.duplicate,true);
  assert.equal(result.uploaded,false);
@@ -36,7 +36,7 @@ test('does not upload an operation already present', async()=>{
 });
 test('uploads a new immutable operation file', async()=>{
  const fetch=mockFetch([
-  {match:u=>u.includes('/files?'),run:()=>response({files:[]})},
+  {match:(u,o)=>u.includes('/files?')&&(!o.method||o.method==='GET'),run:()=>response({files:[]})},
   {match:(u,o)=>u.includes('uploadType=multipart')&&o.method==='POST',run:()=>response({id:'file-2',name:'arzanpoosh-op-op-abc.json'})}
  ]);
  const result=await pushEntry('token','folder-1',entry,fetch);
@@ -45,7 +45,7 @@ test('uploads a new immutable operation file', async()=>{
 });
 test('pulls operations, validates them, and deduplicates operation IDs', async()=>{
  const fetch=mockFetch([
-  {match:u=>u.includes('/files?'),run:()=>response({files:[{id:'f1',createdTime:'2026-01-01'},{id:'f2',createdTime:'2026-01-02'}]})},
+  {match:(u,o)=>u.includes('/files?')&&(!o.method||o.method==='GET'),run:()=>response({files:[{id:'f1',createdTime:'2026-01-01'},{id:'f2',createdTime:'2026-01-02'}]})},
   {match:u=>u.includes('/files/f1?alt=media'),run:()=>response(entry)},
   {match:u=>u.includes('/files/f2?alt=media'),run:()=>response(entry)}
  ]);
