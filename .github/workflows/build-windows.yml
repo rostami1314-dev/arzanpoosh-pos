@@ -1,0 +1,44 @@
+name: Build Arzan Poosh Windows
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/windows-desktop-foundation
+    paths:
+      - 'desktop/**'
+      - 'package.json'
+      - 'index.html'
+      - 'manifest.json'
+      - '.github/workflows/build-windows.yml'
+permissions:
+  contents: read
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm install
+      - name: Build Windows installer
+        run: npm run windows:dist
+      - name: Verify installer
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem dist -Filter '*.exe' | Select-Object -First 1
+          if (-not $installer) { throw 'Windows installer was not generated.' }
+          Write-Host "Installer: $($installer.FullName)"
+          Write-Host "Size: $($installer.Length) bytes"
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: arzanpoosh-windows-test
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
