@@ -17,7 +17,7 @@ function mockFetch(routes) {
   fetch.calls=calls;
   return fetch;
 }
-const entry={format:'arzanpoosh-encrypted-operation-v1',version:1,operationTag:'a'.repeat(64),iv:'AAAAAAAAAAAAAAAA',ciphertext:'AAAAAAAAAAAAAAAAAAAAAA=='};
+const entry={format:'arzanpoosh-encrypted-operation-v1',version:1,operationTag:'a'.repeat(64),iv:'AAAAAAAAAAAAAAAA',ciphertext:'AAAAAAAAAAAAAAAAAAAAAAA='};
 
 test('creates a Drive folder when none exists', async()=>{
  const fetch=mockFetch([
