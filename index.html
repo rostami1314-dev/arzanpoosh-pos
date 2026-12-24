@@ -1667,6 +1667,7 @@ async function assignScannedBarcodeToProduct(productId,rawCode,unitId=null){
   p.barcode=availableUnits(productId).find(u=>normalizeBarcode(u.barcode))?.barcode||code;p.updatedAt=Date.now();
   if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
   if(!await commitCriticalMutation(snapshot,'اتصال بارکد اسکن‌شده'))return;
+  window.keepBarcodePanelProductId=productId;
   refresh();alert('بارکد واقعی بانک به واحد انتخاب‌شده متصل شد.');
  }catch(e){db=JSON.parse(snapshot);normalizeDB();refresh();alert('اتصال بارکد انجام نشد و اطلاعات قبلی حفظ شد: '+(e.message||'خطای نامشخص'));}
 }
@@ -1685,6 +1686,7 @@ async function assignNextBarcodeToUnit(productId,unitId){
   p.barcode=availableUnits(productId).find(u=>normalizeBarcode(u.barcode))?.barcode||entry.barcode;p.updatedAt=Date.now();
   if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
   if(!await commitCriticalMutation(snapshot,'تخصیص دستی بارکد از بانک'))return;
+  window.keepBarcodePanelProductId=productId;
   refresh();alert('بارکد انتخاب‌شده به این واحد اختصاص یافت.');
  }catch(e){db=JSON.parse(snapshot);normalizeDB();refresh();alert('تخصیص انجام نشد و اطلاعات قبلی حفظ شد: '+(e.message||'خطای نامشخص'));}
 }
@@ -2569,6 +2571,8 @@ function renderProducts(){
   const groupKey='category:'+encodeURIComponent(String(category));
   return '<details class="stock-type-group stock-category-group" data-stock-group="'+groupKey+'"'+((q||openedStockGroups.has(groupKey))?' open':'')+'><summary><span>'+escapeHTML(category)+'</span><span class="stock-type-meta">'+models.length+' مدل · '+allItems.length+' تنوع · موجودی '+money(qty)+'</span></summary><div class="stock-type-rows">'+inner+'</div></details>';
  }).join('')||'<div class="muted">کالایی پیدا نشد</div>';
+ const reopenBarcodeProductId=window.keepBarcodePanelProductId;
+ if(reopenBarcodeProductId){const barcodePanel=$('unitBarcodes_'+reopenBarcodeProductId);if(barcodePanel){window.keepBarcodePanelProductId=null;toggleProductBarcodeList(reopenBarcodeProductId);}}
  refreshVoiceSuggestions();
  $('productOptions').innerHTML=db.products.filter(p=>p.active!==false).map(p=>'<option value="'+escapeHTML(p.barcode)+'">'+escapeHTML(p.name)+' '+escapeHTML(p.color)+' '+escapeHTML(p.size)+'</option>').join('');
 }
