@@ -2125,12 +2125,14 @@ function editProduct(id){
 async function deleteProduct(id){
  const p=db.products.find(x=>x.id===id);
  if(!p||!confirm('کالا غیرفعال شود؟ سوابق آن حفظ می‌شود.'))return;
+ const listScrollY=window.scrollY;
  const snapshot=JSON.stringify(db);
  p.active=false;
  log('غیرفعال‌سازی کالا',p.name);
- if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();window.scrollTo(0,listScrollY);return;}
  if(!await commitCriticalMutation(snapshot,'غیرفعال‌سازی کالا'))return;
  refresh();
+ requestAnimationFrame(()=>window.scrollTo(0,listScrollY));
 }
 function toggleQuickKeyboard(id){
  const box=$(id);if(!box)return;
