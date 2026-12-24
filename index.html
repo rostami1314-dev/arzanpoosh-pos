@@ -1118,11 +1118,14 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  <div class="muted">پس از اتصال موفق، برنامه روزی یک‌بار در صورت دسترسی به اینترنت نسخه پشتیبان را به‌روزرسانی می‌کند. فایل با نام arzanpoosh-backup.json در Drive ذخیره می‌شود.</div>
 </div>
 <div class="card" style="margin-top:12px;border:1px solid #c7d2fe">
- <h3>همگام‌سازی آزمایشی بین گوشی و ویندوز</h3>
- <div id="driveSyncStatus" class="notice" aria-live="polite">این بخش فقط دفتر تغییرات را بین دستگاه‌ها جابه‌جا می‌کند؛ اطلاعات دریافتی خودکار وارد فروش، موجودی یا صندوق نمی‌شود.</div>
+ <h3>همگام‌سازی امن بین گوشی و ویندوز</h3>
+ <label for="driveSyncPassphrase">عبارت رمز مشترک دو دستگاه (حداقل ۱۶ نویسه)</label>
+ <input id="driveSyncPassphrase" type="password" minlength="16" autocomplete="off" placeholder="همان عبارت را در گوشی و ویندوز وارد کنید">
+ <div class="muted">این عبارت فقط هنگام همگام‌سازی در حافظه موقت استفاده می‌شود و در برنامه یا Google Drive ذخیره نمی‌شود. آن را در اختیار دیگران قرار ندهید.</div>
+ <div id="driveSyncStatus" class="notice" aria-live="polite">اطلاعات قبل از ارسال با رمزگذاری AES-256-GCM محافظت می‌شوند. تغییرات دریافتی در صندوق بررسی می‌مانند و خودکار وارد فروش، موجودی یا صندوق نمی‌شوند.</div>
  <button class="action purple" type="button" onclick="runDriveSyncPrototype()">ارسال و دریافت تغییرات از Google Drive</button>
  <div id="driveSyncCounts" class="muted">وضعیت دفتر تغییرات پس از بررسی نمایش داده می‌شود.</div>
- <div class="muted">این مرحله آزمایشی است. ابتدا فقط با اطلاعات ساختگی استفاده شود. برای فعال‌سازی روی ویندوز، تنظیم OAuth طبق راهنمای فنی لازم است.</div>
+ <div class="muted">برای هر دو دستگاه دقیقاً یک عبارت رمز قوی و یکسان وارد کنید. ورود ویندوز به تنظیم OAuth نیاز دارد. ادغام نهایی تغییرات هنوز دستی و نیازمند بررسی است.</div>
 </div>
 <div class="card" style="margin-top:12px">
  <h3>فضای ذخیره‌سازی دستگاه</h3>
@@ -1197,6 +1200,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <script src="./src/sync-journal.js"></script>
 <script src="./src/google-drive-sync.js"></script>
 <script src="./src/sync-review.js"></script>
+<script src="./src/sync-crypto.js"></script>
 <script>
 "use strict";
 
@@ -6494,6 +6498,10 @@ async function runDriveSyncPrototype(){
   if(!navigator.onLine)throw Error('اینترنت در دسترس نیست؛ اطلاعات محلی بدون تغییر باقی می‌ماند.');
   if(!syncJournalReady||!syncDeviceId)throw Error('دفتر تغییرات محلی آماده نیست؛ یک‌بار برنامه را ببندید و دوباره باز کنید.');
   await flushPrimarySaves();
+  const phrase=$('driveSyncPassphrase')&&$('driveSyncPassphrase').value||'';
+  if(phrase.length<16)throw Error('برای رمزگذاری، عبارت رمز مشترک حداقل ۱۶ نویسه‌ای وارد کنید.');
+  if(!window.ArzanPooshSyncCrypto)throw Error('ماژول رمزگذاری امن در این نسخه موجود نیست.');
+  const keyring=await window.ArzanPooshSyncCrypto.createKeyring(phrase);
   let push,pull;
   if(window.ArzanPooshDesktopDrive){
    await window.ArzanPooshDesktopDrive.authorize();
@@ -6513,21 +6521,28 @@ async function runDriveSyncPrototype(){
   let uploaded=0;
   for(const entry of outbox){
    if(entry.uploadedAt)continue;
-   const result=await push(entry);
+   const encrypted=await keyring.encryptEntry(entry);
+   const result=await push(encrypted);
    await markLocalSyncUploaded(entry.operationId,result.fileId||'');
    uploaded++;
   }
   driveSyncStatus('در حال دریافت تغییرات دستگاه دیگر...');
-  const remote=await pull();
+  const encryptedRemote=await pull();
+  const remote=[],decryptErrors=[];
+  for(const envelope of encryptedRemote){
+   try{remote.push(await keyring.decryptEntry(envelope));}
+   catch(error){decryptErrors.push(error&&error.message?error.message:'رمزگشایی ناموفق');}
+  }
   const review=window.ArzanPooshSyncReview.analyzeBatch(remote,syncDeviceId);
   const validRemote=remote.filter(entry=>window.ArzanPooshSyncReview.validateEnvelope(entry));
   const received=await saveRemoteSyncInbox(validRemote,syncDeviceId);
   const stats=await getSyncJournalStats();
-  $('driveSyncCounts').textContent='ارسال‌شده در این نوبت: '+uploaded+' | تغییرات جدید دستگاه دیگر: '+received+' | نیازمند بررسی: '+review.reviewRequiredCount+' | شکاف احتمالی دفتر: '+review.sequenceGaps.length+' | تعارض شماره ترتیبی: '+review.sequenceCollisions.length+' | داده نامعتبر: '+review.invalidCount+' | در انتظار ارسال: '+stats.pendingUploads+' | دریافتی ذخیره‌شده: '+stats.inboxEntries;
-  driveSyncStatus('انتقال فایل‌ها انجام شد. هیچ‌یک از تغییرات دریافتی هنوز روی کالاها، فروش، موجودی یا صندوق اعمال نشده است.');
+  $('driveSyncCounts').textContent='ارسال‌شده در این نوبت: '+uploaded+' | تغییرات جدید دستگاه دیگر: '+received+' | نیازمند بررسی: '+review.reviewRequiredCount+' | شکاف احتمالی دفتر: '+review.sequenceGaps.length+' | تعارض شماره ترتیبی: '+review.sequenceCollisions.length+' | داده نامعتبر: '+(review.invalidCount+decryptErrors.length)+' | در انتظار ارسال: '+stats.pendingUploads+' | دریافتی ذخیره‌شده: '+stats.inboxEntries;
+  driveSyncStatus('انتقال رمزگذاری‌شده انجام شد. '+decryptErrors.length+' مورد با رمز فعلی باز نشد. هیچ‌یک از تغییرات دریافتی هنوز روی کالاها، فروش، موجودی یا صندوق اعمال نشده است.');
  }catch(error){
   driveSyncStatus('همگام‌سازی آزمایشی انجام نشد: '+(error&&error.message?error.message:'خطای نامشخص'),true);
  }finally{
+  const phraseInput=$('driveSyncPassphrase');if(phraseInput)phraseInput.value='';
   driveSyncPrototypeBusy=false;
   if(button)button.disabled=false;
  }
