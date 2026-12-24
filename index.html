@@ -3817,27 +3817,39 @@ function stopPurchaseReturnCamera(){
  purchaseReturnDetector=null;purchaseReturnScanBusy=false;
 }
 function findPurchaseForReturn(){
- const code=$('purchaseReturnBarcode').value.trim();if(!code)return;
- const p=db.products.find(x=>x.barcode===code);if(!p){$('purchaseReturnMatches').textContent='بارکد کالا پیدا نشد.';return;}
+ const code=normalizeBarcode($('purchaseReturnBarcode').value||'');if(!code)return;
+ if(barcodeWasHistoricallyReassigned(code)){$('purchaseReturnMatches').textContent='این بارکد در سوابق قدیمی به قطعه دیگری منتقل شده است؛ برای جلوگیری از برگشت اشتباه، خرید را از سوابق فاکتور انتخاب کن.';return;}
+ const unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
+ if(unit){
+  if(unit.status!=='available'){$('purchaseReturnMatches').textContent='این قطعه در موجودی آزاد نیست؛ وضعیت فعلی: '+(unit.status||'نامشخص');return;}
+  const matches=db.purchases.filter(x=>(x.unitIds||[]).includes(unit.id)&&!(db.purchaseReturns||[]).some(r=>(r.unitIds||[]).includes(unit.id)));
+  if(matches.length!==1){$('purchaseReturnMatches').textContent=matches.length?'برای این بارکد بیش از یک سابقه خرید پیدا شد؛ عملیات متوقف شد.':'فاکتور خرید این قطعه پیدا نشد یا قبلاً برگشت خورده است.';return;}
+  const purchase=matches[0];
+  $('purchaseReturnMatches').innerHTML='<div class="item"><b>'+escapeHTML(purchase.productName)+'</b> | '+escapeHTML(purchase.supplier)+' | خرید '+escapeHTML(purchase.dateText||'')+' | بارکد اختصاصی قطعه: '+escapeHTML(code)+' | قیمت خرید: '+money(purchase.cost)+'<button class="action orange" type="button" onclick="returnPurchase(\''+escapeHTML(purchase.id)+'\',\''+escapeHTML(unit.id)+'\')">ثبت برگشت همین قطعه</button></div>';
+  return;
+ }
+ const p=db.products.find(x=>normalizeBarcode(x.barcode)===code);
+ if(!p){$('purchaseReturnMatches').textContent='بارکد کالا یا واحد انبار پیدا نشد.';return;}
  const matches=db.purchases.filter(x=>x.productId===p.id&&x.qty-(db.purchaseReturns||[]).filter(r=>r.purchaseId===x.id).reduce((a,r)=>a+(Number(r.qty)||0),0)>0).slice().reverse();
- if(!matches.length){$('purchaseReturnMatches').textContent='برای این بارکد خرید با تعداد برگشت‌نخورده وجود ندارد.';return;}
- $('purchaseReturnMatches').innerHTML=matches.map(x=>{const returned=(db.purchaseReturns||[]).filter(r=>r.purchaseId===x.id).reduce((a,r)=>a+(Number(r.qty)||0),0);return `<div class="item"><b>${escapeHTML(x.productName)}</b> | ${escapeHTML(x.supplier)} | خرید ${escapeHTML(x.dateText||'')} | تعداد باقی‌مانده: ${money(x.qty-returned)} | قیمت خرید: ${money(x.cost)}<button class="action orange" data-purchase-return="${escapeHTML(x.id)}" onclick="returnPurchase(this.dataset.purchaseReturn)">ثبت برگشت از این خرید</button></div>`;}).join('');
+ if(!matches.length){$('purchaseReturnMatches').textContent='برای این کالا سابقه خرید با تعداد برگشت‌نخورده وجود ندارد.';return;}
+ $('purchaseReturnMatches').innerHTML=matches.map(x=>{const returned=(db.purchaseReturns||[]).filter(r=>r.purchaseId===x.id).reduce((a,r)=>a+(Number(r.qty)||0),0);return '<div class="item"><b>'+escapeHTML(x.productName)+'</b> | '+escapeHTML(x.supplier)+' | خرید '+escapeHTML(x.dateText||'')+' | تعداد باقی‌مانده: '+money(x.qty-returned)+' | قیمت خرید: '+money(x.cost)+'<button class="action" data-purchase-return="'+escapeHTML(x.id)+'" onclick="returnPurchase(this.dataset.purchaseReturn)">ثبت برگشت از این خرید</button></div>';}).join('');
 }
-async function returnPurchase(purchaseId){
+async function returnPurchase(purchaseId,preferredUnitId=null){
  if(purchaseReturnProcessing)return alert('در حال ثبت برگشت خرید هستیم؛ کمی صبر کن.');
  const purchase=db.purchases.find(x=>x.id===purchaseId);if(!purchase)return;
  const returned=(db.purchaseReturns||[]).filter(r=>r.purchaseId===purchaseId).reduce((a,r)=>a+(Number(r.qty)||0),0);
  const max=purchase.qty-returned;if(max<1)return alert('تعداد قابل برگشت باقی نمانده است.');
- const raw=prompt('تعداد برگشتی (حداکثر '+max+')','1');if(raw===null)return;
- const qty=Number(raw);if(!Number.isSafeInteger(qty)||qty<1||qty>max)return alert('تعداد واردشده معتبر نیست.');
+ const raw=preferredUnitId?'1':prompt('تعداد برگشتی (حداکثر '+max+')','1');if(raw===null)return;
+ const qty=Number(raw);if(!Number.isSafeInteger(qty)||qty<1||qty>(preferredUnitId?1:max))return alert('تعداد واردشده معتبر نیست.');
  const product=db.products.find(x=>x.id===purchase.productId);if(!product||product.stock<qty)return alert('موجودی فعلی برای این برگشت کافی نیست.');
  const alreadyReturnedUnits=new Set((db.purchaseReturns||[]).filter(r=>r.purchaseId===purchaseId).flatMap(r=>r.unitIds||[]));
  let eligible=(purchase.unitIds||[]).map(id=>db.stockUnits.find(u=>u.id===id)).filter(u=>u&&u.status==='available'&&!alreadyReturnedUnits.has(u.id));
  if(!purchase.unitIds?.length){
   eligible=availableUnits(product.id).filter(u=>u.purchaseId===purchase.id||(purchase.inventoryLotId&&u.purchaseLotId===purchase.inventoryLotId));
  }
+ if(preferredUnitId&&(!purchase.unitIds?.includes(preferredUnitId)||!eligible.some(u=>u.id===preferredUnitId)))return alert('بارکد اسکن‌شده متعلق به این فاکتور خرید نیست یا دیگر در موجودی آزاد نیست.');
  if(eligible.length<qty)return alert('واحدهای قابل برگشت از همین خرید در موجودی آزاد کافی نیستند؛ برای جلوگیری از برگشت اشتباه، عملیات متوقف شد.');
- const returnUnits=eligible.slice(0,qty);
+ const returnUnits=preferredUnitId?[eligible.find(u=>u.id===preferredUnitId)]:eligible.slice(0,qty);
  const supplier=getSupplier(purchase.supplier),amount=qty*Number(purchase.cost||0);
  const debtApplied=Math.min(Number(supplier.debt)||0,amount),creditBalanceAdded=amount-debtApplied;
  if(!confirm('برگشت '+qty+' عدد به مبلغ '+money(amount)+' تومان ثبت شود؟ موجودی کم می‌شود؛ '+money(debtApplied)+' از بدهی کم و '+money(creditBalanceAdded)+' به اعتبار شما نزد تأمین‌کننده افزوده می‌شود.'))return;
