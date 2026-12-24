@@ -1841,6 +1841,11 @@ async function saveProduct(fromVoice=false){
  if(activeDuplicate)return alert('این بارکد برای یک کالای فعال ثبت شده است: '+(activeDuplicate.name||'بدون نام'));
  // اگر همین بارکد قبلاً برای کالای غیرفعال استفاده شده، همان رکورد را دوباره فعال می‌کنیم تا سوابق حفظ شود.
  if(!old)old=db.products.find(p=>p.active===false&&normalizeBarcode(p.barcode)===barcode);
+ if(barcode&&!old){
+  const bankEntry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===barcode);
+  if(!bankEntry||bankEntry.status!=='free')return alert('برای ثبت کالا باید یک بارکد آزاد از بانک انتخاب کنی؛ بارکد خارج از بانک پذیرفته نمی‌شود.');
+  if(eanCheck(barcode.slice(0,12))!==barcode[12])return alert('رقم کنترل بارکد EAN-13 معتبر نیست.');
+ }
 
  let stock=num($('pStock').value);
  let minStock=num($('pMin').value);
