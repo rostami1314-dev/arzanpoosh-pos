@@ -39,6 +39,7 @@
       "backup.html",
       "barcode-8digit-test.html",
       "src/**/*",
+      "vendor/**/*",
       "desktop/**/*",
       "package.json"
     ],

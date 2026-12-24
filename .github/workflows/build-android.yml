@@ -2,7 +2,7 @@ name: Build Arzanpoosh Android APK
 
 on:
   push:
-    branches: [main, feature/google-drive-sync-prototype, feature/google-drive-sync-windows-final, feature/google-drive-sync-secure-final]
+    branches: [main, feature/google-drive-sync-prototype, feature/google-drive-sync-windows-final, feature/google-drive-sync-secure-final, feature/windows-usb-barcode-batch]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -74,6 +74,9 @@ jobs:
           cp src/sync-review.js www/src/sync-review.js
           cp src/sync-crypto.js www/src/sync-crypto.js
           cp src/sync-merge.js www/src/sync-merge.js
+          cp src/barcode-tools.js www/src/barcode-tools.js
+          mkdir -p www/vendor
+          cp vendor/JsBarcode.all.min.js www/vendor/JsBarcode.all.min.js
           npm run android:bundle-scanner
           npm run android:bundle-voice
           npm run android:bundle-drive

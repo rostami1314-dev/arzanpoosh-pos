@@ -1957,7 +1957,7 @@ async function saveProduct(fromVoice=false){
  if(old&&barcode&&barcode!==normalizeBarcode(old.barcode))
   return alert('بارکد کالا ثابت است و در ویرایش قابل تغییر نیست');
  if(old)barcode=normalizeBarcode(old.barcode);
- if(barcode&&!/^\d{13}$/.test(barcode))return alert('بارکد باید ۱۳ رقم باشد');
+ if(barcode&&!((/^\d{13}$/.test(barcode)&&eanCheck(barcode.slice(0,12))===barcode[12])||/^ARZ[A-F0-9]{8}\d{7}$/.test(barcode)))return alert('بارکد باید EAN-13 معتبر یا Code 128 اختصاصی ارزان‌پوش باشد');
  const activeDuplicate=barcode?db.products.find(p=>p.active!==false&&normalizeBarcode(p.barcode)===barcode&&p.id!==(old?.id||id)):null;
  if(activeDuplicate)return alert('این بارکد برای یک کالای فعال ثبت شده است: '+(activeDuplicate.name||'بدون نام'));
  // اگر همین بارکد قبلاً برای کالای غیرفعال استفاده شده، همان رکورد را دوباره فعال می‌کنیم تا سوابق حفظ شود.
@@ -1965,7 +1965,7 @@ async function saveProduct(fromVoice=false){
  if(barcode&&!old){
   const bankEntry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===barcode);
   if(!bankEntry||bankEntry.status!=='free')return alert('برای ثبت کالا باید یک بارکد آزاد از بانک انتخاب کنی؛ بارکد خارج از بانک پذیرفته نمی‌شود.');
-  if(eanCheck(barcode.slice(0,12))!==barcode[12])return alert('رقم کنترل بارکد EAN-13 معتبر نیست.');
+  if(!/^ARZ[A-F0-9]{8}\d{7}$/.test(barcode)&&eanCheck(barcode.slice(0,12))!==barcode[12])return alert('رقم کنترل بارکد EAN-13 معتبر نیست.');
  }
 
  let stock=num($('pStock').value);
@@ -3038,7 +3038,9 @@ function printInvoice(id){
  const w=window.open('','_blank');
  if(!w)return alert('اجازه بازشدن صفحه چاپ داده نشده است. پنجره‌های بازشو را برای برنامه مجاز کنید.');
  const printStyles=`body{font-family:Tahoma,Arial;padding:18px;color:#111;direction:rtl}h2,h3{text-align:center}.invoice-meta-grid,.invoice-summary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:7px;margin:12px 0}.invoice-meta-cell,.invoice-summary-cell{border:1px solid #bbb;padding:8px;font-size:11px}.invoice-meta-cell b,.invoice-summary-cell b{display:block;margin-top:4px}.invoice-table{width:100%;border-collapse:collapse;font-size:9px}.invoice-table th,.invoice-table td{border:1px solid #888;padding:5px;text-align:center}.invoice-table th{background:#eee}.invoice-table-wrap{overflow:visible}.invoice-profit{font-weight:bold}.print-toolbar{display:flex;gap:10px;justify-content:center;margin:0 0 18px}.print-toolbar button{font:14px Tahoma;padding:10px 16px;border:0;border-radius:8px;background:#312e81;color:white}.print-toolbar button:last-child{background:#475569}@media print{.no-print{display:none!important}body{padding:0}@page{size:auto;margin:10mm}}`;
- w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>فاکتور ${escapeHTML(s.invoiceNo)}</title><style>${printStyles}</style></head><body><div class="print-toolbar no-print"><button onclick="window.print()">چاپ فاکتور</button><button onclick="window.close();if(window.opener)window.opener.focus()">بازگشت به برنامه</button></div><h2>ارزان‌پوش</h2><h3>فاکتور فروش شماره ${escapeHTML(s.invoiceNo)}</h3>${invoiceMarkup(s)}</body></html>`);
+ w.document.write(`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>فاکتور ${escapeHTML(s.invoiceNo)}</title><style>${printStyles}</style></head><body><div class="print-toolbar no-print"><button onclick="window.print()">چاپ فاکتور</button><button onclick="window.close();if(window.opener)window.opener.focus()">بازگشت به برنامه</button></div><h2>ارزان‌پوش</h2><h3>فاکتور فروش شماره ${escapeHTML(s.invoiceNo)}</h3>${invoiceMarkup(s)}<script src="./vendor/JsBarcode.all.min.js"></script>
+<script src="./src/barcode-tools.js"></script>
+</body></html>`);
  w.document.close();
  w.focus();
 }
@@ -4553,7 +4555,7 @@ function barcodeRecycleDays(){return Math.max(30,Math.min(365,Math.floor(Number(
 function barcodeWasHistoricallyReassigned(){return false;}
 function queueBarcodeRecycle(unit,sale,reason='',resetClock=false){
  if(!unit||unit.status!=='sold'||!sale||sale.voided)return null;
- const code=normalizeBarcode(unit.barcode);if(!/^\d{13}$/.test(code))return null;
+ const code=normalizeBarcode(unit.barcode);if(!/^\d{13}$/.test(code)&&!/^ARZ[A-F0-9]{8}\d{7}$/.test(code))return null;
  const bankEntry=(db.barcodeBank||[]).find(x=>normalizeBarcode(x.barcode)===code);
  if(!bankEntry||bankEntry.status!=='assigned'||bankEntry.unitId!==unit.id)return null;
  db.barcodeRecycleQueue=db.barcodeRecycleQueue||[];
