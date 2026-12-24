@@ -114,7 +114,7 @@ begin
        or v_schema < 1 or v_format is null or v_payload is null then
       raise exception 'invalid_operation_envelope' using errcode = '22023';
     end if;
-    if v_item->>'deviceId' <> p_device_id then
+    if (v_item->>'deviceId') is distinct from p_device_id then
       raise exception 'device_id_mismatch' using errcode = '22023';
     end if;
 
