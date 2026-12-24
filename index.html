@@ -2125,14 +2125,24 @@ function editProduct(id){
 async function deleteProduct(id){
  const p=db.products.find(x=>x.id===id);
  if(!p||!confirm('کالا غیرفعال شود؟ سوابق آن حفظ می‌شود.'))return;
- const listScrollY=window.scrollY;
+ const listScrollY=window.scrollY,listHost=$('pList');
+ const openGroups=listHost?[...listHost.querySelectorAll('details')].filter(d=>d.open).map(d=>({cls:d.className,title:d.querySelector('summary')?.innerText||'',occurrence:[...listHost.querySelectorAll('details')].filter(x=>x.className===d.className&&(x.querySelector('summary')?.innerText||'')===(d.querySelector('summary')?.innerText||'')).indexOf(d)})):[];
+ const restoreGroups=()=>{
+  const host=$('pList');if(!host)return;
+  const details=[...host.querySelectorAll('details')];
+  openGroups.forEach(saved=>{
+   const matches=details.filter(d=>d.className===saved.cls&&(d.querySelector('summary')?.innerText||'')===saved.title);
+   if(matches[saved.occurrence])matches[saved.occurrence].open=true;
+  });
+  window.scrollTo(0,listScrollY);
+ };
  const snapshot=JSON.stringify(db);
  p.active=false;
  log('غیرفعال‌سازی کالا',p.name);
- if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();window.scrollTo(0,listScrollY);return;}
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();requestAnimationFrame(restoreGroups);return;}
  if(!await commitCriticalMutation(snapshot,'غیرفعال‌سازی کالا'))return;
  refresh();
- requestAnimationFrame(()=>window.scrollTo(0,listScrollY));
+ requestAnimationFrame(restoreGroups);
 }
 function toggleQuickKeyboard(id){
  const box=$(id);if(!box)return;
