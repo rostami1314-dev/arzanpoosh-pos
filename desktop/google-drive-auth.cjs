@@ -11,7 +11,7 @@ const TOKEN_ENDPOINT = 'https://oauth2.googleapis.com/token';
 const AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 
 function base64url(value) {
-  return Buffer.from(value).toString('base64').replace(/=/g, '').replace(/\\+/g, '-').replace(/\\//g, '_');
+  return Buffer.from(value).toString('base64').replace(/=/g, '').split('+').join('-').split('/').join('_');
 }
 function createPkce() {
   const verifier = base64url(crypto.randomBytes(48));
