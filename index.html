@@ -533,7 +533,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 @media(min-width:700px){.child-name-options{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 .child-size-qty-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.child-size-qty-card{display:flex;flex-direction:column;gap:6px;padding:9px;border:1px solid #dfe5f0;border-radius:11px;background:#fff;color:#344054;font-size:12px;font-weight:700}.child-size-qty-card input{width:100%;min-width:0;min-height:42px;margin:0;text-align:center;font-weight:800;font-size:15px}.child-size-qty-card span{text-align:center}.child-size-qty-card input:focus{border-color:#4f46e5;box-shadow:0 0 0 2px #4f46e51a}@media(min-width:520px){.child-size-qty-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
-<style>.unified-stock-card{border:1px solid #ddd3f3;background:#fff}.unified-stock-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 15px;border-radius:12px;background:linear-gradient(110deg,#30206d,#6336a8);color:white}.unified-stock-head h3{color:white;margin:0}.unified-stock-head span{font-size:11px;color:#dcfce7}.unified-stock-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.unified-stock-fields label{display:block;font-weight:bold}.unified-size-head{display:flex;justify-content:space-between;gap:8px;margin:14px 0 8px;color:#34256e}.unified-size-head small,.unified-bottom small{font-size:10px;color:#64748b}.unified-table-wrap{overflow:auto;border:1px solid #d8d0eb;border-radius:10px}.unified-size-table{width:100%;min-width:650px;border-collapse:collapse}.unified-size-table th{background:#4b2d91;color:#fff}.unified-size-table td,.unified-size-table th{padding:7px;text-align:center;border-bottom:1px solid #e8e2f1}.unified-size-table input{margin:0;min-height:38px;padding:6px;min-width:100px}.unified-size-table td:first-child{font-weight:bold;color:#34256e}.unified-bottom{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;align-items:end;margin-top:14px}.unified-bottom label{font-weight:bold}.unified-buttons{display:flex;gap:6px;flex-wrap:wrap}.unified-buttons .action{flex:1;min-height:44px}.unified-bottom small{display:block}.unified-stock-card input,.unified-stock-card select{background:#fff}@media(max-width:650px){.unified-stock-fields,.unified-bottom{grid-template-columns:1fr}.unified-stock-head,.unified-size-head{align-items:flex-start;flex-direction:column}}</style></head>
+</head>
 <body>
 
 <header>
@@ -664,7 +664,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <input type="hidden" id="pId">
 <input type="hidden" id="pModelId">
 <label>نام مدل کالا</label>
-<input id="pName" list="productNameOptions" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن">
+<input id="pName" list="productNameOptions" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن">\n<script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("pName");if(n)n.addEventListener("input",()=>{const host=document.getElementById("singleVariantRows");if(!host)return;const shouldUseChildGrid=typeof isChildClothingSizeGrid==="function"&&isChildClothingSizeGrid();const isChildGrid=host.dataset.layout==="child-grid";if(shouldUseChildGrid!==isChildGrid)renderSingleEntryLayout();});});</script>
 <div id="pantsFitWrap" style="margin:10px 0">
 <label for="pFit">مدل شلوار (برای شلوار لی و شلوار)</label>
 <input id="pFit" list="pFitOptions" placeholder="مدل شلوار را بنویس یا از پیشنهادها انتخاب کن" autocomplete="off">
