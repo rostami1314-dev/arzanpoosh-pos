@@ -1353,7 +1353,7 @@ function addStockMovement(product,delta,type,reason,reference=''){
 let primaryStorageReady=false,primaryStorageFailed=false,primarySaveQueue=Promise.resolve(),primarySavePending=0;
 let backupReady=false;
 const PRIMARY_DB_NAME='arzanpoosh_primary_v1',PRIMARY_STORE='appdata',PRIMARY_RECORD_ID='main';
-const SYNC_META_STORE='sync_meta',SYNC_OUTBOX_STORE='sync_outbox',SYNC_INBOX_STORE='sync_inbox',SYNC_DEVICE_META_ID='device';
+const SYNC_STATE_RECORD_ID='__arzanpoosh_sync_state__';
 let syncDeviceId='',syncSequence=0,syncJournalReady=false;
 function openPrimaryDB(){
  return new Promise((resolve,reject)=>{
@@ -1362,8 +1362,8 @@ function openPrimaryDB(){
   const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);fn(value);};
   const timer=setTimeout(()=>finish(reject,Error('اتصال به پایگاه داده پس از ۸ ثانیه پاسخ نداد؛ پایگاه داده ممکن است قفل شده باشد')),8000);
   let req;
-  try{req=indexedDB.open(PRIMARY_DB_NAME,3);}catch(e){finish(reject,e);return;}
-  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(PRIMARY_STORE))d.createObjectStore(PRIMARY_STORE,{keyPath:'id'});if(!d.objectStoreNames.contains(SYNC_META_STORE))d.createObjectStore(SYNC_META_STORE,{keyPath:'id'});if(!d.objectStoreNames.contains(SYNC_OUTBOX_STORE))d.createObjectStore(SYNC_OUTBOX_STORE,{keyPath:'id'});if(!d.objectStoreNames.contains(SYNC_INBOX_STORE))d.createObjectStore(SYNC_INBOX_STORE,{keyPath:'id'});};
+  try{req=indexedDB.open(PRIMARY_DB_NAME);}catch(e){finish(reject,e);return;}
+  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(PRIMARY_STORE))d.createObjectStore(PRIMARY_STORE,{keyPath:'id'});};
   req.onsuccess=()=>finish(resolve,req.result);
   req.onerror=()=>finish(reject,req.error||Error('بازکردن پایگاه داده اصلی ناموفق بود'));
   req.onblocked=()=>finish(reject,Error('پایگاه داده در برگه دیگری باز است؛ همه برگه‌های ارزان‌پوش را ببندید'));
@@ -1390,21 +1390,23 @@ function primaryPut(serialized,changeDraft=null){
   const timer=setTimeout(()=>finish(reject,Error('ذخیره اطلاعات در پایگاه داده پس از ۸ ثانیه پاسخ نداد')),8000);
   let tx;
   try{
+   tx=d.transaction(PRIMARY_STORE,'readwrite');
+   const store=tx.objectStore(PRIMARY_STORE);
+   const putSnapshot=()=>store.put({id:PRIMARY_RECORD_ID,serialized,updatedAt:new Date().toISOString(),bytes:new Blob([serialized]).size});
    const journalEnabled=!!(changeDraft&&syncJournalReady&&syncDeviceId);
-   tx=d.transaction(journalEnabled?[PRIMARY_STORE,SYNC_META_STORE,SYNC_OUTBOX_STORE]:[PRIMARY_STORE],'readwrite');
-   tx.objectStore(PRIMARY_STORE).put({id:PRIMARY_RECORD_ID,serialized,updatedAt:new Date().toISOString(),bytes:new Blob([serialized]).size});
    if(journalEnabled){
-    const metaStore=tx.objectStore(SYNC_META_STORE),metaRequest=metaStore.get(SYNC_DEVICE_META_ID);
-    metaRequest.onsuccess=()=>{
-     const current=metaRequest.result||{id:SYNC_DEVICE_META_ID,deviceId:syncDeviceId,lastSequence:0};
+    const request=store.get(SYNC_STATE_RECORD_ID);
+    request.onsuccess=()=>{
+     const current=request.result||{id:SYNC_STATE_RECORD_ID,deviceId:syncDeviceId,lastSequence:0,outbox:[],inbox:[],remoteCursors:{}};
      if(current.deviceId!==syncDeviceId){tx.abort();return;}
      committedSequence=(Number(current.lastSequence)||0)+1;
      const createdAt=new Date().toISOString(),operationId=window.ArzanPooshSyncJournal.createOperationId();
-     const entry={id:operationId,operationId,deviceId:syncDeviceId,sequence:committedSequence,schemaVersion:1,format:'arzanpoosh-local-journal-entry-v1',createdAt,state:'queued-local',transportEnabled:false,requiresConflictReview:true,delta:changeDraft};
-     metaStore.put({...current,lastSequence:committedSequence,updatedAt:createdAt});
-     tx.objectStore(SYNC_OUTBOX_STORE).add(entry);
+     const entry={id:operationId,operationId,deviceId:syncDeviceId,sequence:committedSequence,schemaVersion:2,format:'arzanpoosh-local-journal-entry-v1',createdAt,state:'queued-local',transportEnabled:false,requiresConflictReview:true,delta:changeDraft};
+     const outbox=Array.isArray(current.outbox)?current.outbox:[];
+     store.put({...current,lastSequence:committedSequence,outbox:[...outbox,entry],inbox:Array.isArray(current.inbox)?current.inbox:[],remoteCursors:current.remoteCursors||{},updatedAt:createdAt});
+     putSnapshot();
     };
-   }
+   }else putSnapshot();
   }catch(error){finish(reject,error);return;}
   tx.oncomplete=()=>{if(changeDraft&&syncJournalReady)syncSequence=committedSequence;finish(resolve,true);};
   tx.onerror=()=>finish(reject,tx.error||Error('ذخیره اطلاعات اصلی ناموفق بود'));
@@ -1419,12 +1421,19 @@ async function ensureSyncDeviceIdentity(){
   const timer=setTimeout(()=>finish(reject,Error('آماده‌سازی شناسه دستگاه پس از ۸ ثانیه پاسخ نداد')),8000);
   let tx;
   try{
-   tx=d.transaction(SYNC_META_STORE,'readwrite');
-   const store=tx.objectStore(SYNC_META_STORE),request=store.get(SYNC_DEVICE_META_ID);
+   tx=d.transaction(PRIMARY_STORE,'readwrite');
+   const store=tx.objectStore(PRIMARY_STORE),request=store.get(SYNC_STATE_RECORD_ID);
    request.onsuccess=()=>{
     const current=request.result;
-    if(current&&typeof current.deviceId==='string'&&current.deviceId){syncDeviceId=current.deviceId;syncSequence=Number(current.lastSequence)||0;}
-    else{syncDeviceId=window.ArzanPooshSyncJournal.createDeviceId();syncSequence=0;store.put({id:SYNC_DEVICE_META_ID,deviceId:syncDeviceId,lastSequence:0,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});}
+    if(current&&typeof current.deviceId==='string'&&current.deviceId){
+     syncDeviceId=current.deviceId;syncSequence=Number(current.lastSequence)||0;
+     if(!Array.isArray(current.outbox)||!Array.isArray(current.inbox)||!current.remoteCursors){
+      store.put({...current,outbox:Array.isArray(current.outbox)?current.outbox:[],inbox:Array.isArray(current.inbox)?current.inbox:[],remoteCursors:current.remoteCursors||{}});
+     }
+    }else{
+     syncDeviceId=window.ArzanPooshSyncJournal.createDeviceId();syncSequence=0;
+     store.put({id:SYNC_STATE_RECORD_ID,deviceId:syncDeviceId,lastSequence:0,outbox:[],inbox:[],remoteCursors:{},createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});
+    }
    };
   }catch(error){finish(reject,error);return;}
   tx.oncomplete=()=>{syncJournalReady=!!syncDeviceId;finish(resolve,{deviceId:syncDeviceId,lastSequence:syncSequence});};
@@ -1434,19 +1443,12 @@ async function ensureSyncDeviceIdentity(){
 }
 function getSyncJournalStats(){
  return openPrimaryDB().then(d=>new Promise((resolve,reject)=>{
-  const tx=d.transaction([SYNC_META_STORE,SYNC_OUTBOX_STORE,SYNC_INBOX_STORE],'readonly');
-  const metaReq=tx.objectStore(SYNC_META_STORE).get(SYNC_DEVICE_META_ID);
-  const outboxReq=tx.objectStore(SYNC_OUTBOX_STORE).getAll();
-  const inboxReq=tx.objectStore(SYNC_INBOX_STORE).count();
-  let meta=null,outbox=[],inboxCount=0;
-  metaReq.onsuccess=()=>{meta=metaReq.result||null;};
-  outboxReq.onsuccess=()=>{outbox=Array.isArray(outboxReq.result)?outboxReq.result:[];};
-  inboxReq.onsuccess=()=>{inboxCount=inboxReq.result||0;};
-  tx.oncomplete=()=>{d.close();resolve({
-   deviceId:meta?.deviceId||'',lastSequence:Number(meta?.lastSequence)||0,
-   journalEntries:outbox.length,pendingUploads:outbox.filter(x=>!x.uploadedAt).length,
-   inboxEntries:inboxCount,transportEnabled:true
-  });};
+  const tx=d.transaction(PRIMARY_STORE,'readonly'),req=tx.objectStore(PRIMARY_STORE).get(SYNC_STATE_RECORD_ID);
+  let state=null;
+  req.onsuccess=()=>{state=req.result||null;};
+  tx.oncomplete=()=>{d.close();const outbox=Array.isArray(state&&state.outbox)?state.outbox:[],inbox=Array.isArray(state&&state.inbox)?state.inbox:[];
+   resolve({deviceId:state&&state.deviceId||'',lastSequence:Number(state&&state.lastSequence)||0,journalEntries:outbox.length,pendingUploads:outbox.filter(x=>!x.uploadedAt).length,inboxEntries:inbox.length,transportEnabled:true});
+  };
   tx.onerror=()=>{d.close();reject(tx.error||Error('خواندن وضعیت دفتر تغییرات ناموفق بود'));};
  }));
 }
@@ -6462,10 +6464,9 @@ function driveSyncStatus(message,isError=false){
 async function readLocalSyncOutbox(){
  const d=await openPrimaryDB();
  return new Promise((resolve,reject)=>{
-  const tx=d.transaction(SYNC_OUTBOX_STORE,'readonly');
-  const req=tx.objectStore(SYNC_OUTBOX_STORE).getAll();
+  const tx=d.transaction(PRIMARY_STORE,'readonly'),req=tx.objectStore(PRIMARY_STORE).get(SYNC_STATE_RECORD_ID);
   let rows=[];
-  req.onsuccess=()=>{rows=Array.isArray(req.result)?req.result:[];};
+  req.onsuccess=()=>{rows=Array.isArray(req.result&&req.result.outbox)?req.result.outbox:[];};
   tx.oncomplete=()=>{d.close();resolve(rows);};
   tx.onerror=()=>{d.close();reject(tx.error||Error('خواندن دفتر ارسال تغییرات ناموفق بود'));};
  });
@@ -6473,10 +6474,11 @@ async function readLocalSyncOutbox(){
 async function markLocalSyncUploaded(operationId,fileId){
  const d=await openPrimaryDB();
  return new Promise((resolve,reject)=>{
-  const tx=d.transaction(SYNC_OUTBOX_STORE,'readwrite');
-  const store=tx.objectStore(SYNC_OUTBOX_STORE),req=store.get(operationId);
+  const tx=d.transaction(PRIMARY_STORE,'readwrite'),store=tx.objectStore(PRIMARY_STORE),req=store.get(SYNC_STATE_RECORD_ID);
   req.onsuccess=()=>{
-   if(req.result)store.put({...req.result,uploadedAt:new Date().toISOString(),driveFileId:fileId||''});
+   const state=req.result;if(!state)return;
+   const outbox=(Array.isArray(state.outbox)?state.outbox:[]).map(entry=>entry.operationId===operationId?{...entry,uploadedAt:new Date().toISOString(),driveFileId:fileId||''}:entry);
+   store.put({...state,outbox,updatedAt:new Date().toISOString()});
   };
   tx.oncomplete=()=>{d.close();resolve(true);};
   tx.onerror=()=>{d.close();reject(tx.error||Error('ثبت تأیید ارسال تغییرات ناموفق بود'));};
@@ -6485,18 +6487,19 @@ async function markLocalSyncUploaded(operationId,fileId){
 async function saveRemoteSyncInbox(entries,localDeviceId){
  const d=await openPrimaryDB();
  return new Promise((resolve,reject)=>{
-  const tx=d.transaction(SYNC_INBOX_STORE,'readwrite'),store=tx.objectStore(SYNC_INBOX_STORE);
+  const tx=d.transaction(PRIMARY_STORE,'readwrite'),store=tx.objectStore(PRIMARY_STORE),req=store.get(SYNC_STATE_RECORD_ID);
   let added=0;
-  (Array.isArray(entries)?entries:[]).forEach(entry=>{
-   if(!entry||!entry.operationId||entry.deviceId===localDeviceId)return;
-   const req=store.get(entry.operationId);
-   req.onsuccess=()=>{
-    if(!req.result){
-     store.add({...entry,id:entry.operationId,receivedAt:new Date().toISOString(),reviewState:'pending-review'});
-     added++;
-    }
-   };
-  });
+  req.onsuccess=()=>{
+   const state=req.result;if(!state)return;
+   const inbox=Array.isArray(state.inbox)?state.inbox:[];
+   const known=new Set(inbox.map(entry=>entry.operationId));
+   (Array.isArray(entries)?entries:[]).forEach(entry=>{
+    if(!entry||!entry.operationId||entry.deviceId===localDeviceId||known.has(entry.operationId))return;
+    inbox.push({...entry,id:entry.operationId,receivedAt:new Date().toISOString(),reviewState:'pending-review'});
+    known.add(entry.operationId);added++;
+   });
+   store.put({...state,inbox,updatedAt:new Date().toISOString()});
+  };
   tx.oncomplete=()=>{d.close();resolve(added);};
   tx.onerror=()=>{d.close();reject(tx.error||Error('ذخیره تغییرات دریافتی برای بررسی ناموفق بود'));};
  });
@@ -6504,9 +6507,9 @@ async function saveRemoteSyncInbox(entries,localDeviceId){
 async function readSyncInboxRows(){
  const d=await openPrimaryDB();
  return new Promise((resolve,reject)=>{
-  const tx=d.transaction(SYNC_INBOX_STORE,'readonly'),req=tx.objectStore(SYNC_INBOX_STORE).getAll();
+  const tx=d.transaction(PRIMARY_STORE,'readonly'),req=tx.objectStore(PRIMARY_STORE).get(SYNC_STATE_RECORD_ID);
   let rows=[];
-  req.onsuccess=()=>{rows=Array.isArray(req.result)?req.result:[];};
+  req.onsuccess=()=>{rows=Array.isArray(req.result&&req.result.inbox)?req.result.inbox:[];};
   tx.oncomplete=()=>{d.close();resolve(rows);};
   tx.onerror=()=>{d.close();reject(tx.error||Error('خواندن صندوق تغییرات دریافتی ناموفق بود'));};
  });
@@ -6514,8 +6517,12 @@ async function readSyncInboxRows(){
 async function setSyncInboxConflict(operationId,conflicts){
  const d=await openPrimaryDB();
  return new Promise((resolve,reject)=>{
-  const tx=d.transaction(SYNC_INBOX_STORE,'readwrite'),store=tx.objectStore(SYNC_INBOX_STORE),req=store.get(operationId);
-  req.onsuccess=()=>{if(req.result)store.put({...req.result,lastConflict:conflicts,lastConflictAt:new Date().toISOString()});};
+  const tx=d.transaction(PRIMARY_STORE,'readwrite'),store=tx.objectStore(PRIMARY_STORE),req=store.get(SYNC_STATE_RECORD_ID);
+  req.onsuccess=()=>{
+   const state=req.result;if(!state)return;
+   const inbox=(Array.isArray(state.inbox)?state.inbox:[]).map(entry=>entry.operationId===operationId?{...entry,lastConflict:conflicts,lastConflictAt:new Date().toISOString()}:entry);
+   store.put({...state,inbox,updatedAt:new Date().toISOString()});
+  };
   tx.oncomplete=()=>{d.close();resolve(true);};
   tx.onerror=()=>{d.close();reject(tx.error||Error('ثبت تعارض همگام‌سازی ناموفق بود'));};
  });
@@ -6556,23 +6563,23 @@ async function commitRemoteSyncOperation(entry,mergedState){
   const d=await openPrimaryDB();
   return await new Promise((resolve,reject)=>{
    let failure='';
-   const tx=d.transaction([PRIMARY_STORE,SYNC_META_STORE,SYNC_INBOX_STORE],'readwrite');
-   const metaStore=tx.objectStore(SYNC_META_STORE),inboxStore=tx.objectStore(SYNC_INBOX_STORE);
-   const remoteMetaId='remote:'+entry.deviceId;
-   const remoteReq=metaStore.get(remoteMetaId),inboxReq=inboxStore.get(entry.operationId);
-   let remoteMeta,inbox,ready=0,prepared=false;
-   const prepare=()=>{
-    ready++;if(ready!==2||prepared)return;prepared=true;
-    if(!inbox||inbox.reviewState==='applied'){failure='این عملیات قبلاً اعمال شده یا در صندوق موجود نیست.';tx.abort();return;}
+   const tx=d.transaction(PRIMARY_STORE,'readwrite'),store=tx.objectStore(PRIMARY_STORE);
+   const stateReq=store.get(SYNC_STATE_RECORD_ID);
+   let state,ready=false;
+   stateReq.onsuccess=()=>{
+    state=stateReq.result;
+    if(!state){failure='دفتر تغییرات محلی پیدا نشد.';tx.abort();return;}
+    const inbox=Array.isArray(state.inbox)?state.inbox:[];
+    const index=inbox.findIndex(item=>item.operationId===entry.operationId);
+    if(index<0||inbox[index].reviewState==='applied'){failure='این عملیات قبلاً اعمال شده یا در صندوق موجود نیست.';tx.abort();return;}
     if(entry.deviceId===syncDeviceId){failure='عملیات متعلق به همین دستگاه است.';tx.abort();return;}
-    const lastApplied=Number(remoteMeta&&remoteMeta.lastAppliedSequence)||0;
+    const remoteCursors=state.remoteCursors||{},lastApplied=Number(remoteCursors[entry.deviceId])||0;
     if(entry.sequence!==lastApplied+1){failure='ترتیب عملیات پیوسته نیست؛ ابتدا عملیات شماره '+(lastApplied+1)+' را دریافت و بررسی کنید.';tx.abort();return;}
-    tx.objectStore(PRIMARY_STORE).put({id:PRIMARY_RECORD_ID,serialized,updatedAt:new Date().toISOString(),bytes:new Blob([serialized]).size});
-    metaStore.put({id:remoteMetaId,deviceId:entry.deviceId,lastAppliedSequence:entry.sequence,updatedAt:new Date().toISOString()});
-    inboxStore.put({...inbox,reviewState:'applied',appliedAt:new Date().toISOString(),lastConflict:null});
+    inbox[index]={...inbox[index],reviewState:'applied',appliedAt:new Date().toISOString(),lastConflict:null};
+    store.put({...state,inbox,remoteCursors:{...remoteCursors,[entry.deviceId]:entry.sequence},updatedAt:new Date().toISOString()});
+    store.put({id:PRIMARY_RECORD_ID,serialized,updatedAt:new Date().toISOString(),bytes:new Blob([serialized]).size});
+    ready=true;
    };
-   remoteReq.onsuccess=()=>{remoteMeta=remoteReq.result;prepare();};
-   inboxReq.onsuccess=()=>{inbox=inboxReq.result;prepare();};
    tx.oncomplete=()=>{d.close();db=nextDB;lastSavedDB=serialized;resolve({ok:true,sequence:entry.sequence});};
    tx.onerror=()=>{d.close();db=JSON.parse(currentSerialized);reject(tx.error||Error(failure||'ذخیره اتمیک عملیات دریافتی ناموفق بود'));};
    tx.onabort=()=>{d.close();db=JSON.parse(currentSerialized);reject(Error(failure||tx.error&&tx.error.message||'اعمال عملیات دریافتی لغو شد'));};
