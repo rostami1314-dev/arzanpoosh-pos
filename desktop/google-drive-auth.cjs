@@ -138,7 +138,7 @@ function createGoogleDriveAuth({ app, safeStorage, shell, config }) {
     }
   }
   async function authorize() {
-    if (authInFlight) return authInFlight;
+    if (authInFlight) { await authInFlight; return { connected: true }; }
     authInFlight = (async () => {
       if (!config.clientId) throw new Error('تنظیمات OAuth ویندوز هنوز انجام نشده است؛ راهنمای GOOGLE_DRIVE_SYNC.md را ببینید.');
       if (readRefreshToken()) {
