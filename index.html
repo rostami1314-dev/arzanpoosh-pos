@@ -2831,6 +2831,7 @@ function invoiceMarkup(s){
   <div class="invoice-meta-cell">تاریخ ثبت<b>${escapeHTML(s.dateText||'-')}</b></div>
   <div class="invoice-meta-cell">ساعت ثبت<b>${escapeHTML(s.timeText||'-')}</b></div>
   <div class="invoice-meta-cell">روش پرداخت<b>${type}</b></div>
+  ${s.exchangeSourceInvoice?`<div class="invoice-meta-cell">فاکتور اولیه تعویض<b>${escapeHTML(s.exchangeSourceInvoice)}</b></div>`:'' }
   <div class="invoice-meta-cell">وضعیت پرداخت<b>${Number(s.debtRemaining??s.debt??0)>0?'دارای مانده بدهی':'تسویه‌شده'}</b></div>
  </div>
  <div class="invoice-table-wrap"><table class="invoice-table"><thead><tr><th>ردیف</th><th>نام کالا</th><th>دسته‌بندی</th><th>برند/تولیدی</th><th>رنگ</th><th>سایز</th><th>بارکد</th><th>تعداد</th><th>خرید واحد</th><th>فروش واحد</th><th>تخفیف</th><th>جمع خالص</th><th>سود کالا</th></tr></thead><tbody>${items||'<tr><td colspan="13">اقلامی برای این فاکتور ثبت نشده است.</td></tr>'}</tbody></table></div>
