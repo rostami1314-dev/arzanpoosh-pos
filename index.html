@@ -3358,7 +3358,8 @@ function getExchangeDraft(){
  const customer=String($('exchangeCustomer').value||sale.customer||'').trim();
  const method=$('exchangePayMethod').value;
  if(!['cash','card','transfer','bank'].includes(method))throw Error('روش تسویه معتبر نیست.');
- if(oldDebt>0&&(!sale.customer||customer.toLowerCase()!==String(sale.customer).toLowerCase()))throw Error('برای فاکتور دارای بدهی، نام مشتری باید همان مشتری فاکتور اولیه باشد.');
+ if(sale.customer&&customer.toLowerCase()!==String(sale.customer).toLowerCase())throw Error('نام مشتری باید با فاکتور اولیه یکسان باشد.');
+ if(!sale.customer&&customer)throw Error('فاکتور اولیه بدون نام مشتری است؛ برای جلوگیری از اختلاط حساب‌ها، تعویض را بدون نام مشتری ثبت کن.');
  const actualPaid=Number.isSafeInteger(netDue)?netDue:NaN;
  return {sale,returned,refund,newTotal,oldDebt,oldDebtReduction,availableCredit,creditApplied,cashRefund,netDue,customer,method,actualPaid};
 }
@@ -3374,9 +3375,8 @@ function previewExchange(){
   const d=getExchangeDraft();
   const paid=d.netDue;
   const customer=d.customer;
-  if(paid>0&&!customer)throw Error('برای دریافت کامل اختلاف قیمت، نام مشتری را وارد کن.');
   const original=d.sale.customer||'';
-  if(d.oldDebt>0&&customer!==original)throw Error('نام مشتری با فاکتور اولیه یکسان نیست.');
+  if(original&&customer!==original)throw Error('نام مشتری با فاکتور اولیه یکسان نیست.');
   exchangePreview={sourceSaleId:d.sale.id,refund:d.refund,newTotal:d.newTotal,creditApplied:d.creditApplied,cashRefund:d.cashRefund,netDue:d.netDue,method:d.method,customer,signature:JSON.stringify({returned:d.returned.map(x=>[x.itemId,x.qty,x.condition]),items:exchangeNewCart.map(x=>[x.productId,x.qty,x.price])})};
   $('exchangeConfirmSummary').textContent='بررسی نهایی: فاکتور '+d.sale.invoiceNo+'؛ اعتبار برگشتی '+money(d.refund)+'؛ مبلغ کالای جدید '+money(d.newTotal)+'؛ '+(d.cashRefund?'پرداخت به مشتری ':'دریافت از مشتری ')+money(d.cashRefund||d.netDue)+' تومان با روش '+({cash:'نقدی',card:'کارت‌خوان',transfer:'کارت‌به‌کارت',bank:'حواله بانکی'}[d.method])+' . با تأیید، سند تعویض و تغییرات موجودی یکجا ثبت می‌شوند.';
   $('exchangeCommitBtn').disabled=false;
@@ -3442,7 +3442,7 @@ async function commitExchange(){
    chosen.forEach(u=>{u.status='sold';u.soldAt=Date.now();u.saleId=null;});
    p.stock-=line.qty;addStockMovement(p,-line.qty,'تعویض خروج','خروج کالای جایگزین بابت تعویض '+invoiceNo,invoiceNo);
    chosen.forEach(u=>{u.saleId=invoiceNo;});
-   return {id:uid(),productId:p.id,name:p.name,color:p.color||'',size:p.size||'',category:p.category||'',brand:p.brand||'',barcode:chosen[0]?.barcode||'',qty:line.qty,price:line.price,buy:cost.unitCost,unitCost:cost.unitCost,costTotal:cost.costTotal,costAllocations:cost.allocations,unitCosts:cost.unitCosts,unitIds:chosen.map(u=>u.id),unitBarcodes:chosen.map(u=>u.barcode),discount:0,originalCost:cost.unitCost};
+   return {id:p.id,productId:p.id,name:p.name,color:p.color||'',size:p.size||'',category:p.category||'',brand:p.brand||'',barcode:chosen[0]?.barcode||'',qty:line.qty,price:line.price,buy:cost.unitCost,unitCost:cost.unitCost,costTotal:cost.costTotal,costAllocations:cost.allocations,unitCosts:cost.unitCosts,unitIds:chosen.map(u=>u.id),unitBarcodes:chosen.map(u=>u.barcode),discount:0,originalCost:cost.unitCost};
   });
   const profit=items.reduce((n,x)=>n+(x.price*x.qty-x.costTotal),0);
   const sale={id:uid(),idempotencyKey:'exchange:'+exchangeId,exchangeId,invoiceNo,...now,customer:d.customer,items,subtotal:d.newTotal,discount:0,total:d.newTotal,paid,debt:newDebt,debtRemaining:newDebt,type:d.netDue===0?'credit':d.method,cash,card,transfer,bank,profit,returnedTotal:0,exchangeCreditApplied:applied,exchangeSourceInvoice:d.sale.invoiceNo};
