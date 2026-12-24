@@ -116,7 +116,7 @@ function installDriveIpc() {
   ipcMain.handle('arzanpoosh-drive:configure', async (event, clientId) => {
     assertTrustedSender(event);
     const value = typeof clientId === 'string' ? clientId.trim() : '';
-    if (!/^[0-9]+-[A-Za-z0-9_-]+\\.apps\\.googleusercontent\\.com$/.test(value)) {
+    if (!/^[0-9]+-[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(value)) {
       throw new Error('شناسه OAuth دسکتاپ معتبر نیست؛ شناسه‌ای با پسوند apps.googleusercontent.com وارد کنید.');
     }
     if (driveAuth) await driveAuth.signOut();
