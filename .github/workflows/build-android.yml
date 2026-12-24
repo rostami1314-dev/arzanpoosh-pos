@@ -2,7 +2,7 @@ name: Build Arzanpoosh Android APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/google-drive-sync-prototype]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -46,6 +46,9 @@ jobs:
 
       - name: Test offline sync journal primitives
         run: node --test tests/sync-journal.test.cjs
+
+      - name: Test Google Drive sync transport (mocked API only)
+        run: node --test tests/google-drive-sync.test.cjs
 
       - name: Run Arzanpoosh pre-release safety checks
         run: node scripts/release-preflight.mjs
