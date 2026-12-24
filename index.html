@@ -547,6 +547,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <button onclick="tab('home',this)">داشبورد</button>
 <button onclick="tab('products',this)">کالا و انبار</button>
 <button onclick="tab('returns',this)">مرجوعی</button>
+<button onclick="tab('exchange',this)">تعویض کالا</button>
 <button onclick="tab('purchases',this)">خرید</button>
 <button onclick="tab('customers',this)">مشتریان</button>
 <button onclick="tab('suppliers',this)">تأمین‌کنندگان</button>
@@ -918,6 +919,38 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="notice">مرجوعی فقط تا سقف تعداد فروخته‌شده و مرجوع‌نشده همان فاکتور ثبت می‌شود. کالای سالم به موجودی برمی‌گردد و کالای معیوب جداگانه ثبت می‌شود.</div>
 </section>
 
+<section id="exchange">
+<div class="card">
+<h3>تعویض کالا</h3>
+<p class="muted">ابتدا فاکتور اصلی را پیدا کن. مبلغ کالای برگشتی از همان فاکتور محاسبه می‌شود؛ فاکتور قبلی حذف یا ویرایش نمی‌شود.</p>
+<label>شماره فاکتور اولیه</label>
+<div class="row"><input id="exchangeInvoiceSearch" placeholder="شماره فاکتور را وارد کن" inputmode="numeric" onkeydown="if(event.key==='Enter'){event.preventDefault();loadExchangeInvoice()}"><button class="action" type="button" onclick="loadExchangeInvoice()">جستجوی فاکتور</button></div>
+<div id="exchangeSourceInfo" class="muted">هنوز فاکتوری انتخاب نشده است.</div>
+<div id="exchangeReturnLines"></div>
+</div>
+<div class="card">
+<h3>انتخاب کالای جایگزین</h3>
+<label>نام کالا، رنگ یا سایز</label>
+<div class="row"><input id="exchangeProductSearch" list="exchangeProductOptions" placeholder="کالا را جستجو و انتخاب کن" autocomplete="off"><datalist id="exchangeProductOptions"></datalist><input id="exchangeProductQty" type="number" min="1" step="1" value="1" style="max-width:90px"><button class="action" type="button" onclick="addExchangeProduct()">افزودن</button></div>
+<div id="exchangeNewLines"></div>
+</div>
+<div class="card">
+<h3>تسویه اختلاف و ثبت نهایی</h3>
+<div class="grid">
+<div><label>نام مشتری</label><input id="exchangeCustomer" placeholder="نام مشتری"></div>
+<div><label>روش دریافت / پرداخت اختلاف</label><select id="exchangePayMethod"><option value="card">کارت‌خوان</option><option value="cash">نقدی</option><option value="transfer">کارت‌به‌کارت</option><option value="bank">حواله بانکی</option></select></div>
+<div><label>مبلغ دریافتی الان (تومان؛ خالی = تسویه کامل)</label><input id="exchangePaidAmount" type="number" min="0" step="1" placeholder="مبلغ پرداخت‌شده"></div>
+</div>
+<div class="notice" id="exchangeTotals">ابتدا فاکتور، کالای برگشتی و کالای جایگزین را انتخاب کن.</div>
+<div id="exchangeConfirmSummary" class="muted"></div>
+<button class="action green" type="button" onclick="previewExchange()">محاسبه و بررسی تعویض</button>
+<button class="action danger" type="button" onclick="commitExchange()" id="exchangeCommitBtn" disabled>تأیید نهایی و ثبت یکپارچه تعویض</button>
+</div>
+<div class="card"><h3>سوابق تعویض</h3><div id="exchangeHistory"></div></div>
+<div class="card"><h3>کالاهای معیوب و قرنطینه‌شده</h3><p class="muted">این کالاها در موجودی قابل فروش محاسبه نمی‌شوند و تا زمان بررسی یا تعمیر، جدا نگهداری می‌شوند.</p><div id="exchangeDefectiveStock"></div></div>
+<div class="notice">ثبت تعویض به‌صورت یک عملیات یکپارچه انجام می‌شود. در صورت خطای ذخیره‌سازی، اطلاعات به وضعیت قبل برگردانده می‌شود. نسخه آزمایشی را ابتدا با فاکتورهای ساختگی بررسی کن.</div>
+</section>
+
 <section id="purchases">
 <div class="card">
 <h3>فاکتور خرید جدید</h3>
@@ -1154,7 +1187,7 @@ const OLDKEYS=['arzanpoosh_pos_v3','arzanpoosh_pos_v2','arzanpoosh_pos_v1'];
 
 let db={
  products:[],sales:[],customers:[],settlements:[],
- returns:[],purchases:[],purchaseReturns:[],suppliers:[],expenses:[],
+ returns:[],exchanges:[],defectiveStock:[],purchases:[],purchaseReturns:[],suppliers:[],expenses:[],
  inventoryLots:[],inventoryMovements:[],barcodeRecycling:[],barcodeRecycleQueue:[],stockUnits:[],barcodeAssignments:[],barcodeBank:[],inventoryLedgerInitialized:false,
  stocktakes:[],cashClosings:[],
  audit:[],cash:{opening:0,day:''},
@@ -1390,7 +1423,7 @@ function save(){
  return true;
 }
 function normalizeDB(){
- const arrays=['products','sales','customers','settlements','returns','purchases','purchaseReturns','suppliers','expenses','inventoryLots','inventoryMovements','barcodeRecycling','barcodeRecycleQueue','stockUnits','barcodeAssignments','barcodeBank','audit','stocktakes','cashClosings','voids'];
+ const arrays=['products','sales','customers','settlements','returns','exchanges','defectiveStock','purchases','purchaseReturns','suppliers','expenses','inventoryLots','inventoryMovements','barcodeRecycling','barcodeRecycleQueue','stockUnits','barcodeAssignments','barcodeBank','audit','stocktakes','cashClosings','voids'];
  arrays.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
  db.cash=db.cash&&typeof db.cash==='object'?db.cash:{opening:0,day:''};
  db.settings=db.settings&&typeof db.settings==='object'?db.settings:{pin:''};
@@ -1535,6 +1568,8 @@ function refresh(){
  safeRender('خریدها',renderPurchases);
  safeRender('گزارش‌ها',renderReports);
  safeRender('مرجوعی',renderReturns);
+ safeRender('تعویض کالا',renderExchangeHistory);
+ safeRender('کالاهای معیوب تعویض',renderExchangeDefectiveStock);
  safeRender('صندوق',renderCash);
  safeRender('انبارگردانی',renderStocktake);
  safeRender('بستن صندوق',renderCashClosing);
@@ -2776,7 +2811,7 @@ function escapeHTML(value){
  return String(value??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
 }
 let currentInvoiceId=null;
-function invoicePaymentLabel(s){return s.type==='cash'?'نقدی':s.type==='card'?'کارت‌خوان':s.type==='transfer'?'کارت‌به‌کارت':s.type==='bank'?'حواله بانکی':s.type==='mixed'?'ترکیبی':'نسیه';}
+function invoicePaymentLabel(s){return s.type==='exchange'?'تسویه با اعتبار تعویض':s.type==='cash'?'نقدی':s.type==='card'?'کارت‌خوان':s.type==='transfer'?'کارت‌به‌کارت':s.type==='bank'?'حواله بانکی':s.type==='mixed'?'ترکیبی':'نسیه';}
 function invoiceMarkup(s){
  const items=(s.items||[]).map((i,index)=>{
   const product=db.products.find(p=>p.id===i.id);
@@ -2796,6 +2831,7 @@ function invoiceMarkup(s){
   <div class="invoice-meta-cell">تاریخ ثبت<b>${escapeHTML(s.dateText||'-')}</b></div>
   <div class="invoice-meta-cell">ساعت ثبت<b>${escapeHTML(s.timeText||'-')}</b></div>
   <div class="invoice-meta-cell">روش پرداخت<b>${type}</b></div>
+  ${s.exchangeSourceInvoice?`<div class="invoice-meta-cell">فاکتور اولیه تعویض<b>${escapeHTML(s.exchangeSourceInvoice)}</b></div>`:'' }
   <div class="invoice-meta-cell">وضعیت پرداخت<b>${Number(s.debtRemaining??s.debt??0)>0?'دارای مانده بدهی':'تسویه‌شده'}</b></div>
  </div>
  <div class="invoice-table-wrap"><table class="invoice-table"><thead><tr><th>ردیف</th><th>نام کالا</th><th>دسته‌بندی</th><th>برند/تولیدی</th><th>رنگ</th><th>سایز</th><th>بارکد</th><th>تعداد</th><th>خرید واحد</th><th>فروش واحد</th><th>تخفیف</th><th>جمع خالص</th><th>سود کالا</th></tr></thead><tbody>${items||'<tr><td colspan="13">اقلامی برای این فاکتور ثبت نشده است.</td></tr>'}</tbody></table></div>
@@ -2803,7 +2839,8 @@ function invoiceMarkup(s){
   <div class="invoice-summary-cell">جمع قبل از تخفیف<b>${money(s.subtotal??s.total)} تومان</b></div>
   <div class="invoice-summary-cell">تخفیف کل<b>${money(s.discount||0)} تومان</b></div>
   <div class="invoice-summary-cell">مبلغ نهایی فاکتور<b>${money(s.total)} تومان</b></div>
-  <div class="invoice-summary-cell">مبلغ دریافت‌شده<b>${money(s.paid)} تومان</b></div>
+  <div class="invoice-summary-cell">مبلغ دریافت‌شده واقعی<b>${money(s.paid)} تومان</b></div>
+  ${Number(s.exchangeCreditApplied)>0?`<div class="invoice-summary-cell">اعتبار تعویض مصرف‌شده<b>${money(s.exchangeCreditApplied)} تومان</b></div>`:'' }
   <div class="invoice-summary-cell">مانده قابل پرداخت<b>${money(s.debtRemaining??s.debt??0)} تومان</b></div>
   <div class="invoice-summary-cell">سود ناخالص فاکتور<b class="invoice-profit">${money(s.profit||0)} تومان</b></div>
   <div class="invoice-summary-cell">دریافت نقدی<b>${money(s.cash||0)} تومان</b></div>
@@ -2839,6 +2876,7 @@ function renderSalesMini(){
 async function voidSale(id){
  const sale=db.sales.find(x=>x.id===id);
  if(!sale||sale.voided)return;
+ if(sale.exchangeId)return alert('این فاکتور، بخش فروشِ یک سند تعویض است و ابطال مستقل آن مجاز نیست.');
  if(db.returns.some(r=>r.saleId===id))return alert('این فاکتور سابقه مرجوعی دارد؛ برای جلوگیری از مغایرت، ابتدا وضعیت مرجوعی آن باید بررسی شود.');
  const remaining=Number.isFinite(sale.debtRemaining)?Math.max(0,Number(sale.debtRemaining)):Math.max(0,(Number(sale.debt)||0));
  const paidTotal=Math.max(0,(Number(sale.total)||0)-remaining);
@@ -3195,6 +3233,7 @@ function renderInventoryMovements(){
 }
 async function cancelReturn(returnId){
  const r=db.returns.find(x=>x.id===returnId);if(!r)return;
+ if(r.exchangeId)return alert('این مرجوعی بخشی از سند تعویض یکپارچه است؛ ابطال جداگانه آن مجاز نیست.');
  const s=db.sales.find(x=>x.id===r.saleId);
  const p=db.products.find(x=>x.id===r.productId);
  const amount=Number(r.refund)||0,qty=Number(r.qty)||0,reduction=Number(r.debtReduction)||0;
@@ -3234,11 +3273,227 @@ function renderReturns(){
  | ${r.condition==='good'?'سالم':'معیوب'}
  | ${money(r.refund)} تومان | ${r.dateText}
  <div class="muted">${escapeHTML(r.reason||'')}${r.legacyDebtReview?' | فاکتور قدیمی: مانده بدهی نیازمند بررسی دستی است':''}</div>
- <button class="action danger" type="button" onclick="cancelReturn('${r.id}')">ابطال این مرجوعی</button>
+ ${r.exchangeId?'<span class="muted">بخشی از سند تعویض یکپارچه؛ ابطال جداگانه غیرفعال</span>':'<button class="action danger" type="button" onclick="cancelReturn(\''+r.id+'\')">ابطال این مرجوعی</button>'}
  </div>`).join('')||'مرجوعی ثبت نشده';
 }
 
 /* خرید و تأمین‌کنندگان */
+
+
+let exchangeSourceSaleId='',exchangeNewCart=[],exchangePreview=null,exchangeBusy=false;
+function exchangeMoney(n){return Math.round(Number(n)||0);}
+function exchangeProductOptions(){
+ const list=$('exchangeProductOptions');if(!list)return;
+ list.innerHTML=db.products.filter(p=>p.active!==false).map(p=>{
+  const label=[p.name,p.color,p.size].filter(Boolean).join(' - ');
+  return '<option data-product-id="'+escapeHTML(p.id)+'" value="'+escapeHTML(label)+'"></option>';
+ }).join('');
+}
+function resolveExchangeProduct(){
+ const value=String($('exchangeProductSearch')?.value||'').trim();
+ const option=[...($('exchangeProductOptions')?.options||[])].find(o=>o.value===value);
+ return option?db.products.find(p=>p.id===option.dataset.productId&&p.active!==false):null;
+}
+function loadExchangeInvoice(){
+ const raw=String($('exchangeInvoiceSearch')?.value||'').trim();
+ const sale=db.sales.find(x=>String(x.invoiceNo)===raw||x.id===raw);
+ if(!sale||sale.voided){alert('فاکتور معتبر و فعال پیدا نشد.');return;}
+ if(!Number.isFinite(Number(sale.debtRemaining))){alert('مانده بدهی این فاکتور قدیمی مشخص نیست؛ برای جلوگیری از مغایرت، ابتدا سوابق آن باید بررسی شود.');return;}
+ exchangeSourceSaleId=sale.id;exchangeNewCart=[];exchangePreview=null;
+ $('exchangeCustomer').value=sale.customer||'';$('exchangePaidAmount').value='';
+ $('exchangeSourceInfo').innerHTML='فاکتور '+escapeHTML(sale.invoiceNo)+' | '+escapeHTML(sale.dateText||'')+' '+escapeHTML(sale.timeText||'')+' | مشتری: '+escapeHTML(sale.customer||'بدون نام')+' | مبلغ: '+money(sale.total)+' تومان';
+ renderExchangeReturnLines();renderExchangeNewLines();updateExchangeTotals();$('exchangeCommitBtn').disabled=true;
+}
+function renderExchangeReturnLines(){
+ const host=$('exchangeReturnLines'),sale=db.sales.find(x=>x.id===exchangeSourceSaleId);
+ if(!host)return;if(!sale){host.innerHTML='';return;}
+ host.innerHTML='<h4>کالای برگشتی از فاکتور '+escapeHTML(sale.invoiceNo)+'</h4>'+
+ (sale.items||[]).map(item=>{
+  const returned=db.returns.filter(r=>r.saleId===sale.id&&r.productId===item.id).reduce((n,r)=>n+(Number(r.qty)||0),0);
+  const remaining=Math.max(0,Number(item.qty)-returned);
+  const unit=Math.max(0,Number(item.price)-(Number(item.discount)||0)/Math.max(1,Number(item.qty)||1));
+  return '<div class="item exchange-return-line" data-item-id="'+escapeHTML(item.id)+'"><b>'+escapeHTML(item.name)+' '+escapeHTML(item.color||'')+' '+escapeHTML(item.size||'')+'</b><div class="muted">فروخته‌شده: '+money(item.qty)+' | قبلاً مرجوع‌شده: '+money(returned)+' | قابل تعویض: '+money(remaining)+' | اعتبار هر عدد: '+money(unit)+' تومان</div>'+
+  '<div class="grid"><div><label>تعداد برگشتی</label><input class="exchange-return-qty" type="number" min="0" max="'+remaining+'" step="1" value="0" oninput="exchangePreview=null;updateExchangeTotals()"></div><div><label>وضعیت کالا</label><select class="exchange-return-condition" onchange="exchangePreview=null"><option value="good">سالم؛ بازگشت به موجودی</option><option value="defective">معیوب؛ خارج از موجودی فروش</option></select></div></div></div>';
+ }).join('');
+}
+function addExchangeProduct(){
+ const p=resolveExchangeProduct(),qty=Number($('exchangeProductQty')?.value||1);
+ if(!p){alert('یک کالا را دقیقاً از پیشنهادهای فهرست انتخاب کن.');return;}
+ if(!Number.isInteger(qty)||qty<1||qty>Number(p.stock)||availableUnits(p.id).length<qty){alert('تعداد واردشده از موجودی یا واحدهای دارای بارکد بیشتر است.');return;}
+ const old=exchangeNewCart.find(x=>x.productId===p.id);
+ if(old){if(old.qty+qty>p.stock)return alert('موجودی این کالا کافی نیست.');old.qty+=qty;}
+ else exchangeNewCart.push({productId:p.id,qty,price:exchangeMoney(p.price),name:p.name,color:p.color||'',size:p.size||''});
+ $('exchangeProductSearch').value='';$('exchangeProductQty').value='1';exchangePreview=null;
+ renderExchangeNewLines();updateExchangeTotals();
+}
+function removeExchangeProduct(productId){exchangeNewCart=exchangeNewCart.filter(x=>x.productId!==productId);exchangePreview=null;renderExchangeNewLines();updateExchangeTotals();}
+function renderExchangeNewLines(){
+ const host=$('exchangeNewLines');if(!host)return;exchangeProductOptions();
+ host.innerHTML=exchangeNewCart.map(x=>'<div class="item"><b>'+escapeHTML(x.name)+' '+escapeHTML(x.color)+' '+escapeHTML(x.size)+'</b> × '+money(x.qty)+' | '+money(x.price)+' تومان | جمع '+money(x.qty*x.price)+' تومان <button class="action danger" type="button" onclick="removeExchangeProduct(\''+escapeHTML(x.productId)+'\')">حذف</button></div>').join('')||'<div class="muted">هنوز کالای جایگزین انتخاب نشده است.</div>';
+}
+function getExchangeDraft(){
+ const sale=db.sales.find(x=>x.id===exchangeSourceSaleId);if(!sale||sale.voided)throw Error('فاکتور اولیه انتخاب نشده یا باطل شده است.');
+ const returned=[];
+ document.querySelectorAll('.exchange-return-line').forEach(row=>{
+  const qty=Number(row.querySelector('.exchange-return-qty').value||0),condition=row.querySelector('.exchange-return-condition').value;
+  if(qty>0)returned.push({itemId:row.dataset.itemId,qty,condition});
+ });
+ if(!returned.length)throw Error('حداقل یک کالای برگشتی انتخاب کن.');
+ if(!exchangeNewCart.length)throw Error('حداقل یک کالای جایگزین انتخاب کن.');
+ let refund=0,newTotal=0;
+ returned.forEach(x=>{
+  const item=sale.items.find(i=>i.id===x.itemId);if(!item)throw Error('قلم برگشتی در فاکتور اصلی وجود ندارد.');
+  const used=db.returns.filter(r=>r.saleId===sale.id&&r.productId===item.id).reduce((n,r)=>n+(Number(r.qty)||0),0);
+  if(!Number.isInteger(x.qty)||x.qty<1||x.qty>item.qty-used)throw Error('تعداد برگشتی از تعداد قابل مرجوعی بیشتر است.');
+  const unitRefund=Math.max(0,Number(item.price)-(Number(item.discount)||0)/Math.max(1,item.qty));
+  x.refund=exchangeMoney(unitRefund*x.qty);refund+=x.refund;
+ });
+ exchangeNewCart.forEach(x=>{
+  const p=db.products.find(y=>y.id===x.productId);
+  if(!p||p.active===false||!Number.isInteger(x.qty)||x.qty<1||x.qty>p.stock||availableUnits(p.id).length<x.qty)throw Error('موجودی یا بارکد کالای جایگزین تغییر کرده؛ دوباره انتخاب کن.');
+  x.price=exchangeMoney(p.price);if(!Number.isSafeInteger(x.price)||x.price<0)throw Error('قیمت فروش کالای جایگزین معتبر نیست.');
+  newTotal+=x.qty*x.price;
+ });
+ const oldDebt=Math.max(0,Number(sale.debtRemaining)||0);
+ const account=sale.customer?db.customers.find(x=>String(x.name||'').toLowerCase()===String(sale.customer).toLowerCase()):null;
+ if(oldDebt>0&&!sale.customer)throw Error('این فاکتور مانده بدهی دارد اما مشتری به آن متصل نیست؛ ابتدا حساب مشتری باید اصلاح شود.');
+ if(oldDebt>0&&(!account||Number(account.debt)<oldDebt))throw Error('مانده بدهی فاکتور با حساب تجمیعی مشتری همخوانی ندارد؛ برای جلوگیری از مغایرت، تعویض متوقف شد.');
+ const oldDebtReduction=Math.min(refund,oldDebt);
+ const availableCredit=refund-oldDebtReduction;
+ const creditApplied=Math.min(availableCredit,newTotal);
+ const cashRefund=Math.max(0,availableCredit-creditApplied);
+ const netDue=Math.max(0,newTotal-creditApplied);
+ const customer=sale.customer?String(sale.customer):String($('exchangeCustomer').value||'').trim();
+ const method=$('exchangePayMethod').value;
+ if(!['cash','card','transfer','bank'].includes(method))throw Error('روش تسویه معتبر نیست.');
+ if(sale.customer&&customer.toLowerCase()!==String(sale.customer).toLowerCase())throw Error('نام مشتری باید با فاکتور اولیه یکسان باشد.');
+ if(!sale.customer&&customer)throw Error('فاکتور اولیه بدون نام مشتری است؛ برای جلوگیری از اختلاط حساب‌ها، تعویض را بدون نام مشتری ثبت کن.');
+ const paidInput=String($('exchangePaidAmount')?.value||'').trim();
+ const paid=paidInput===''?netDue:Number(paidInput);
+ if(!Number.isSafeInteger(paid)||paid<0||paid>netDue)throw Error('مبلغ دریافتی باید عدد صحیح و بین صفر تا مبلغ اختلاف باشد.');
+ const newDebt=netDue-paid;
+ if(newDebt>0&&!customer)throw Error('برای ثبت مانده بدهی اختلاف تعویض، نام مشتری لازم است.');
+ return {sale,returned,refund,newTotal,oldDebt,oldDebtReduction,availableCredit,creditApplied,cashRefund,netDue,paid,newDebt,customer,method};
+}
+function updateExchangeTotals(){
+ const box=$('exchangeTotals');if(!box)return;
+ try{
+  const d=getExchangeDraft();
+  box.innerHTML='اعتبار کالاهای برگشتی: <b>'+money(d.refund)+'</b> تومان | کالای جایگزین: <b>'+money(d.newTotal)+'</b> تومان | کسر بابت بدهی قبلی: <b>'+money(d.oldDebtReduction)+'</b> تومان | اعتبار مصرف‌شده در کالای جدید: <b>'+money(d.creditApplied)+'</b> تومان | اختلاف قیمت: <b>'+money(d.netDue)+'</b> تومان | دریافت واقعی: <b>'+money(d.paid)+'</b> تومان | بدهی جدید: <b>'+money(d.newDebt)+'</b> تومان | بازپرداخت واقعی به مشتری: <b>'+money(d.cashRefund)+'</b> تومان';
+ }catch(e){box.textContent=e.message;}
+}
+function previewExchange(){
+ try{
+  const d=getExchangeDraft();
+  const customer=d.customer;
+  const original=d.sale.customer||'';
+  if(original&&customer!==original)throw Error('نام مشتری با فاکتور اولیه یکسان نیست.');
+  exchangePreview={sourceSaleId:d.sale.id,refund:d.refund,newTotal:d.newTotal,creditApplied:d.creditApplied,cashRefund:d.cashRefund,netDue:d.netDue,paid:d.paid,newDebt:d.newDebt,method:d.method,customer,signature:JSON.stringify({returned:d.returned.map(x=>[x.itemId,x.qty,x.condition]),items:exchangeNewCart.map(x=>[x.productId,x.qty,x.price])})};
+  $('exchangeConfirmSummary').textContent='بررسی نهایی: فاکتور '+d.sale.invoiceNo+'؛ اعتبار برگشتی '+money(d.refund)+'؛ مبلغ کالای جدید '+money(d.newTotal)+'؛ '+(d.cashRefund?'پرداخت به مشتری ':'دریافت از مشتری ')+money(d.cashRefund||d.paid)+' تومان'+(d.newDebt?'؛ مانده بدهی '+money(d.newDebt)+' تومان':'')+' با روش '+({cash:'نقدی',card:'کارت‌خوان',transfer:'کارت‌به‌کارت',bank:'حواله بانکی'}[d.method])+' . با تأیید، سند تعویض و تغییرات موجودی یکجا ثبت می‌شوند.';
+  $('exchangeCommitBtn').disabled=false;
+ }catch(e){exchangePreview=null;$('exchangeCommitBtn').disabled=true;alert(e.message);}
+}
+async function commitExchange(){
+ if(exchangeBusy)return alert('در حال ثبت تعویض هستیم؛ دوباره کلیک نکن.');
+ if(!exchangePreview)return alert('ابتدا محاسبه و بررسی تعویض را انجام بده.');
+ let d;
+ try{d=getExchangeDraft();}catch(e){return alert(e.message);}
+ const signature=JSON.stringify({returned:d.returned.map(x=>[x.itemId,x.qty,x.condition]),items:exchangeNewCart.map(x=>[x.productId,x.qty,x.price])});
+ if(exchangePreview.sourceSaleId!==d.sale.id||exchangePreview.signature!==signature||exchangePreview.refund!==d.refund||exchangePreview.newTotal!==d.newTotal||exchangePreview.method!==d.method||exchangePreview.customer!==d.customer||exchangePreview.paid!==d.paid||exchangePreview.newDebt!==d.newDebt)return alert('اطلاعات پس از پیش‌نمایش تغییر کرده؛ دوباره محاسبه کن.');
+ if(!confirm('تعویض فاکتور '+d.sale.invoiceNo+' ثبت شود؟ این عملیات شامل تغییر موجودی، سود، بدهی و صندوق است.'))return;
+ exchangeBusy=true;$('exchangeCommitBtn').disabled=true;
+ const snapshot=JSON.stringify(db),exchangeId=uid();
+ try{
+  const now=stamp(),maxNo=db.sales.reduce((m,x)=>Math.max(m,Number(x.invoiceNo)||0),0),invoiceNo=String(maxNo+1).padStart(6,'0');
+  let returnProfit=0;const returnRecords=[];
+  for(const entry of d.returned){
+   const item=d.sale.items.find(x=>x.id===entry.itemId),unitIds=unitIdsForReturn(item,d.sale.id,entry.qty);
+   if((item.unitIds||[]).length&&unitIds.length!==entry.qty)throw Error('شناسه واحدهای فیزیکی کالای برگشتی کامل نیست.');
+   if(unitIds.some(id=>{const u=db.stockUnits.find(x=>x.id===id);return !u||u.status!=='sold'||(u.saleId&&u.saleId!==d.sale.id&&u.saleId!==d.sale.invoiceNo);}))throw Error('وضعیت یا مالکیت یکی از واحدهای برگشتی با فاکتور اولیه مطابقت ندارد.');
+   const costs=unitIds.length?unitIds.map(id=>{const u=db.stockUnits.find(x=>x.id===id);return Math.max(0,Number(u?.unitCost??item.unitCosts?.[(item.unitIds||[]).indexOf(id)]??item.unitCost??item.buy??item.originalCost)||0);}):Array(entry.qty).fill(Math.max(0,Number(item.unitCost??item.buy??item.originalCost)||0));
+   if(costs.length!==entry.qty)throw Error('بهای تمام‌شده بعضی واحدهای برگشتی قابل تشخیص نیست.');
+   const unitRefund=Math.max(0,Number(item.price)-(Number(item.discount)||0)/Math.max(1,item.qty));
+   const profitImpact=entry.condition==='good'?costs.reduce((n,c)=>n+unitRefund-c,0):unitRefund*entry.qty;
+   returnProfit+=profitImpact;
+   const r={id:uid(),exchangeId,saleId:d.sale.id,invoiceNo:d.sale.invoiceNo,productId:item.id,productName:item.name,qty:entry.qty,unitIds,condition:entry.condition,reason:'تعویض کالا با فاکتور '+d.sale.invoiceNo,refund:entry.refund,profitImpact,debtReduction:0,cashRefund:0,cardRefund:0,transferRefund:0,bankRefund:0,refundMethod:d.method,exchangeCredit:true,...now};
+   cancelBarcodeRecycleForUnits(unitIds,'تعویض فاکتور '+d.sale.invoiceNo);
+   const p=db.products.find(x=>x.id===item.id);
+   if(!p)throw Error('کالای برگشتی در فهرست کالاها پیدا نشد.');
+   if(entry.condition==='good'){
+    unitIds.forEach(id=>{const u=db.stockUnits.find(x=>x.id===id);if(!u)throw Error('واحد فیزیکی کالای برگشتی پیدا نشد.');u.status='available';u.saleId=null;u.soldAt=null;});
+    p.stock+=entry.qty;
+    const groups=new Map();costs.forEach(c=>groups.set(c,(groups.get(c)||0)+1));
+    r.returnLotIds=[];groups.forEach((count,cost)=>{const lotId=uid();addInventoryLot(p,count,cost,'مرجوعی سالم بابت تعویض '+d.sale.invoiceNo,lotId);r.returnLotIds.push(lotId);});
+    r.returnLotId=r.returnLotIds[0]||null;
+    addStockMovement(p,entry.qty,'مرجوعی سالم بابت تعویض','بازگشت کالای سالم بابت تعویض فاکتور '+d.sale.invoiceNo,d.sale.invoiceNo);
+   }else{
+    unitIds.forEach(id=>{const u=db.stockUnits.find(x=>x.id===id);if(u){u.status='defective';u.saleId=null;u.soldAt=null;u.defectiveAt=Date.now();}});
+    const defectiveRecord={id:uid(),exchangeId,productId:p.id,productName:p.name,qty:entry.qty,unitIds:unitIds.slice(),unitCosts:costs.slice(),status:'quarantined',sourceInvoiceNo:d.sale.invoiceNo,...now};db.defectiveStock.push(defectiveRecord);r.defectiveStockId=defectiveRecord.id;
+    db.inventoryMovements.unshift({id:uid(),productId:p.id,productName:p.name,barcode:p.barcode||'',type:'مرجوعی معیوب بابت تعویض',qty:0,before:Number(p.stock)||0,after:Number(p.stock)||0,reason:'ثبت جداگانه کالای معیوب',reference:d.sale.invoiceNo,...now});
+   }
+   db.returns.push(r);returnRecords.push(r);d.sale.returnedTotal=(Number(d.sale.returnedTotal)||0)+entry.refund;
+  }
+  // مانده بدهی فاکتور قبلی فقط تا سقف اعتبار مرجوعی کاهش می‌یابد.
+  if(d.oldDebtReduction>0){d.sale.debtRemaining=Math.max(0,d.oldDebt-d.oldDebtReduction);}
+  const c=d.customer?getCustomer(d.customer):null;
+  if(c&&d.oldDebtReduction>0)c.debt=Math.max(0,(Number(c.debt)||0)-d.oldDebtReduction);
+  let cash=0,card=0,transfer=0,bank=0,paid=0;
+  if(d.paid>0){paid=d.paid;if(d.method==='cash')cash=paid;else if(d.method==='card')card=paid;else if(d.method==='transfer')transfer=paid;else bank=paid;}
+  if(d.cashRefund>0){
+   let refundLeft=d.cashRefund;
+   returnRecords.forEach(r=>{
+    const allocated=Math.min(refundLeft,Number(r.refund)||0);refundLeft-=allocated;
+    if(d.method==='cash')r.cashRefund=allocated;else if(d.method==='card')r.cardRefund=allocated;else if(d.method==='transfer')r.transferRefund=allocated;else r.bankRefund=allocated;
+   });
+   if(refundLeft>0)throw Error('تخصیص مبلغ بازپرداخت با جمع اعتبار برگشتی همخوانی ندارد.');
+  }
+  // اعتبار مرجوعی مصرف‌شده در خرید جدید به‌عنوان بستانکاری ثبت می‌شود، نه ورودی صندوق.
+  returnRecords.forEach(r=>{r.debtReduction=0;});
+  let creditLeft=d.availableCredit;
+  const applied=Math.min(creditLeft,d.newTotal);
+  let remainingOldDebtCredit=d.oldDebtReduction;
+  // ثبت بدهی جدید فقط بعد از کسر اعتبار تعویض و وجه واقعی پرداخت‌شده.
+  const newDebt=d.newDebt;
+  const items=exchangeNewCart.map(line=>{
+   const p=db.products.find(x=>x.id===line.productId),available=availableUnits(p.id);
+   if(!p||p.active===false||p.stock<line.qty||available.length<line.qty)throw Error('موجودی کالای جایگزین هنگام ثبت تغییر کرده است.');
+   const chosen=available.slice(0,line.qty);
+   const cost=takeInventoryCostForUnits(p,chosen);
+   chosen.forEach(u=>{u.status='sold';u.soldAt=Date.now();u.saleId=null;});
+   p.stock-=line.qty;addStockMovement(p,-line.qty,'تعویض خروج','خروج کالای جایگزین بابت تعویض '+invoiceNo,invoiceNo);
+   chosen.forEach(u=>{u.saleId=invoiceNo;});
+   return {id:p.id,productId:p.id,name:p.name,color:p.color||'',size:p.size||'',category:p.category||'',brand:p.brand||'',barcode:chosen[0]?.barcode||'',qty:line.qty,price:line.price,buy:cost.unitCost,unitCost:cost.unitCost,costTotal:cost.costTotal,costAllocations:cost.allocations,unitCosts:cost.unitCosts,unitIds:chosen.map(u=>u.id),unitBarcodes:chosen.map(u=>u.barcode),discount:0,originalCost:cost.unitCost};
+  });
+  const profit=items.reduce((n,x)=>n+(x.price*x.qty-x.costTotal),0);
+  const sale={id:uid(),idempotencyKey:'exchange:'+exchangeId,exchangeId,invoiceNo,...now,customer:d.customer,items,subtotal:d.newTotal,discount:0,total:d.newTotal,paid,debt:newDebt,debtRemaining:newDebt,type:d.netDue===0?'exchange':d.method,cash,card,transfer,bank,profit,returnedTotal:0,exchangeCreditApplied:applied,exchangeSourceInvoice:d.sale.invoiceNo};
+  db.sales.push(sale);
+  items.forEach(item=>(item.unitIds||[]).forEach(id=>{const u=db.stockUnits.find(x=>x.id===id);if(u){u.saleId=sale.id;queueBarcodeRecycle(u,sale);}}));
+  if(c&&newDebt>0)c.debt=(Number(c.debt)||0)+newDebt;
+  // مانده اعتبار استفاده‌نشده فقط به‌صورت بازپرداخت واقعی ثبت می‌شود.
+  const ex={id:exchangeId,...now,sourceSaleId:d.sale.id,sourceInvoiceNo:d.sale.invoiceNo,newSaleId:sale.id,newInvoiceNo:sale.invoiceNo,customer:d.customer,returned: returnRecords.map(r=>({returnId:r.id,productId:r.productId,qty:r.qty,condition:r.condition,refund:r.refund})),newItems:items.map(x=>({productId:x.productId,name:x.name,qty:x.qty,price:x.price})),refundTotal:d.refund,newTotal:d.newTotal,oldDebtReduction:d.oldDebtReduction,creditApplied:applied,cashRefund:d.cashRefund,paid,method:d.method,newDebt,profitImpact:profit-returnProfit,status:'completed'};
+  db.exchanges.unshift(ex);
+  log('ثبت تعویض کالا','سند '+exchangeId+'؛ فاکتور قبلی '+d.sale.invoiceNo+'؛ فاکتور جدید '+invoiceNo+'؛ اختلاف '+money(Math.abs(d.newTotal-d.refund))+' تومان');
+  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();throw Error('ذخیره اولیه ناموفق بود؛ اطلاعات قبلی بازیابی شد.');}
+  const committed=await commitCriticalMutation(snapshot,'تعویض کالا');
+  if(!committed){exchangeBusy=false;refresh();return;}
+  exchangeSourceSaleId='';exchangeNewCart=[];exchangePreview=null;
+  $('exchangeInvoiceSearch').value='';$('exchangeSourceInfo').textContent='هنوز فاکتوری انتخاب نشده است.';$('exchangeReturnLines').innerHTML='';$('exchangeNewLines').innerHTML='';$('exchangeConfirmSummary').textContent='';$('exchangeTotals').textContent='تعویض با موفقیت ثبت شد.';$('exchangePaidAmount').value='';
+  refresh();alert('تعویض با موفقیت ثبت شد. فاکتور جدید: '+invoiceNo);
+ }catch(e){
+  db=JSON.parse(snapshot);normalizeDB();
+  try{if(save())await flushPrimarySaves();}catch(restoreError){showPrimaryStorageError(restoreError);}
+  refresh();alert('تعویض ثبت نشد و اطلاعات قبلی بازیابی شد: '+(e.message||'خطای نامشخص'));
+ }finally{exchangeBusy=false;}
+}
+function renderExchangeHistory(){
+ const host=$('exchangeHistory');if(!host)return;
+ host.innerHTML=(db.exchanges||[]).slice().reverse().map(x=>'<div class="item"><b>سند تعویض '+escapeHTML(x.id)+'</b> | فاکتور قبلی '+escapeHTML(x.sourceInvoiceNo)+' ← فاکتور جدید '+escapeHTML(x.newInvoiceNo)+'<div class="muted">'+escapeHTML(x.dateText||'')+' '+escapeHTML(x.timeText||'')+' | اعتبار برگشتی '+money(x.refundTotal)+' | کالای جدید '+money(x.newTotal)+' | دریافت '+money(x.paid)+' | بازپرداخت '+money(x.cashRefund)+' | بدهی جدید '+money(x.newDebt)+'</div></div>').join('')||'هنوز تعویضی ثبت نشده است.';
+}
+function renderExchangeDefectiveStock(){
+ const host=$('exchangeDefectiveStock');if(!host)return;
+ const rows=(db.defectiveStock||[]).filter(x=>x.status==='quarantined');
+ host.innerHTML=rows.slice().reverse().map(x=>'<div class="item"><b>'+escapeHTML(x.productName||'کالا')+'</b> × '+money(x.qty)+' عدد | فاکتور '+escapeHTML(x.sourceInvoiceNo||'-')+'<div class="muted">وضعیت: قرنطینه؛ وارد موجودی فروش نشده است.</div></div>').join('')||'کالای معیوب قرنطینه‌شده‌ای ثبت نشده است.';
+}
 
 function purchaseProductOptions(listId,selected=''){
  return db.products.filter(p=>p.active!==false).map(p=>{
@@ -3393,9 +3648,9 @@ function renderCustomerLedger(){
  const sel=$('customerLedgerSelect'),host=$('customerLedger');if(!sel||!host)return;
  const c=db.customers.find(x=>x.id===sel.value);if(!c){host.innerHTML='مشتری انتخاب نشده';return;}
  const rows=[];
- db.sales.filter(x=>x.customer===c.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'فروش فاکتور '+x.invoiceNo,debit:Number(x.total)||0,credit:0}));
+ db.sales.filter(x=>x.customer===c.name).forEach(x=>{rows.push({date:x.day||'',time:x.timeText||'',label:'فروش فاکتور '+x.invoiceNo,debit:Number(x.total)||0,credit:0});if(x.exchangeId&&Number(x.paid)>0)rows.push({date:x.day||'',time:x.timeText||'',label:'دریافت واقعی بابت تعویض فاکتور '+x.invoiceNo,debit:0,credit:Number(x.paid)||0});});
  db.settlements.filter(x=>x.customer===c.name).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'دریافت وجه ('+(x.method||'')+')',debit:0,credit:Number(x.amount)||0}));
- db.returns.filter(x=>{const sale=db.sales.find(s=>s.id===x.saleId);return sale&&sale.customer===c.name;}).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:'کسر بدهی بابت مرجوعی فاکتور '+x.invoiceNo,debit:0,credit:Number(x.debtReduction)||0}));
+ db.returns.filter(x=>{const sale=db.sales.find(s=>s.id===x.saleId);return sale&&sale.customer===c.name;}).forEach(x=>rows.push({date:x.day||'',time:x.timeText||'',label:(x.exchangeId?'اعتبار/بازپرداخت تعویض فاکتور ':'کسر بدهی بابت مرجوعی فاکتور ')+x.invoiceNo,debit:0,credit:x.exchangeId?(Number(x.refund)||0):(Number(x.debtReduction)||0)}));
  (db.voids||[]).forEach(v=>{const sale=db.sales.find(s=>s.id===v.saleId);if(sale&&sale.customer===c.name){rows.push({date:v.day||'',time:v.timeText||'',label:'ابطال فاکتور '+v.invoiceNo,debit:0,credit:voidedSaleDebtReversal(v,sale)});}});
  rows.sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
  const movement=rows.reduce((n,x)=>n+x.debit-x.credit,0);
