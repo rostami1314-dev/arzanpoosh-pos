@@ -6560,8 +6560,17 @@ async function renderSyncInboxList(){
    const item=document.createElement('div');item.className='item';
    const title=document.createElement('strong');title.textContent='دستگاه '+String(entry.deviceId).slice(0,12)+' — عملیات '+entry.sequence;
    const details=document.createElement('div');details.className='muted';
-   details.textContent='بخش‌ها: '+Object.keys(entry.delta&&entry.delta.collections||{}).join('، ')+' | وضعیت: '+(entry.lastConflict?'نیازمند رفع تعارض':'آماده بررسی');
-   const button=document.createElement('button');button.type='button';button.className='action green small-btn';button.textContent='بررسی و اعمال ایمن';
+   const summary=Object.entries(entry.delta&&entry.delta.collections||{}).map(([key,change])=>{
+    if(change.mode==='by-id'){
+     const beforeIds=new Set((change.before||[]).map(row=>String(row.id)));
+     const added=(change.upsert||[]).filter(row=>!beforeIds.has(String(row.id))).length;
+     const updated=(change.upsert||[]).length-added;
+     return key+': +'+added+' / ~'+updated+' / -'+(change.deleteIds||[]).length;
+    }
+    return key+': '+(change.items||[]).length+' ردیف';
+   }).join(' | ');
+   details.textContent=(entry.delta&&entry.delta.bootstrap?'نسخه آغازین اطلاعات | ':'')+summary+' | وضعیت: '+(entry.lastConflict?'نیازمند رفع تعارض':'آماده بررسی');
+   const button=document.createElement('button');button.type='button';button.className='action green small-btn';button.textContent='بررسی تعارض و اعمال ایمن';
    button.addEventListener('click',()=>applyRemoteSyncOperation(entry.operationId));
    item.append(title,details,button);
    if(entry.lastConflict){const warning=document.createElement('div');warning.className='notice';warning.textContent='تعارض قبلی: '+entry.lastConflict.map(x=>x.collection||x.key||x.type).join('، ');item.append(warning);}
