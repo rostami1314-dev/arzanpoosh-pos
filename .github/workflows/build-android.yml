@@ -2,7 +2,7 @@ name: Build Arzanpoosh Android APK
 
 on:
   push:
-    branches: [main, feature/google-drive-sync-prototype]
+    branches: [main, feature/google-drive-sync-prototype, feature/google-drive-sync-windows-integration]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -58,6 +58,7 @@ jobs:
           mkdir -p www/src
           cp index.html manifest.json service-worker.js sw.js www/
           cp src/sync-journal.js www/src/sync-journal.js
+          cp src/google-drive-sync.js www/src/google-drive-sync.js
           npm run android:bundle-scanner
           npm run android:bundle-voice
           npm run android:bundle-drive
