@@ -101,7 +101,7 @@ function installDriveIpc() {
   driveConfig = readDriveConfig();
   driveAuth = createGoogleDriveAuth({ app, safeStorage, shell, config: driveConfig });
   const assertTrustedSender = event => {
-    const senderUrl = event.senderFrame && event.senderFrame.url || '';
+    const senderUrl = event.sender && event.sender.getURL ? event.sender.getURL() : (event.senderFrame && event.senderFrame.url || '');
     if (!senderUrl.startsWith(`http://${HOST}:${PORT}/`)) {
       throw new Error('درخواست Google Drive از مبدأ غیرمجاز رد شد.');
     }
