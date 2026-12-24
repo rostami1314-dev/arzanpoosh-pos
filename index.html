@@ -2835,7 +2835,8 @@ function invoiceMarkup(s){
   <div class="invoice-summary-cell">جمع قبل از تخفیف<b>${money(s.subtotal??s.total)} تومان</b></div>
   <div class="invoice-summary-cell">تخفیف کل<b>${money(s.discount||0)} تومان</b></div>
   <div class="invoice-summary-cell">مبلغ نهایی فاکتور<b>${money(s.total)} تومان</b></div>
-  <div class="invoice-summary-cell">مبلغ دریافت‌شده<b>${money(s.paid)} تومان</b></div>
+  <div class="invoice-summary-cell">مبلغ دریافت‌شده واقعی<b>${money(s.paid)} تومان</b></div>
+  ${Number(s.exchangeCreditApplied)>0?`<div class="invoice-summary-cell">اعتبار تعویض مصرف‌شده<b>${money(s.exchangeCreditApplied)} تومان</b></div>`:'' }
   <div class="invoice-summary-cell">مانده قابل پرداخت<b>${money(s.debtRemaining??s.debt??0)} تومان</b></div>
   <div class="invoice-summary-cell">سود ناخالص فاکتور<b class="invoice-profit">${money(s.profit||0)} تومان</b></div>
   <div class="invoice-summary-cell">دریافت نقدی<b>${money(s.cash||0)} تومان</b></div>
@@ -3268,7 +3269,7 @@ function renderReturns(){
  | ${r.condition==='good'?'سالم':'معیوب'}
  | ${money(r.refund)} تومان | ${r.dateText}
  <div class="muted">${escapeHTML(r.reason||'')}${r.legacyDebtReview?' | فاکتور قدیمی: مانده بدهی نیازمند بررسی دستی است':''}</div>
- <button class="action danger" type="button" onclick="cancelReturn('${r.id}')">ابطال این مرجوعی</button>
+ ${r.exchangeId?'<span class="muted">بخشی از سند تعویض یکپارچه؛ ابطال جداگانه غیرفعال</span>':'<button class="action danger" type="button" onclick="cancelReturn(\''+r.id+'\')">ابطال این مرجوعی</button>'}
  </div>`).join('')||'مرجوعی ثبت نشده';
 }
 
@@ -3426,7 +3427,14 @@ async function commitExchange(){
   if(c&&d.oldDebtReduction>0)c.debt=Math.max(0,(Number(c.debt)||0)-d.oldDebtReduction);
   let cash=0,card=0,transfer=0,bank=0,paid=0;
   if(d.netDue>0){paid=d.netDue;if(d.method==='cash')cash=paid;else if(d.method==='card')card=paid;else if(d.method==='transfer')transfer=paid;else bank=paid;}
-  if(d.cashRefund>0){if(d.method==='cash')returnRecords[returnRecords.length-1].cashRefund=d.cashRefund;else if(d.method==='card')returnRecords[returnRecords.length-1].cardRefund=d.cashRefund;else if(d.method==='transfer')returnRecords[returnRecords.length-1].transferRefund=d.cashRefund;else returnRecords[returnRecords.length-1].bankRefund=d.cashRefund;}
+  if(d.cashRefund>0){
+   let refundLeft=d.cashRefund;
+   returnRecords.forEach(r=>{
+    const allocated=Math.min(refundLeft,Number(r.refund)||0);refundLeft-=allocated;
+    if(d.method==='cash')r.cashRefund=allocated;else if(d.method==='card')r.cardRefund=allocated;else if(d.method==='transfer')r.transferRefund=allocated;else r.bankRefund=allocated;
+   });
+   if(refundLeft>0)throw Error('تخصیص مبلغ بازپرداخت با جمع اعتبار برگشتی همخوانی ندارد.');
+  }
   // اعتبار مرجوعی مصرف‌شده در خرید جدید به‌عنوان بستانکاری ثبت می‌شود، نه ورودی صندوق.
   returnRecords.forEach(r=>{r.debtReduction=0;});
   let creditLeft=d.availableCredit;
