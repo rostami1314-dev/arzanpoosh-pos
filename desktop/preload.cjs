@@ -9,5 +9,7 @@ contextBridge.exposeInMainWorld('ArzanPooshDesktopDrive', Object.freeze({
   ensureFolder: () => ipcRenderer.invoke('arzanpoosh-drive:ensure-folder'),
   pushEntry: entry => ipcRenderer.invoke('arzanpoosh-drive:push-entry', entry),
   pullEntries: () => ipcRenderer.invoke('arzanpoosh-drive:pull-entries'),
+  uploadBackup: backup => ipcRenderer.invoke('arzanpoosh-drive:backup-upload', backup),
+  downloadBackup: () => ipcRenderer.invoke('arzanpoosh-drive:backup-download'),
   signOut: () => ipcRenderer.invoke('arzanpoosh-drive:sign-out')
 }));
