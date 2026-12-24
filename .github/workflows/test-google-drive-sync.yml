@@ -35,5 +35,7 @@ jobs:
         run: node --test tests/sync-merge.test.cjs
       - name: Test conflict review engine
         run: node --test tests/sync-review.test.cjs
+      - name: Test encrypted end-to-end bootstrap pipeline
+        run: node --test tests/sync-e2e.test.cjs
       - name: Test Windows OAuth PKCE helpers
         run: node --test tests/google-drive-auth.test.cjs
