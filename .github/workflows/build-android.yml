@@ -56,6 +56,9 @@ jobs:
       - name: Test conflict review engine
         run: node --test tests/sync-review.test.cjs
 
+      - name: Test encrypted end-to-end bootstrap pipeline
+        run: node --test tests/sync-e2e.test.cjs
+
       - name: Test safe three-way merge engine
         run: node --test tests/sync-merge.test.cjs
 
