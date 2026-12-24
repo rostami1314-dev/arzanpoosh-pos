@@ -15,7 +15,7 @@ function validDelta(delta){
     !delta.rootChanges||typeof delta.rootChanges!=='object'||Array.isArray(delta.rootChanges)||
     !delta.rootBefore||typeof delta.rootBefore!=='object'||Array.isArray(delta.rootBefore)||
     !Array.isArray(delta.rootBeforeMissing)||!Array.isArray(delta.deletedRootKeys))return false;
- if(delta.bootstrap===true&&(!Array.isArray(delta.bootstrapCollections)||delta.bootstrapCollections.some(key=>typeof key!=='string')||new Set(delta.bootstrapCollections).size!==delta.bootstrapCollections.length))return false;
+ if(delta.bootstrap===true&&delta.bootstrapCollections!=null&&(!Array.isArray(delta.bootstrapCollections)||delta.bootstrapCollections.some(key=>typeof key!=='string')||new Set(delta.bootstrapCollections).size!==delta.bootstrapCollections.length))return false;
  if(delta.bootstrap!=null&&typeof delta.bootstrap!=='boolean')return false;
  const rootKeys=new Set([...Object.keys(delta.rootBefore),...delta.rootBeforeMissing]);
  if(new Set(delta.rootBeforeMissing).size!==delta.rootBeforeMissing.length ||
@@ -44,7 +44,10 @@ function applyDelta(currentState,delta){
   // A bootstrap may merge into a non-empty peer when each changed collection
   // has stable IDs. The normal row/unique-value checks below still reject
   // overlaps; legacy replace-mode arrays remain blocked rather than overwritten.
-  for(const key of delta.bootstrapCollections){
+  // Older bootstrap journal entries did not persist bootstrapCollections.
+  // Derive the guarded set from changed collections; never skip a changed collection.
+  const bootstrapCollections=Array.isArray(delta.bootstrapCollections)?delta.bootstrapCollections:Object.keys(delta.collections);
+  for(const key of bootstrapCollections){
    const value=currentState[key],change=delta.collections[key];
    const occupied=Array.isArray(value)?value.length>0:value!=null;
    if(occupied&&change&&change.mode!=='by-id'){
