@@ -7,6 +7,7 @@ Status: isolated test integration on `feature/google-drive-sync-windows-integrat
 - Uses the existing Google Drive OAuth scope `drive.file`; it creates/reads only files created by this application.
 - Creates a dedicated `ArzanPoosh Sync` folder, separate from `arzanpoosh-backup.json`.
 - Stores each journal operation as an immutable JSON file named from its operation ID. It never overwrites the full backup file.
+- The current payload files are JSON and do not yet have application-level end-to-end encryption or device pairing. Use synthetic data only until a shared encryption key and pairing/revocation workflow are implemented.
 - Pull validates the journal envelope, paginates Drive results, and deduplicates repeated operation IDs.
 - The transport does not apply or merge entries. No remote data is written into the POS database.
 
