@@ -3,7 +3,7 @@
 const CRITICAL_COLLECTIONS = new Set([
   'sales', 'settlements', 'returns', 'exchanges', 'defectiveStock',
   'purchases', 'purchaseReturns', 'inventoryMovements', 'inventoryLots',
-  'stockUnits', 'stocktakes', 'cashClosings', 'expenses', 'voids',
+  'stockUnits', 'barcodeBank', 'stocktakes', 'cashClosings', 'expenses', 'voids',
   'audit', 'barcodeAssignments', 'barcodeRecycling', 'barcodeRecycleQueue'
 ]);
 
