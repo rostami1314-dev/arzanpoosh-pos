@@ -3383,7 +3383,7 @@ function previewExchange(){
   $('exchangeCommitBtn').disabled=false;
  }catch(e){exchangePreview=null;$('exchangeCommitBtn').disabled=true;alert(e.message);}
 }
-async async function commitExchange(){
+async function commitExchange(){
  if(exchangeBusy)return alert('در حال ثبت تعویض هستیم؛ دوباره کلیک نکن.');
  if(!exchangePreview)return alert('ابتدا محاسبه و بررسی تعویض را انجام بده.');
  let d;
