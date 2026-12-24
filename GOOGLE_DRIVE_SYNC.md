@@ -1,34 +1,33 @@
-# Google Drive sync transport prototype
+# Google Drive sync — secure transport test branch
 
-Status: isolated test integration on `feature/google-drive-sync-windows-integration`. A manual relay screen is present on this branch only. It does not replace the stable Android or Windows builds.
+Status: isolated test integration on `feature/google-drive-sync-secure-final`. It is not a production-ready two-way POS sync.
 
-## Design
+## Security and transport
 
-- Uses the existing Google Drive OAuth scope `drive.file`; it creates/reads only files created by this application.
-- Creates a dedicated `ArzanPoosh Sync` folder, separate from `arzanpoosh-backup.json`.
-- Stores each journal operation as an immutable JSON file named from its operation ID. It never overwrites the full backup file.
-- The current payload files are JSON and do not yet have application-level end-to-end encryption or device pairing. Use synthetic data only until a shared encryption key and pairing/revocation workflow are implemented.
-- Pull validates the journal envelope, paginates Drive results, and deduplicates repeated operation IDs.
-- The transport does not apply or merge entries. No remote data is written into the POS database.
+- The existing full backup file `arzanpoosh-backup.json` remains separate and unchanged.
+- Each journal operation is encrypted locally with AES-256-GCM before it is sent to Google Drive. Google Drive stores only an encrypted envelope; the operation ID, device ID, sequence, and business data are inside the ciphertext.
+- A 16-character minimum shared passphrase is entered separately on both devices for each sync session. It is not written to local storage, the outbox, or Drive. If it is lost, the encrypted operation files cannot be decrypted.
+- PBKDF2-HMAC-SHA-256 (310,000 iterations) derives separate AES and HMAC keys. A keyed operation tag gives each encrypted operation a stable opaque filename; it does not expose the plaintext operation ID.
+- Use a unique, high-entropy phrase. Do not send it through chat or store it beside the app. A repeated phrase can be reused on both devices.
+- The transport validates encrypted envelopes, paginates Drive results, and deduplicates by opaque operation tag.
+- Windows refresh tokens are protected by Electron safeStorage. Access tokens remain in Electron's main process and are not passed to the renderer.
 
-## Important limitations
+## Important limits — do not use live shop data yet
 
-1. Google Drive file names are not unique and this client-side existence check cannot prevent two devices racing to upload the same operation ID. Pull deduplicates; a later relay should add stronger idempotency.
-2. There is no cursor/acknowledgement state, retention/compaction, pairing UX, or final conflict-resolution/apply engine.
-3. Windows OAuth is implemented in this test branch but requires a Desktop OAuth client ID configured locally in the same Google Cloud project as the Android Drive integration.
-4. The local journal currently captures serialized snapshot deltas; mutation coverage and safe entity-specific merge semantics are not yet proven.
-5. The journal marks entries `requiresConflictReview:true`. The sync screen is manual-only; it stores remote entries in a separate review inbox and never applies them to POS data.
+1. This is still a manual encrypted relay, not automatic two-way synchronization.
+2. Remote operations are decrypted locally and saved to a separate review inbox. They are **not** applied to products, stock, invoices, payments, returns, purchases, cash, or debts.
+3. There is no final schema-aware merge/apply engine, device revocation/pairing management, cursor/acknowledgement state, or retention/compaction.
+4. The journal captures serialized snapshot deltas; complete mutation coverage and safe entity-specific merge semantics are not yet proven.
+5. Drive filenames are not unique at the API level; simultaneous uploads can still create duplicate files. Client-side deduplication handles repeated operation tags when pulling.
+6. No real Google account or two-device Android/Windows sync test has been completed.
+7. The Windows OAuth bridge needs a Desktop OAuth client ID configured locally. It must belong to the same Google Cloud project/app identity used by the Android Drive integration and the Drive API must be enabled.
+8. The APK build is only safely installable as an update if it is signed with the same signing key as the installed APK. The CI debug APK is not guaranteed to match the user's existing app signature.
 
-## Manual prototype tests
+## Windows OAuth setup
 
-Run `node --test tests/google-drive-sync.test.cjs`. Tests use mocked Drive responses and never contact a real Google account.
+Create an OAuth client ID of type **Desktop app** in the same Google Cloud project as the Android Drive integration. Enable the Google Drive API. Do not use the Android OAuth client ID in the desktop app.
 
-
-## Windows OAuth bridge (test branch only)
-
-Windows now has an isolated OAuth bridge in Electron's main process. It uses the system browser, authorization-code flow with PKCE, a state-checked callback on 127.0.0.1, and Electron safeStorage encryption for the refresh token. The access token is never exposed to the renderer. The preload bridge exposes only authorize/status/folder/push/pull/sign-out operations.
-
-Before testing on Windows, the user must configure a Google Cloud **Desktop app** OAuth client and enable the Google Drive API. Place a `google-oauth.json` file in the app user-data directory (normally `%APPDATA%\\arzanpoosh-pos`) containing:
+Place `google-oauth.json` in the Windows app user-data directory (normally `%APPDATA%\\arzanpoosh-pos`) with:
 
 ```json
 {
@@ -36,6 +35,14 @@ Before testing on Windows, the user must configure a Google Cloud **Desktop app*
 }
 ```
 
-Do not commit the client ID file, client secret, or tokens. No OAuth client ID is included in this repository. A client secret may be added to this local file only if required by the Google Desktop client configuration.
+No client ID, secret, or access token is committed to this repository. Do not upload credentials into GitHub.
 
-The manual sync screen uses this bridge on Windows. Remote operations are saved in a separate review inbox and are not applied to POS data. The existing Android Drive backup and its `arzanpoosh-backup.json` file are unchanged.
+## Tests
+
+- `node --test tests/sync-journal.test.cjs`
+- `node --test tests/google-drive-sync.test.cjs`
+- `node --test tests/sync-review.test.cjs`
+- `node --test tests/sync-crypto.test.cjs`
+- `node --test tests/google-drive-auth.test.cjs`
+
+All Drive tests use mocked responses. They do not prove a real Google account or two-device round trip.
