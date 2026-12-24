@@ -41,9 +41,15 @@ function applyDelta(currentState,delta){
  if(!currentState||typeof currentState!=='object'||!validDelta(delta))return{ok:false,state:currentState,conflicts:[{type:'invalid-delta'}]};
  const next=JSON.parse(JSON.stringify(currentState)),conflicts=[];
  if(delta.bootstrap){
+  // A bootstrap may merge into a non-empty peer when each changed collection
+  // has stable IDs. The normal row/unique-value checks below still reject
+  // overlaps; legacy replace-mode arrays remain blocked rather than overwritten.
   for(const key of delta.bootstrapCollections){
-   const value=currentState[key];
-   if(Array.isArray(value)?value.length>0:value!=null){conflicts.push({type:'bootstrap-target-not-empty',collection:key});}
+   const value=currentState[key],change=delta.collections[key];
+   const occupied=Array.isArray(value)?value.length>0:value!=null;
+   if(occupied&&change&&change.mode!=='by-id'){
+    conflicts.push({type:'bootstrap-target-not-empty',collection:key});
+   }
   }
   if(conflicts.length)return{ok:false,state:currentState,conflicts};
  }
