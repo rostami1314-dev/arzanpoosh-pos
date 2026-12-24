@@ -88,7 +88,7 @@ function validateEntry(entry) {
       !Array.isArray(entry.delta.deletedRootKeys) ||
       !Object.values(entry.delta.collections).every(change => change && typeof change === 'object' &&
         (change.mode === 'replace' ? Array.isArray(change.items) :
-         change.mode === 'by-id' && Array.isArray(change.upsert) && Array.isArray(change.deleteIds))) {
+         change.mode === 'by-id' && Array.isArray(change.upsert) && Array.isArray(change.deleteIds)))) {
     throw new Error('Invalid ArzanPoosh journal entry.');
   }
 }
