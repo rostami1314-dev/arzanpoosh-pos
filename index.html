@@ -6682,7 +6682,13 @@ async function applyRemoteSyncOperation(operationId){
  try{
   const entry=(await readSyncInboxRows()).find(x=>x.operationId===operationId);
   if(!entry||entry.reviewState==='applied')throw Error('این عملیات در صندوق بررسی موجود نیست.');
-  if(!window.ArzanPooshSyncMerge||!window.ArzanPooshSyncMerge.validDelta(entry.delta))throw Error('ساختار تغییرات این عملیات قدیمی یا نامعتبر است؛ اعمال امن ممکن نیست.');
+  if(!window.ArzanPooshSyncMerge)throw Error('ماژول ادغام همگام‌سازی در این نسخه ویندوز بارگذاری نشده است؛ نسخه ۱.۰.۳ را نصب کنید. اطلاعات محلی تغییر نکرد.');
+  if(typeof window.ArzanPooshSyncMerge.validDelta!=='function')throw Error('ماژول ادغام این نسخه قدیمی است؛ نسخه ۱.۰.۳ را نصب کنید. اطلاعات محلی تغییر نکرد.');
+  if(!window.ArzanPooshSyncMerge.validDelta(entry.delta)){
+   const delta=entry.delta||{};
+   const detail='format='+(delta.format||'نامشخص')+'؛ bootstrap='+(delta.bootstrap===true?'بله':'خیر')+'؛ فهرست مجموعه‌ها='+(Array.isArray(delta.bootstrapCollections)?'موجود':'قدیمی/ندارد')+'؛ تعداد مجموعه‌ها='+Object.keys(delta.collections||{}).length;
+   throw Error('ساختار بسته با نسخه فعلی سازگار نیست ('+detail+'). بسته و اطلاعات محلی حفظ شدند؛ پشتیبانی سازگاری را بررسی کنید.');
+  }
   const result=window.ArzanPooshSyncMerge.applyDelta(db,entry.delta);
   if(!result.ok){
    await setSyncInboxConflict(operationId,result.conflicts);
