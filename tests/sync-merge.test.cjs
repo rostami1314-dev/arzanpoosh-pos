@@ -55,7 +55,7 @@ test('append-only collections cannot be replaced with deleted or edited records'
  assert.ok(result.conflicts.some(x=>x.type==='append-only-collection-without-stable-ids'));
 });
 
-test('bootstrap snapshots apply only to a completely empty peer',()=>{
+test('bootstrap snapshots merge into a peer with unrelated local records',()=>{
  const before=JSON.stringify({products:[],sales:[],cash:{opening:0},settings:{pin:'local'}});
  const after=JSON.stringify({products:[{id:'p1',stock:2}],sales:[{id:'s1',total:50}],cash:{opening:0},settings:{pin:'local'}});
  const delta=createDelta(before,after);delta.bootstrap=true;delta.bootstrapCollections=['products','sales'];
@@ -64,9 +64,11 @@ test('bootstrap snapshots apply only to a completely empty peer',()=>{
  assert.equal(applied.ok,true);
  assert.equal(applied.state.products.length,1);
  const occupied={products:[{id:'local-product',stock:1}],sales:[],cash:{opening:0},settings:{pin:'different-local-pin'}};
- const blocked=applyDelta(occupied,delta);
- assert.equal(blocked.ok,false);
- assert.ok(blocked.conflicts.some(x=>x.type==='bootstrap-target-not-empty'));
+ const merged=applyDelta(occupied,delta);
+ assert.equal(merged.ok,true);
+ assert.deepEqual(merged.state.products.map(x=>x.id),['local-product','p1']);
+ assert.equal(merged.state.sales[0].id,'s1');
+ assert.equal(merged.state.settings.pin,'different-local-pin');
 });
 
 test('bootstrap safely merges a barcode bank into a peer with unrelated local products',()=>{
