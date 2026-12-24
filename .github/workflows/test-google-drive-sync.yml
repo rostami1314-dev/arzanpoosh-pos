@@ -30,3 +30,4 @@ jobs:
           node --check desktop/preload.cjs
           node --check desktop/google-drive-auth.cjs
           node --check src/google-drive-sync.js
+          node --check src/sync-review.js
