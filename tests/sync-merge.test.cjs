@@ -94,3 +94,18 @@ test('bootstrap still rejects an overlapping barcode-bank identity without chang
  assert.equal(result.ok,false);
  assert.equal(result.state.barcodeBank[0].status,'assigned');
 });
+
+test('legacy bootstrap without bootstrapCollections derives guarded collections and merges safely',()=>{
+ const base={products:[],barcodeBank:[],sales:[],cash:{opening:0,day:''},settings:{pin:'source'}};
+ const source={products:[{id:'android-p1',name:'بلوز'}],barcodeBank:[{id:'b1',barcode:'6260000000000',status:'free'}],sales:[],cash:{opening:0,day:''},settings:{pin:'source'}};
+ const delta=createDelta(JSON.stringify(base),JSON.stringify(source));
+ delta.bootstrap=true;
+ delete delta.bootstrapCollections;
+ const local={products:[{id:'windows-p1',name:'شلوار'}],barcodeBank:[],sales:[],cash:{opening:0,day:''},settings:{pin:'windows-local'}};
+ const result=applyDelta(local,delta);
+ assert.equal(result.ok,true);
+ assert.deepEqual(result.state.products.map(x=>x.id),['windows-p1','android-p1']);
+ assert.equal(result.state.barcodeBank.length,1);
+ assert.equal(result.state.barcodeBank[0].status,'free');
+ assert.equal(result.state.settings.pin,'windows-local');
+});
