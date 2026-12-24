@@ -939,6 +939,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="grid">
 <div><label>نام مشتری</label><input id="exchangeCustomer" placeholder="نام مشتری"></div>
 <div><label>روش دریافت / پرداخت اختلاف</label><select id="exchangePayMethod"><option value="card">کارت‌خوان</option><option value="cash">نقدی</option><option value="transfer">کارت‌به‌کارت</option><option value="bank">حواله بانکی</option></select></div>
+<div><label>مبلغ دریافتی الان (تومان؛ خالی = تسویه کامل)</label><input id="exchangePaidAmount" type="number" min="0" step="1" placeholder="مبلغ پرداخت‌شده"></div>
 </div>
 <div class="notice" id="exchangeTotals">ابتدا فاکتور، کالای برگشتی و کالای جایگزین را انتخاب کن.</div>
 <div id="exchangeConfirmSummary" class="muted"></div>
@@ -3296,7 +3297,7 @@ function loadExchangeInvoice(){
  if(!sale||sale.voided){alert('فاکتور معتبر و فعال پیدا نشد.');return;}
  if(!Number.isFinite(Number(sale.debtRemaining))){alert('مانده بدهی این فاکتور قدیمی مشخص نیست؛ برای جلوگیری از مغایرت، ابتدا سوابق آن باید بررسی شود.');return;}
  exchangeSourceSaleId=sale.id;exchangeNewCart=[];exchangePreview=null;
- $('exchangeCustomer').value=sale.customer||'';
+ $('exchangeCustomer').value=sale.customer||'';$('exchangePaidAmount').value='';
  $('exchangeSourceInfo').innerHTML='فاکتور '+escapeHTML(sale.invoiceNo)+' | '+escapeHTML(sale.dateText||'')+' '+escapeHTML(sale.timeText||'')+' | مشتری: '+escapeHTML(sale.customer||'بدون نام')+' | مبلغ: '+money(sale.total)+' تومان';
  renderExchangeReturnLines();renderExchangeNewLines();updateExchangeTotals();$('exchangeCommitBtn').disabled=true;
 }
@@ -3361,8 +3362,12 @@ function getExchangeDraft(){
  if(!['cash','card','transfer','bank'].includes(method))throw Error('روش تسویه معتبر نیست.');
  if(sale.customer&&customer.toLowerCase()!==String(sale.customer).toLowerCase())throw Error('نام مشتری باید با فاکتور اولیه یکسان باشد.');
  if(!sale.customer&&customer)throw Error('فاکتور اولیه بدون نام مشتری است؛ برای جلوگیری از اختلاط حساب‌ها، تعویض را بدون نام مشتری ثبت کن.');
- const actualPaid=Number.isSafeInteger(netDue)?netDue:NaN;
- return {sale,returned,refund,newTotal,oldDebt,oldDebtReduction,availableCredit,creditApplied,cashRefund,netDue,customer,method,actualPaid};
+ const paidInput=String($('exchangePaidAmount')?.value||'').trim();
+ const paid=paidInput===''?netDue:Number(paidInput);
+ if(!Number.isSafeInteger(paid)||paid<0||paid>netDue)throw Error('مبلغ دریافتی باید عدد صحیح و بین صفر تا مبلغ اختلاف باشد.');
+ const newDebt=netDue-paid;
+ if(newDebt>0&&!customer)throw Error('برای ثبت مانده بدهی اختلاف تعویض، نام مشتری لازم است.');
+ return {sale,returned,refund,newTotal,oldDebt,oldDebtReduction,availableCredit,creditApplied,cashRefund,netDue,paid,newDebt,customer,method};
 }
 function updateExchangeTotals(){
  const box=$('exchangeTotals');if(!box)return;
@@ -3378,8 +3383,8 @@ function previewExchange(){
   const customer=d.customer;
   const original=d.sale.customer||'';
   if(original&&customer!==original)throw Error('نام مشتری با فاکتور اولیه یکسان نیست.');
-  exchangePreview={sourceSaleId:d.sale.id,refund:d.refund,newTotal:d.newTotal,creditApplied:d.creditApplied,cashRefund:d.cashRefund,netDue:d.netDue,method:d.method,customer,signature:JSON.stringify({returned:d.returned.map(x=>[x.itemId,x.qty,x.condition]),items:exchangeNewCart.map(x=>[x.productId,x.qty,x.price])})};
-  $('exchangeConfirmSummary').textContent='بررسی نهایی: فاکتور '+d.sale.invoiceNo+'؛ اعتبار برگشتی '+money(d.refund)+'؛ مبلغ کالای جدید '+money(d.newTotal)+'؛ '+(d.cashRefund?'پرداخت به مشتری ':'دریافت از مشتری ')+money(d.cashRefund||d.netDue)+' تومان با روش '+({cash:'نقدی',card:'کارت‌خوان',transfer:'کارت‌به‌کارت',bank:'حواله بانکی'}[d.method])+' . با تأیید، سند تعویض و تغییرات موجودی یکجا ثبت می‌شوند.';
+  exchangePreview={sourceSaleId:d.sale.id,refund:d.refund,newTotal:d.newTotal,creditApplied:d.creditApplied,cashRefund:d.cashRefund,netDue:d.netDue,paid:d.paid,newDebt:d.newDebt,method:d.method,customer,signature:JSON.stringify({returned:d.returned.map(x=>[x.itemId,x.qty,x.condition]),items:exchangeNewCart.map(x=>[x.productId,x.qty,x.price])})};
+  $('exchangeConfirmSummary').textContent='بررسی نهایی: فاکتور '+d.sale.invoiceNo+'؛ اعتبار برگشتی '+money(d.refund)+'؛ مبلغ کالای جدید '+money(d.newTotal)+'؛ '+(d.cashRefund?'پرداخت به مشتری ':'دریافت از مشتری ')+money(d.cashRefund||d.paid)+' تومان'+(d.newDebt?'؛ مانده بدهی '+money(d.newDebt)+' تومان':'')+' با روش '+({cash:'نقدی',card:'کارت‌خوان',transfer:'کارت‌به‌کارت',bank:'حواله بانکی'}[d.method])+' . با تأیید، سند تعویض و تغییرات موجودی یکجا ثبت می‌شوند.';
   $('exchangeCommitBtn').disabled=false;
  }catch(e){exchangePreview=null;$('exchangeCommitBtn').disabled=true;alert(e.message);}
 }
@@ -3389,7 +3394,7 @@ async function commitExchange(){
  let d;
  try{d=getExchangeDraft();}catch(e){return alert(e.message);}
  const signature=JSON.stringify({returned:d.returned.map(x=>[x.itemId,x.qty,x.condition]),items:exchangeNewCart.map(x=>[x.productId,x.qty,x.price])});
- if(exchangePreview.sourceSaleId!==d.sale.id||exchangePreview.signature!==signature||exchangePreview.refund!==d.refund||exchangePreview.newTotal!==d.newTotal||exchangePreview.method!==d.method||exchangePreview.customer!==d.customer)return alert('اطلاعات پس از پیش‌نمایش تغییر کرده؛ دوباره محاسبه کن.');
+ if(exchangePreview.sourceSaleId!==d.sale.id||exchangePreview.signature!==signature||exchangePreview.refund!==d.refund||exchangePreview.newTotal!==d.newTotal||exchangePreview.method!==d.method||exchangePreview.customer!==d.customer||exchangePreview.paid!==d.paid||exchangePreview.newDebt!==d.newDebt)return alert('اطلاعات پس از پیش‌نمایش تغییر کرده؛ دوباره محاسبه کن.');
  if(!confirm('تعویض فاکتور '+d.sale.invoiceNo+' ثبت شود؟ این عملیات شامل تغییر موجودی، سود، بدهی و صندوق است.'))return;
  exchangeBusy=true;$('exchangeCommitBtn').disabled=true;
  const snapshot=JSON.stringify(db),exchangeId=uid();
@@ -3427,7 +3432,7 @@ async function commitExchange(){
   const c=d.customer?getCustomer(d.customer):null;
   if(c&&d.oldDebtReduction>0)c.debt=Math.max(0,(Number(c.debt)||0)-d.oldDebtReduction);
   let cash=0,card=0,transfer=0,bank=0,paid=0;
-  if(d.netDue>0){paid=d.netDue;if(d.method==='cash')cash=paid;else if(d.method==='card')card=paid;else if(d.method==='transfer')transfer=paid;else bank=paid;}
+  if(d.paid>0){paid=d.paid;if(d.method==='cash')cash=paid;else if(d.method==='card')card=paid;else if(d.method==='transfer')transfer=paid;else bank=paid;}
   if(d.cashRefund>0){
    let refundLeft=d.cashRefund;
    returnRecords.forEach(r=>{
@@ -3442,7 +3447,7 @@ async function commitExchange(){
   const applied=Math.min(creditLeft,d.newTotal);
   let remainingOldDebtCredit=d.oldDebtReduction;
   // ثبت بدهی جدید فقط بعد از کسر اعتبار تعویض و وجه واقعی پرداخت‌شده.
-  const newDebt=Math.max(0,d.newTotal-applied-paid);
+  const newDebt=d.newDebt;
   const items=exchangeNewCart.map(line=>{
    const p=db.products.find(x=>x.id===line.productId),available=availableUnits(p.id);
    if(!p||p.active===false||p.stock<line.qty||available.length<line.qty)throw Error('موجودی کالای جایگزین هنگام ثبت تغییر کرده است.');
