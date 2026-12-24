@@ -107,13 +107,14 @@ function createGoogleDriveAuth({ app, safeStorage, shell, config }) {
     });
     const address = server.address();
     const redirectUri = 'http://127.0.0.1:' + address.port + '/oauth2callback';
+    let callbackTimer;
     const callback = new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error('زمان ورود به حساب گوگل به پایان رسید.')), 180000);
+      callbackTimer = setTimeout(() => reject(new Error('زمان ورود به حساب گوگل به پایان رسید.')), 180000);
       server.on('request', (req, res) => {
         const incoming = new URL(req.url, redirectUri);
         if (incoming.pathname !== '/oauth2callback') { res.writeHead(404); res.end(); return; }
         if (incoming.searchParams.get('state') !== state) {
-          res.writeHead(400); res.end('Invalid state'); clearTimeout(timeout);
+          res.writeHead(400); res.end('Invalid state'); clearTimeout(callbackTimer);
           reject(new Error('پاسخ ورود گوگل معتبر نبود؛ برای امنیت درخواست متوقف شد.')); return;
         }
         const error = incoming.searchParams.get('error');
@@ -132,6 +133,7 @@ function createGoogleDriveAuth({ app, safeStorage, shell, config }) {
       if (config.clientSecret) form.client_secret = config.clientSecret;
       return await exchange(form);
     } finally {
+      clearTimeout(callbackTimer);
       server.close();
     }
   }
@@ -140,7 +142,10 @@ function createGoogleDriveAuth({ app, safeStorage, shell, config }) {
     authInFlight = (async () => {
       if (!config.clientId) throw new Error('تنظیمات OAuth ویندوز هنوز انجام نشده است؛ راهنمای GOOGLE_DRIVE_SYNC.md را ببینید.');
       if (readRefreshToken()) {
-        try { return await refresh(); } catch { clearTokens(); }
+        try { return await refresh(); } catch (error) {
+          if (/invalid_grant|invalid_token|revoked/i.test(String(error && error.message))) clearTokens();
+          else throw error;
+        }
       }
       return browserAuthorization();
     })();
