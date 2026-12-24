@@ -2424,27 +2424,6 @@ function renderInventoryOverview(){
  }).join('')||'تنوعی با این فیلتر پیدا نشد';
  if(rows.length>300)host.innerHTML+='<div class="notice">۳۰۰ مورد نخست نمایش داده شده‌اند؛ برای محدودکردن نتایج جستجو را دقیق‌تر کن.</div>';
 }
-async function assignBarcodesForProduct(productId){
- const p=db.products.find(x=>x.id===productId&&x.active!==false);
- if(!p)return alert('کالا پیدا نشد.');
- const units=availableUnits(productId);
- if(!units.length)return alert('موجودی قابل بارکددار کردن برای این کالا وجود ندارد.');
- const pending=units.filter(u=>!normalizeBarcode(u.barcode));
- if(!pending.length)return alert('تمام واحدهای موجود این کالا از قبل بارکد دارند.');
- const free=freeBarcodeBankEntries();
- if(free.length<pending.length)return alert('تعداد بارکد آزاد بانک کافی نیست؛ ابتدا یک سری ۵۰۰۰تایی اضافه کن.');
- if(!confirm('برای '+pending.length+' عدد از '+(p.name||'این کالا')+' به ترتیب از بانک بارکد ارزان‌پوش بارکد اختصاص داده شود؟'))return;
- const snapshot=JSON.stringify(db);
- try{
-  pending.forEach((u,i)=>{
-   const entry=free[i];assignUnitBarcode(u,entry.barcode,'اختصاص از بانک بارکد ارزان‌پوش');
-  });
-  p.barcode=availableUnits(productId)[0]?.barcode||'';p.updatedAt=Date.now();
-  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
-  if(!await commitCriticalMutation(snapshot,'اختصاص بارکد به موجودی'))return;
-  refresh();alert('انجام شد؛ '+pending.length+' بارکد از بانک به موجودی اختصاص یافت.');
- }catch(e){db=JSON.parse(snapshot);normalizeDB();refresh();alert('اختصاص بارکد کامل نشد و اطلاعات قبلی حفظ شد: '+(e.message||'خطای نامشخص'));}
-}
 function toggleProductBarcodeList(productId){
  const host=$('unitBarcodes_'+productId);
  if(!host)return;
@@ -2468,7 +2447,7 @@ function toggleProductBarcodeList(productId){
     '<div class="muted">'+barcodeState+'</div>'+
     '<div style="font-size:1.05em;direction:ltr;text-align:right;font-weight:700;letter-spacing:1px">'+escapeHTML(shown||'—')+'</div>'+
     (shown?'<button type="button" class="action gray" onclick="copyBarcodeValue(\''+escapeHTML(shown)+'\')">کپی شماره</button>':'')+
-    (u.status==='available'&&!code?'<button type="button" class="action green" onclick="assignNextBarcodeToUnit(\\''+productId+'\\',\\''+u.id+'\\')">اختصاص دستی از بانک</button><button type="button" class="action purple" onclick="window.pendingBarcodeAssignProductId=\\''+productId+'\\';window.pendingBarcodeAssignUnitId=\\''+u.id+'\\';startFieldBarcodeScan(\\'barcodeAssignScanInput\\')">اسکن بارکد همین واحد</button>':'')+
+    (u.status==='available'&&!code?'<button type="button" class="action green" onclick="assignNextBarcodeToUnit(\''+productId+'\',\''+u.id+'\')">اختصاص دستی از بانک</button><button type="button" class="action purple" onclick="window.pendingBarcodeAssignProductId=\''+productId+'\';window.pendingBarcodeAssignUnitId=\''+u.id+'\';startFieldBarcodeScan(\'barcodeAssignScanInput\')">اسکن بارکد همین واحد</button>':'')+
     (history.length?'<div class="muted">سابقه تخصیص بارکد: '+history.length+' بار</div>':'')+
    '</div>';
   }).join(''):'<div class="muted">برای این جنس هنوز واحدی ثبت نشده است.</div>');
@@ -2783,7 +2762,7 @@ async function completeSale(fromVoice=false){
 
  let items=cart.map((x,index)=>{
   let p=db.products.find(p=>p.id===x.id);
-  const available=availableUnits(p.id);
+  const available=availableUnits(p.id).filter(u=>normalizeBarcode(u.barcode));
   const chosen=(x.unitIds||[]).map(id=>available.find(u=>u.id===id)).filter(Boolean).slice(0,x.qty);
   for(const u of available){if(chosen.length>=x.qty)break;if(!chosen.some(v=>v.id===u.id))chosen.push(u);}
   if(chosen.length!==x.qty)throw Error('تعداد بارکدهای آماده برای '+p.name+' کافی نیست.');
