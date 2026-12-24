@@ -1458,6 +1458,26 @@ function showPrimaryStorageError(error){
  if(!box){box=document.createElement('div');box.id='primaryStorageNotice';box.style.cssText='position:sticky;top:0;z-index:20000;margin:8px;padding:14px;border:2px solid #b91c1c;border-radius:12px;background:#fff1f2;color:#991b1b;font:13px/2 Tahoma;text-align:center';document.body.insertBefore(box,document.body.firstChild);}
  box.textContent='هشدار مهم: ذخیره‌سازی اصلی ارزان‌پوش با خطا روبه‌رو شده است. فعلاً عملیات ثبت، فروش و ویرایش را متوقف کنید و از بخش پشتیبان‌گیری فایل JSON بگیرید. خطا: '+(error&&error.message?error.message:'نامشخص');
 }
+async function ensureSyncBootstrap(){
+ if(!syncJournalReady||!syncDeviceId)return false;
+ const d=await openPrimaryDB();
+ const state=await new Promise((resolve,reject)=>{
+  const tx=d.transaction(PRIMARY_STORE,'readonly'),req=tx.objectStore(PRIMARY_STORE).get(SYNC_STATE_RECORD_ID);
+  let value=null;req.onsuccess=()=>{value=req.result||null;};
+  tx.oncomplete=()=>{d.close();resolve(value);};
+  tx.onerror=()=>{d.close();reject(tx.error||Error('بررسی شروع همگام‌سازی ناموفق بود'));};
+ });
+ if(!state||Number(state.lastSequence)>0||(Array.isArray(state.outbox)&&state.outbox.length))return false;
+ const current=JSON.parse(JSON.stringify(db)),base=JSON.parse(JSON.stringify(current));
+ const bootstrapCollections=Object.keys(current).filter(key=>Array.isArray(current[key]));
+ bootstrapCollections.forEach(key=>{base[key]=[];});
+ if(current.cash&&typeof current.cash==='object')base.cash={opening:0,day:''};
+ const delta=window.ArzanPooshSyncJournal.createDelta(JSON.stringify(base),JSON.stringify(current));
+ if(!delta)return false;
+ delta.bootstrap=true;delta.bootstrapCollections=bootstrapCollections;
+ await primaryPut(JSON.stringify(current),delta);
+ return true;
+}
 async function initializePrimaryStorage(){
  try{await ensureSyncDeviceIdentity();}catch(syncError){syncJournalReady=false;console.warn('ArzanPoosh local sync journal unavailable; normal local storage remains active:',syncError);}
  const row=await primaryGet();
@@ -1466,6 +1486,7 @@ async function initializePrimaryStorage(){
   if(!backupDataShapeValid(parsed))throw Error('ساختار اطلاعات ذخیره‌شده در IndexedDB معتبر نیست؛ نسخه قبلی حفظ شد');
   db={...db,...parsed};normalizeDB();lastSavedDB=JSON.stringify(db);
   primaryStorageReady=true;
+  try{await ensureSyncBootstrap();}catch(syncError){syncJournalReady=false;console.warn('Initial sync snapshot was not journaled:',syncError);}
   return {migrated:false,bytes:row.bytes||new Blob([row.serialized]).size};
  }
  // اولین اجرا یا مهاجرت: منبع فعلی localStorage تا زمان تأیید کامل دست‌نخورده می‌ماند.
@@ -1476,6 +1497,7 @@ async function initializePrimaryStorage(){
  if(!verify||verify.serialized!==serialized)throw Error('تأیید صحت انتقال اطلاعات به IndexedDB ناموفق بود؛ نسخه localStorage حفظ شد');
  lastSavedDB=serialized;
  primaryStorageReady=true;
+ try{await ensureSyncBootstrap();}catch(syncError){syncJournalReady=false;console.warn('Initial sync snapshot was not journaled:',syncError);}
  try{localStorage.removeItem(KEY);OLDKEYS.forEach(k=>localStorage.removeItem(k));}catch(e){}
  return {migrated:true,bytes:new Blob([serialized]).size};
 }
