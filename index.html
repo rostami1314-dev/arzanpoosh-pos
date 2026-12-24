@@ -810,7 +810,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="card" id="stockSearchCard">
 <h3>جستجوی کالا و انبار</h3>
 <div class="row"><input id="pSearch" placeholder="نام، بارکد، رنگ، سایز..." oninput="renderProducts()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pSearch')">📷</button></div>
-<div class="card" style="background:#f8fafc;margin:10px 0;padding:12px"><b>بانک بارکد ارزان‌پوش</b><div id="barcodeBankSummary" class="muted" style="margin:7px 0">در حال محاسبه...</div><small class="muted">سری اول ۵۰۰۰ بارکد یکتا؛ هر زمان لازم شد می‌توانی ۵۰۰۰ عدد دیگر اضافه کنی.</small><button class="action purple" type="button" onclick="addBarcodeBankSeries()">افزودن ۵۰۰۰ بارکد جدید</button></div><input id="barcodeAssignScanInput" type="text" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px" aria-hidden="true"><div id="pList"></div>
+<div class="card" style="background:#f8fafc;margin:10px 0;padding:12px"><b>بانک بارکد ارزان‌پوش</b><div id="barcodeBankSummary" class="muted" style="margin:7px 0">در حال محاسبه...</div><small class="muted">بارکدها فقط از بانک آزاد اختصاص داده می‌شوند؛ هنگام ثبت کالا یا فروش، برنامه شماره تازه تولید نمی‌کند. اگر لازم بود، خودت یک سری به بانک اضافه کن.</small><button class="action purple" type="button" onclick="addBarcodeBankSeries()">افزودن سری ۵۰۰۰تایی به بانک</button></div><input id="barcodeAssignScanInput" type="text" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px" aria-hidden="true"><div id="pList"></div>
 </div>
 
 <div class="card" id="stockAdjustCard">
