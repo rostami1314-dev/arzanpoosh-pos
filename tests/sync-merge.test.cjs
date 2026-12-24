@@ -30,7 +30,7 @@ test('financial append-only rows cannot be edited or deleted remotely',()=>{
  const delta=createDelta(before,after);
  const result=applyDelta({products:[],sales:[{id:'s1',total:100}],cash:{opening:0},settings:{pin:'local'}},delta);
  assert.equal(result.ok,false);
- assert.ok(result.conflicts.some(x=>x.type==='append-only-collection-without-stable-ids'));
+ assert.ok(result.conflicts.some(x=>x.type==='append-only-record-modification'));
 });
 test('root changes require unchanged base and settings are protected',()=>{
  const before=snapshot([],[],{opening:0});
@@ -52,5 +52,5 @@ test('append-only collections cannot be replaced with deleted or edited records'
  const delta=createDelta(JSON.stringify({cashClosings:[{day:'a'}]}),JSON.stringify({cashClosings:[]}));
  const result=applyDelta({cashClosings:[{day:'a'}]},delta);
  assert.equal(result.ok,false);
- assert.ok(result.conflicts.some(x=>x.type==='append-only-record-modification'));
+ assert.ok(result.conflicts.some(x=>x.type==='append-only-collection-without-stable-ids'));
 });
