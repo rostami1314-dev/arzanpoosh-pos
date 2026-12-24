@@ -7,7 +7,8 @@ const APP_FILES = [
   "./src/sync-journal.js",
   "./src/google-drive-sync.js",
   "./src/sync-review.js",
-  "./src/sync-crypto.js"
+  "./src/sync-crypto.js",
+  "./src/sync-merge.js"
 ];
 
 self.addEventListener("message", event => {
