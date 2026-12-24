@@ -148,6 +148,55 @@ function installDriveIpc() {
     if (!syncFolderId) syncFolderId = await ensureFolder(await token(), driveHttpsFetch);
     return pullEntries(await token(), syncFolderId, driveHttpsFetch);
   });
+  ipcMain.handle('arzanpoosh-drive:backup-upload', async (event, backup) => {
+    assertTrustedSender(event);
+    if (!backup || !Array.isArray(backup.products) || !Array.isArray(backup.sales)) {
+      throw new Error('ساختار نسخه پشتیبان ارزان‌پوش معتبر نیست.');
+    }
+    const accessToken = await token();
+    const q = encodeURIComponent("name = 'arzanpoosh-backup.json' and trashed = false");
+    const listed = await driveHttpsFetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&spaces=drive&fields=files(id,name,modifiedTime)&pageSize=10', {
+      headers: { Authorization: 'Bearer ' + accessToken }
+    });
+    const listData = await listed.json();
+    const existing = Array.isArray(listData.files) ? listData.files : [];
+    const boundary = '----ArzanPooshDesktopBackup' + Date.now().toString(16);
+    const metadata = { name: 'arzanpoosh-backup.json', mimeType: 'application/json' };
+    const body = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+      JSON.stringify(metadata) + '\r\n--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+      JSON.stringify(backup) + '\r\n--' + boundary + '--';
+    const isUpdate = existing.length > 0;
+    const endpoint = isUpdate
+      ? 'https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(existing[0].id) + '?uploadType=multipart'
+      : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart';
+    const saved = await driveHttpsFetch(endpoint, {
+      method: isUpdate ? 'PATCH' : 'POST',
+      headers: { Authorization: 'Bearer ' + accessToken, 'Content-Type': 'multipart/related; boundary=' + boundary },
+      body
+    });
+    const result = await saved.json();
+    if (!result.id) throw new Error('Google Drive شناسه فایل پشتیبان را برنگرداند.');
+    return { id: result.id, name: result.name || 'arzanpoosh-backup.json' };
+  });
+  ipcMain.handle('arzanpoosh-drive:backup-download', async event => {
+    assertTrustedSender(event);
+    const accessToken = await token();
+    const q = encodeURIComponent("name = 'arzanpoosh-backup.json' and trashed = false");
+    const listed = await driveHttpsFetch('https://www.googleapis.com/drive/v3/files?q=' + q + '&spaces=drive&fields=files(id,name,modifiedTime)&pageSize=10', {
+      headers: { Authorization: 'Bearer ' + accessToken }
+    });
+    const listData = await listed.json();
+    const existing = Array.isArray(listData.files) ? listData.files : [];
+    if (!existing.length) throw new Error('فایل پشتیبان ارزان‌پوش در این حساب Google Drive پیدا نشد.');
+    const downloaded = await driveHttpsFetch('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(existing[0].id) + '?alt=media', {
+      headers: { Authorization: 'Bearer ' + accessToken }
+    });
+    const payload = await downloaded.json();
+    if (!payload || !Array.isArray(payload.products) || !Array.isArray(payload.sales)) {
+      throw new Error('ساختار فایل پشتیبان Google Drive معتبر نیست.');
+    }
+    return payload;
+  });
   ipcMain.handle('arzanpoosh-drive:sign-out', async event => {
     assertTrustedSender(event);
     syncFolderId = '';
