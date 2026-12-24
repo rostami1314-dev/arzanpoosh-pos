@@ -43,7 +43,14 @@ test('root changes require unchanged base and settings are protected',()=>{
  assert.equal(protectedResult.ok,false);
 });
 test('replace-mode arrays require exact base snapshot',()=>{
- const delta=createDelta(JSON.stringify({cashClosings:[{day:'a'}]}),JSON.stringify({cashClosings:[{day:'b'}]}));
- assert.equal(applyDelta({cashClosings:[{day:'a'}]},delta).ok,true);
- assert.equal(applyDelta({cashClosings:[{day:'c'}]},delta).ok,false);
+ const delta=createDelta(JSON.stringify({legacyCatalog:[{day:'a'}]}),JSON.stringify({legacyCatalog:[{day:'b'}]}));
+ assert.equal(applyDelta({legacyCatalog:[{day:'a'}]},delta).ok,true);
+ assert.equal(applyDelta({legacyCatalog:[{day:'c'}]},delta).ok,false);
+});
+
+test('append-only collections cannot be replaced with deleted or edited records',()=>{
+ const delta=createDelta(JSON.stringify({cashClosings:[{day:'a'}]}),JSON.stringify({cashClosings:[]}));
+ const result=applyDelta({cashClosings:[{day:'a'}]},delta);
+ assert.equal(result.ok,false);
+ assert.ok(result.conflicts.some(x=>x.type==='append-only-record-modification'));
 });
