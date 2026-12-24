@@ -2,7 +2,7 @@ name: Build Arzanpoosh Android APK
 
 on:
   push:
-    branches: [main, feature/google-drive-sync-prototype, feature/google-drive-sync-windows-integration]
+    branches: [main, feature/google-drive-sync-prototype, feature/google-drive-sync-windows-final]
   pull_request:
     branches: [main]
   workflow_dispatch:
