@@ -209,7 +209,7 @@ async function generateBatch() {
     db.barcodeBank.push.apply(db.barcodeBank, created);
     db.settings.barcodeNextSerial = seq;
     if (!save()) throw new Error('ذخیره محلی بارکدها انجام نشد.');
-    await commitCriticalMutation(snapshot, 'تولید سری بارکد');
+    if (!await commitCriticalMutation(snapshot, 'تولید سری بارکد')) throw new Error('ذخیره نهایی سری بارکد تأیید نشد؛ نسخه قبلی حفظ شد.');
     refresh();
     window.arzanLastBarcodeBatchId = batchId;
     window.arzanLastBarcodeBatchCount = count;
