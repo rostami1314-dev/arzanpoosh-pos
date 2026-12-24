@@ -1211,6 +1211,40 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <script src="./src/sync-journal.js"></script>
 <script src="./src/google-drive-sync.js"></script>
 <script src="./src/sync-review.js"></script>
+<script>
+/* Fallback داخلی برای بسته‌هایی که فایل src/sync-review.js را در WebView/Electron بارگذاری نمی‌کنند. */
+(function(root){
+ if(root.ArzanPooshSyncReview && typeof root.ArzanPooshSyncReview.analyzeBatch==='function') return;
+ const validEnvelope=entry=>!!entry&&entry.format==='arzanpoosh-local-journal-entry-v1'&&
+  typeof entry.operationId==='string'&&entry.operationId.length>0&&
+  typeof entry.deviceId==='string'&&entry.deviceId.length>0&&
+  Number.isSafeInteger(entry.sequence)&&entry.sequence>0&&entry.delta&&
+  entry.delta.format==='arzanpoosh-local-delta-v2'&&entry.delta.collections&&typeof entry.delta.collections==='object'&&!Array.isArray(entry.delta.collections)&&
+  entry.delta.rootChanges&&typeof entry.delta.rootChanges==='object'&&!Array.isArray(entry.delta.rootChanges)&&
+  entry.delta.rootBefore&&typeof entry.delta.rootBefore==='object'&&!Array.isArray(entry.delta.rootBefore)&&
+  Array.isArray(entry.delta.rootBeforeMissing)&&Array.isArray(entry.delta.deletedRootKeys);
+ function analyzeBatch(entries,localDeviceId=''){
+  const seen=new Set(),owners=new Map(),gaps=[],collisions=[],invalid=[],valid=[];
+  for(const entry of Array.isArray(entries)?entries:[]){
+   if(!validEnvelope(entry)){invalid.push(entry&&entry.operationId?String(entry.operationId):'(unknown)');continue;}
+   if(localDeviceId&&entry.deviceId===localDeviceId)continue;
+   if(seen.has(entry.operationId))continue;
+   seen.add(entry.operationId);valid.push(entry);
+   const key=entry.deviceId+':'+entry.sequence;
+   if(owners.has(key)&&owners.get(key)!==entry.operationId)collisions.push({deviceId:entry.deviceId,sequence:entry.sequence,operationIds:[owners.get(key),entry.operationId]});
+   else owners.set(key,entry.operationId);
+  }
+  const devices=new Map();
+  valid.forEach(e=>{if(!devices.has(e.deviceId))devices.set(e.deviceId,[]);devices.get(e.deviceId).push(e.sequence);});
+  for(const [deviceId,values] of devices){
+   const sorted=[...new Set(values)].sort((a,b)=>a-b);
+   for(let i=1;i<sorted.length;i++)if(sorted[i]>sorted[i-1]+1)gaps.push({deviceId,from:sorted[i-1]+1,to:sorted[i]-1,count:sorted[i]-sorted[i-1]-1});
+  }
+  return {received:valid.length,invalidCount:invalid.length,invalid,duplicateOperationIds:[],sequenceCollisions:collisions,sequenceGaps:gaps,criticalCount:valid.length,reviewRequiredCount:valid.length,entries:valid.map(e=>({operationId:e.operationId,deviceId:e.deviceId,sequence:e.sequence,requiresManualReview:true})),appliedCount:0,automaticMergeAllowed:false};
+ }
+ root.ArzanPooshSyncReview={validateEnvelope,analyzeBatch};
+})(window);
+</script>
 <script src="./src/sync-crypto.js"></script>
 <script src="./src/sync-merge.js"></script>
 <script>
