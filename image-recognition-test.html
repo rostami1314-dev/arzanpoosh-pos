@@ -100,7 +100,7 @@ function descriptor(blob){
  });
 }
 function similarity(a,b){
- const dist=(u,v)=>{let s=0;for(let i=0;i<u.length;i++)s+=Math.abs(u[i]-v[i]);return s/(2*(u.length/(u.length===192?16:u.length===128?16:1)))};
+ const dist=(u,v)=>{let s=0;for(let i=0;i<u.length;i++)s+=Math.abs(u[i]-v[i]);const bins=u.length===192?12:8;return s/(2*(u.length/bins))};
  const colorDist=dist(a.color,b.color);
  let grayDist=0;for(let i=0;i<a.gray.length;i++)grayDist+=Math.abs(a.gray[i]-b.gray[i]);grayDist/=a.gray.length;
  const edgeDist=dist(a.edge,b.edge);
