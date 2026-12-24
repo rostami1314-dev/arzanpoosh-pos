@@ -15,13 +15,13 @@ Status: isolated test integration on `feature/google-drive-sync-secure-final`. I
 ## Important limits — do not use live shop data yet
 
 1. This is still a manual encrypted relay, not automatic two-way synchronization.
-2. Remote operations are decrypted locally and saved to a separate review inbox. A manual apply action now uses a three-way base-value comparison; it applies the complete operation atomically only if all changed rows still match their recorded base values. Conflicts are left unapplied. Financial ledger collections are append-only and cannot be remotely edited or deleted.
+2. On the first run after installing this branch, an existing non-empty POS database creates one initial snapshot operation. The other device must be a fresh/empty POS database for that initial snapshot to apply. Remote operations are decrypted locally and saved to a separate review inbox. A manual apply action uses a three-way base-value comparison; it applies the complete operation atomically only if all changed rows still match their recorded base values. Conflicts are left unapplied. Financial ledger collections are append-only and cannot be remotely edited or deleted.
 3. This is not an automatic merge: every remote operation needs a manual apply action. There is no device revocation/pairing management or retention/compaction. Per-device applied sequence cursors are stored locally to enforce ordered manual apply.
 4. The journal captures serialized snapshot deltas with before-values for three-way comparison. Complete mutation coverage, cross-entity invariants, and every business workflow still need end-to-end testing.
 5. Drive filenames are not unique at the API level; simultaneous uploads can still create duplicate files. Client-side deduplication handles repeated operation tags when pulling.
 6. No real Google account or two-device Android/Windows sync test has been completed.
 7. The Windows OAuth bridge needs a Desktop OAuth client ID configured locally through the app panel. It must belong to the same Google Cloud project/app identity used by the Android Drive integration and the Drive API must be enabled.
-8. The sync journal and inbox are stored as an extra record in the existing IndexedDB `appdata` object store. The code opens the database without requesting a higher version, so this branch does not upgrade the existing POS database schema. The APK still needs the same signing key as the installed APK to update it in place; a fresh CI debug key may not match.
+8. The sync journal, inbox, per-device sequence cursor, and upload state are stored in one extra record in the existing IndexedDB `appdata` object store. The code opens the database without requesting a higher version, so this branch does not upgrade the existing POS database schema. Snapshot and journal changes are committed in the same object-store transaction. The APK still needs the same signing key as the installed APK to update it in place; a fresh CI debug key may not match.
 
 ## Windows OAuth setup
 
@@ -36,6 +36,15 @@ In the Windows app, open the backup/settings section and enter the Desktop OAuth
 ```
 
 No client ID, secret, or access token is committed to this repository. Do not upload credentials into GitHub.
+
+## First-time two-device setup
+
+1. Install the Android APK over the existing Android app only if its signing certificate matches the currently installed app; make an external JSON backup first.
+2. Install the Windows 7 x86 package. Keep its POS data empty for the first import from Android.
+3. Create a Desktop OAuth client ID in the same Google Cloud project/app identity used by Android, enable Drive API, and enter the ID in the Windows connection panel.
+4. Choose one long private phrase (at least 16 characters) and enter exactly the same phrase on both devices each time you sync. Do not lose it.
+5. Run sync on both devices. On the empty Windows device, review and apply the initial snapshot first, then process later operations in sequence.
+6. Later local changes can be sent in either direction. Each incoming operation requires manual review and a safe apply; overlapping changes are blocked rather than overwritten.
 
 ## Tests
 
