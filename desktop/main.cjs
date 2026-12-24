@@ -19,6 +19,7 @@ const MIME = {
 let server;
 let driveAuth;
 let driveConfig = { clientId: '', clientSecret: '' };
+let driveConfigError = '';
 let syncFolderId = '';
 
 function startLocalServer() {
@@ -57,7 +58,8 @@ function readDriveConfig() {
       clientSecret: typeof value.clientSecret === 'string' ? value.clientSecret.trim() : ''
     };
   } catch {
-    throw new Error('فایل تنظیمات Google OAuth معتبر نیست؛ قالب آن را طبق راهنما اصلاح کنید.');
+    driveConfigError = 'فایل تنظیمات Google OAuth معتبر نیست؛ قالب آن را طبق راهنما اصلاح کنید.';
+    return { clientId: '', clientSecret: '' };
   }
 }
 
@@ -113,7 +115,7 @@ function installDriveIpc() {
   });
   ipcMain.handle('arzanpoosh-drive:status', event => {
     assertTrustedSender(event);
-    return { configured: !!driveConfig.clientId, ...driveAuth.status() };
+    return { configured: !!driveConfig.clientId, configurationError: driveConfigError, ...driveAuth.status() };
   });
   ipcMain.handle('arzanpoosh-drive:ensure-folder', async event => {
     assertTrustedSender(event);
