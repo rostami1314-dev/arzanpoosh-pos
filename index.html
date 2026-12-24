@@ -1187,6 +1187,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 </section>
 
 </main>
+<script src="./src/sync-journal.js"></script>
 <script>
 "use strict";
 
@@ -1329,6 +1330,8 @@ function addStockMovement(product,delta,type,reason,reference=''){
 let primaryStorageReady=false,primaryStorageFailed=false,primarySaveQueue=Promise.resolve(),primarySavePending=0;
 let backupReady=false;
 const PRIMARY_DB_NAME='arzanpoosh_primary_v1',PRIMARY_STORE='appdata',PRIMARY_RECORD_ID='main';
+const SYNC_META_STORE='sync_meta',SYNC_OUTBOX_STORE='sync_outbox',SYNC_DEVICE_META_ID='device';
+let syncDeviceId='',syncSequence=0,syncJournalReady=false;
 function openPrimaryDB(){
  return new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(Error('این مرورگر از IndexedDB پشتیبانی نمی‌کند'));return;}
@@ -1336,8 +1339,8 @@ function openPrimaryDB(){
   const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);fn(value);};
   const timer=setTimeout(()=>finish(reject,Error('اتصال به پایگاه داده پس از ۸ ثانیه پاسخ نداد؛ پایگاه داده ممکن است قفل شده باشد')),8000);
   let req;
-  try{req=indexedDB.open(PRIMARY_DB_NAME,1);}catch(e){finish(reject,e);return;}
-  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(PRIMARY_STORE))d.createObjectStore(PRIMARY_STORE,{keyPath:'id'});};
+  try{req=indexedDB.open(PRIMARY_DB_NAME,2);}catch(e){finish(reject,e);return;}
+  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(PRIMARY_STORE))d.createObjectStore(PRIMARY_STORE,{keyPath:'id'});if(!d.objectStoreNames.contains(SYNC_META_STORE))d.createObjectStore(SYNC_META_STORE,{keyPath:'id'});if(!d.objectStoreNames.contains(SYNC_OUTBOX_STORE))d.createObjectStore(SYNC_OUTBOX_STORE,{keyPath:'id'});};
   req.onsuccess=()=>finish(resolve,req.result);
   req.onerror=()=>finish(reject,req.error||Error('بازکردن پایگاه داده اصلی ناموفق بود'));
   req.onblocked=()=>finish(reject,Error('پایگاه داده در برگه دیگری باز است؛ همه برگه‌های ارزان‌پوش را ببندید'));
@@ -1357,20 +1360,62 @@ function primaryGet(){
   tx.onabort=()=>finish(reject,tx.error||Error('تراکنش خواندن اطلاعات لغو شد'));
  }));
 }
-function primaryPut(serialized){
+function primaryPut(serialized,changeDraft=null){
  return openPrimaryDB().then(d=>new Promise((resolve,reject)=>{
-  let settled=false;
+  let settled=false,committedSequence=syncSequence;
   const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);try{d.close();}catch(e){}fn(value);};
   const timer=setTimeout(()=>finish(reject,Error('ذخیره اطلاعات در پایگاه داده پس از ۸ ثانیه پاسخ نداد')),8000);
   let tx;
   try{
-   tx=d.transaction(PRIMARY_STORE,'readwrite');
+   const journalEnabled=!!(changeDraft&&syncJournalReady&&syncDeviceId);
+   tx=d.transaction(journalEnabled?[PRIMARY_STORE,SYNC_META_STORE,SYNC_OUTBOX_STORE]:[PRIMARY_STORE],'readwrite');
    tx.objectStore(PRIMARY_STORE).put({id:PRIMARY_RECORD_ID,serialized,updatedAt:new Date().toISOString(),bytes:new Blob([serialized]).size});
+   if(journalEnabled){
+    const metaStore=tx.objectStore(SYNC_META_STORE),metaRequest=metaStore.get(SYNC_DEVICE_META_ID);
+    metaRequest.onsuccess=()=>{
+     const current=metaRequest.result||{id:SYNC_DEVICE_META_ID,deviceId:syncDeviceId,lastSequence:0};
+     if(current.deviceId!==syncDeviceId){tx.abort();return;}
+     committedSequence=(Number(current.lastSequence)||0)+1;
+     const createdAt=new Date().toISOString(),operationId=window.ArzanPooshSyncJournal.createOperationId();
+     const entry={id:operationId,operationId,deviceId:syncDeviceId,sequence:committedSequence,schemaVersion:1,format:'arzanpoosh-local-journal-entry-v1',createdAt,state:'queued-local',transportEnabled:false,requiresConflictReview:true,delta:changeDraft};
+     metaStore.put({...current,lastSequence:committedSequence,updatedAt:createdAt});
+     tx.objectStore(SYNC_OUTBOX_STORE).add(entry);
+    };
+   }
   }catch(error){finish(reject,error);return;}
-  tx.oncomplete=()=>finish(resolve,true);
+  tx.oncomplete=()=>{if(changeDraft&&syncJournalReady)syncSequence=committedSequence;finish(resolve,true);};
   tx.onerror=()=>finish(reject,tx.error||Error('ذخیره اطلاعات اصلی ناموفق بود'));
-  tx.onabort=()=>finish(reject,tx.error||Error('ذخیره اطلاعات اصلی لغو شد'));
+  tx.onabort=()=>finish(reject,tx.error||Error('تراکنش ذخیره اطلاعات اصلی یا دفتر تغییرات لغو شد'));
  }));
+}
+async function ensureSyncDeviceIdentity(){
+ const d=await openPrimaryDB();
+ return new Promise((resolve,reject)=>{
+  let settled=false;
+  const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);try{d.close();}catch(e){}fn(value);};
+  const timer=setTimeout(()=>finish(reject,Error('آماده‌سازی شناسه دستگاه پس از ۸ ثانیه پاسخ نداد')),8000);
+  let tx;
+  try{
+   tx=d.transaction(SYNC_META_STORE,'readwrite');
+   const store=tx.objectStore(SYNC_META_STORE),request=store.get(SYNC_DEVICE_META_ID);
+   request.onsuccess=()=>{
+    const current=request.result;
+    if(current&&typeof current.deviceId==='string'&&current.deviceId){syncDeviceId=current.deviceId;syncSequence=Number(current.lastSequence)||0;}
+    else{syncDeviceId=window.ArzanPooshSyncJournal.createDeviceId();syncSequence=0;store.put({id:SYNC_DEVICE_META_ID,deviceId:syncDeviceId,lastSequence:0,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()});}
+   };
+  }catch(error){finish(reject,error);return;}
+  tx.oncomplete=()=>{syncJournalReady=!!syncDeviceId;finish(resolve,{deviceId:syncDeviceId,lastSequence:syncSequence});};
+  tx.onerror=()=>finish(reject,tx.error||Error('ساخت شناسه دستگاه ناموفق بود'));
+  tx.onabort=()=>finish(reject,tx.error||Error('تراکنش شناسه دستگاه لغو شد'));
+ });
+}
+function getSyncJournalStats(){
+ return openPrimaryDB().then(d=>new Promise((resolve,reject)=>{
+  const tx=d.transaction([SYNC_META_STORE,SYNC_OUTBOX_STORE],'readonly'),metaReq=tx.objectStore(SYNC_META_STORE).get(SYNC_DEVICE_META_ID),countReq=tx.objectStore(SYNC_OUTBOX_STORE).count();let meta=null,count=0;
+  metaReq.onsuccess=()=>{meta=metaReq.result||null;};countReq.onsuccess=()=>{count=countReq.result||0;};
+  tx.oncomplete=()=>{d.close();resolve({deviceId:meta?.deviceId||'',lastSequence:Number(meta?.lastSequence)||0,journalEntries:count,transportEnabled:false});};
+  tx.onerror=()=>{d.close();reject(tx.error||Error('خواندن وضعیت دفتر تغییرات ناموفق بود'));};
+ });
 }
 function showPrimaryStorageError(error){
  primaryStorageFailed=true;
@@ -1379,6 +1424,7 @@ function showPrimaryStorageError(error){
  box.textContent='هشدار مهم: ذخیره‌سازی اصلی ارزان‌پوش با خطا روبه‌رو شده است. فعلاً عملیات ثبت، فروش و ویرایش را متوقف کنید و از بخش پشتیبان‌گیری فایل JSON بگیرید. خطا: '+(error&&error.message?error.message:'نامشخص');
 }
 async function initializePrimaryStorage(){
+ try{await ensureSyncDeviceIdentity();}catch(syncError){syncJournalReady=false;console.warn('ArzanPoosh local sync journal unavailable; normal local storage remains active:',syncError);}
  const row=await primaryGet();
  if(row&&typeof row.serialized==='string'){
   const parsed=JSON.parse(row.serialized);
@@ -1423,7 +1469,20 @@ function save(){
  let serialized;
  try{serialized=JSON.stringify(db);}catch(e){showPrimaryStorageError(e);return false;}
  primarySavePending++;
- primarySaveQueue=primarySaveQueue.catch(()=>{}).then(()=>primaryPut(serialized)).then(()=>{
+ primarySaveQueue=primarySaveQueue.catch(()=>{}).then(async()=>{
+  let changeDraft=null;
+  try{
+   if(syncJournalReady&&lastSavedDB&&window.ArzanPooshSyncJournal)changeDraft=window.ArzanPooshSyncJournal.createDelta(lastSavedDB,serialized);
+   await primaryPut(serialized,changeDraft);
+  }catch(journalError){
+   if(changeDraft){
+    // شکست دفتر تغییرات نباید باعث از دست رفتن ذخیره محلی شود؛ همگام‌سازی در این دستگاه غیرفعال می‌ماند.
+    syncJournalReady=false;
+    console.error('ArzanPoosh local journal paused; saving the POS snapshot without sync metadata:',journalError);
+    await primaryPut(serialized,null);
+   }else throw journalError;
+  }
+ }).then(()=>{
   // فقط آخرین snapshot که واقعاً در IndexedDB ثبت شده به‌عنوان ذخیره‌شده شناخته شود.
   lastSavedDB=serialized;
  }).catch(e=>{showPrimaryStorageError(e);throw e;}).finally(()=>{primarySavePending=Math.max(0,primarySavePending-1);});
