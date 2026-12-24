@@ -21,3 +21,20 @@ Status: isolated prototype on `feature/google-drive-sync-prototype`. It is not e
 ## Manual prototype tests
 
 Run `node --test tests/google-drive-sync.test.cjs`. Tests use mocked Drive responses and never contact a real Google account.
+
+
+## Windows OAuth bridge (test branch only)
+
+Windows now has an isolated OAuth bridge in Electron's main process. It uses the system browser, authorization-code flow with PKCE, a state-checked callback on 127.0.0.1, and Electron safeStorage encryption for the refresh token. The access token is never exposed to the renderer. The preload bridge exposes only authorize/status/folder/push/pull/sign-out operations.
+
+Before testing on Windows, the user must configure a Google Cloud **Desktop app** OAuth client and enable the Google Drive API. Place a `google-oauth.json` file in the app user-data directory (normally `%APPDATA%\\arzanpoosh-pos`) containing:
+
+```json
+{
+  "clientId": "YOUR_DESKTOP_OAUTH_CLIENT_ID"
+}
+```
+
+Do not commit the client ID file, client secret, or tokens. No OAuth client ID is included in this repository. A client secret may be added to this local file only if required by the Google Desktop client configuration.
+
+The Windows bridge is not yet connected to a user-facing sync screen, and remote operations are not applied to POS data. The existing Android Drive backup and its `arzanpoosh-backup.json` file are unchanged.
