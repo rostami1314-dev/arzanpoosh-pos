@@ -8,11 +8,11 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.PluginMethod;
 import androidx.work.Constraints;
 import androidx.work.ExistingPeriodicWorkPolicy;
-import androidx.work.NetworkType;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -48,6 +48,36 @@ public class BackgroundBackupPlugin extends Plugin {
         result.put("scheduled", true);
         result.put("intervalHours", 6);
         call.resolve(result);
+    }
+
+    @PluginMethod
+    public void getLatestBackup(PluginCall call) {
+        File folder = new File(getContext().getFilesDir(), "arzanpoosh-backups");
+        File[] backups = folder.listFiles((dir, name) -> name.startsWith("arzanpoosh-") && name.endsWith(".json"));
+        if (backups == null || backups.length == 0) {
+            call.reject("هنوز نسخه پشتیبان زمان‌بندی‌شده‌ای ساخته نشده است.");
+            return;
+        }
+        File latest = backups[0];
+        for (File candidate : backups) {
+            if (candidate.lastModified() > latest.lastModified()) latest = candidate;
+        }
+        try (FileInputStream input = new FileInputStream(latest)) {
+            byte[] bytes = new byte[(int) latest.length()];
+            int offset = 0;
+            while (offset < bytes.length) {
+                int count = input.read(bytes, offset, bytes.length - offset);
+                if (count < 0) break;
+                offset += count;
+            }
+            JSObject result = new JSObject();
+            result.put("json", new String(bytes, 0, offset, StandardCharsets.UTF_8));
+            result.put("fileName", latest.getName());
+            result.put("createdAt", latest.lastModified());
+            call.resolve(result);
+        } catch (Exception error) {
+            call.reject("خواندن نسخه پشتیبان زمان‌بندی‌شده ناموفق بود: " + error.getMessage(), error);
+        }
     }
 
     @PluginMethod
