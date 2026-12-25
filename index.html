@@ -4604,6 +4604,10 @@ async function transferRecycledBarcode(){
  }catch(error){db=JSON.parse(snapshot);normalizeDB();refresh();alert('انتقال بارکد انجام نشد و اطلاعات قبلی حفظ شد: '+(error.message||'خطای نامشخص'));}
 }
 
+// Dedicated IndexedDB database for automatic internal backups.
+const BACKUP_DB_NAME='arzanpoosh_internal_backups_v1';
+const BACKUP_STORE='dailyBackups';
+
 function openBackupDB(){
  return new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(Error('IndexedDB پشتیبانی نمی‌شود'));return;}
