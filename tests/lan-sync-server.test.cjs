@@ -72,3 +72,21 @@ test('journal survives server restart', async t => {
   await second.stop();
   fs.rmSync(dir, { recursive: true, force: true });
 });
+
+test('failed journal persistence does not poison the queue or accept lost entries', async t => {
+  const { base, auth, filePath } = await setup(t);
+  fs.mkdirSync(filePath);
+  const entry = makeEnvelope('retry-after-disk-error');
+  const failed = await fetch(base + '/v1/push', {
+    method: 'POST', headers: auth, body: JSON.stringify({ entries: [entry] })
+  });
+  assert.equal(failed.status, 500);
+  fs.rmSync(filePath, { recursive: true, force: true });
+  const retried = await fetch(base + '/v1/push', {
+    method: 'POST', headers: auth, body: JSON.stringify({ entries: [entry] })
+  });
+  assert.equal(retried.status, 200);
+  assert.equal((await retried.json()).accepted.length, 1);
+  const pulled = await fetch(base + '/v1/pull?after=0', { headers: { Authorization: auth.Authorization } });
+  assert.equal((await pulled.json()).entries.length, 1);
+});
