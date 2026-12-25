@@ -1237,13 +1237,14 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
    if(owners.has(key)&&owners.get(key)!==entry.operationId)collisions.push({deviceId:entry.deviceId,sequence:entry.sequence,operationIds:[owners.get(key),entry.operationId]});
    else owners.set(key,entry.operationId);
   }
+  const invalidDetails=invalid.map(operationId=>({operationId,reasons:['invalid-envelope']}));
   const devices=new Map();
   valid.forEach(e=>{if(!devices.has(e.deviceId))devices.set(e.deviceId,[]);devices.get(e.deviceId).push(e.sequence);});
   for(const [deviceId,values] of devices){
    const sorted=[...new Set(values)].sort((a,b)=>a-b);
    for(let i=1;i<sorted.length;i++)if(sorted[i]>sorted[i-1]+1)gaps.push({deviceId,from:sorted[i-1]+1,to:sorted[i]-1,count:sorted[i]-sorted[i-1]-1});
   }
-  return {received:valid.length,invalidCount:invalid.length,invalid,duplicateOperationIds:[],sequenceCollisions:collisions,sequenceGaps:gaps,criticalCount:valid.length,reviewRequiredCount:valid.length,entries:valid.map(e=>({operationId:e.operationId,deviceId:e.deviceId,sequence:e.sequence,requiresManualReview:true})),appliedCount:0,automaticMergeAllowed:false};
+  return {received:valid.length,invalidCount:invalid.length,invalid,invalidDetails,duplicateOperationIds:[],sequenceCollisions:collisions,sequenceGaps:gaps,criticalCount:valid.length,reviewRequiredCount:valid.length,entries:valid.map(e=>({operationId:e.operationId,deviceId:e.deviceId,sequence:e.sequence,requiresManualReview:true})),appliedCount:0,automaticMergeAllowed:false};
  }
  root.ArzanPooshSyncReview={validateEnvelope:validEnvelope,analyzeBatch};
 })(window);
@@ -6776,7 +6777,8 @@ async function runDriveSyncPrototype(){
   const received=await saveRemoteSyncInbox(validRemote,syncDeviceId);
   const stats=await getSyncJournalStats();
   $('driveSyncCounts').textContent='ارسال‌شده در این نوبت: '+uploaded+' | تغییرات جدید دستگاه دیگر: '+received+' | نیازمند بررسی: '+review.reviewRequiredCount+' | شکاف احتمالی دفتر: '+review.sequenceGaps.length+' | تعارض شماره ترتیبی: '+review.sequenceCollisions.length+' | بسته نامعتبر: '+review.invalidCount+' | خطای رمزگشایی: '+decryptErrors.length+' | در انتظار ارسال: '+stats.pendingUploads+' | دریافتی ذخیره‌شده: '+stats.inboxEntries;
-  const issueDetails=[...review.invalidDetails.map(x=>x.operationId+': '+x.reasons.join(',')),...decryptErrors.map(x=>'رمزگشایی: '+x)].slice(0,4);
+  const invalidDetails=Array.isArray(review.invalidDetails)?review.invalidDetails:[];
+  const issueDetails=[...invalidDetails.map(x=>x.operationId+': '+(Array.isArray(x.reasons)?x.reasons.join(','):'invalid-envelope')),...decryptErrors.map(x=>'رمزگشایی: '+x)].slice(0,4);
   driveSyncStatus('انتقال رمزگذاری‌شده انجام شد. بسته نامعتبر: '+review.invalidCount+'؛ خطای رمزگشایی: '+decryptErrors.length+'. تغییرات معتبر در صندوق بررسی ذخیره شدند.'+(issueDetails.length?' جزئیات: '+issueDetails.join(' | '):''));
   await renderSyncInboxList();
  }catch(error){
