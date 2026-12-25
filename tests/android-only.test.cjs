@@ -17,6 +17,17 @@ test('local IndexedDB persistence remains independent of sync journal', () => {
   assert.match(html, /await primaryPut\(serialized\)/);
 });
 
+test('internal backups are timestamped every six hours and retain seven days', () => {
+  assert.match(html, /let backupReady=false,backupRunPromise=null/);
+  assert.match(html, /indexedDB\.open\(BACKUP_DB_NAME,2\)/);
+  assert.match(html, /createObjectStore\('scheduledBackups',\{keyPath:'id'\}\)/);
+  assert.match(html, /6\*60\*60\*1000/);
+  assert.match(html, /rows\.slice\(28\)/);
+  assert.match(html, /setInterval\(\(\)=>\{if\(!document\.hidden&&backupReady\)autoBackupAfterSave\(\);\},15\*60\*1000\)/);
+  assert.match(fs.readFileSync('src/android/BackgroundBackupPlugin.java', 'utf8'), /LocalBackupWorker\.class, 6, TimeUnit\.HOURS/);
+  assert.match(fs.readFileSync('src/android/LocalBackupWorker.java', 'utf8'), /for \(int i = 28; i < backups\.length; i\+\+\)/);
+});
+
 test('Android Google Drive backup and restore remain available', () => {
   assert.match(html, /async function connectAndBackupDrive\(/);
   assert.match(html, /async function restoreFromDrive\(/);
