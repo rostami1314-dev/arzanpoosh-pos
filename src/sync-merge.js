@@ -80,13 +80,20 @@ function applyDelta(currentState,delta){
   const uniqueFields=UNIQUE_FIELDS[key]||[];
   for(const field of uniqueFields){
    const seen=new Map();
+   // Index local unique values once. Re-scanning the full local collection for
+   // every incoming barcode makes large bootstrap merges quadratic.
+   const localOwners=new Map();
+   for(const local of rows){
+    const value=canonicalUnique(local&&local[field],field);
+    if(value&&!localOwners.has(value))localOwners.set(value,local);
+   }
    for(const row of change.upsert){
     const value=canonicalUnique(row&&row[field],field);if(!value)continue;
     const owner=seen.get(value);
     if(owner&&owner!==String(row.id)){conflicts.push({type:'incoming-unique-value-collision',collection:key,field,value});safe=false;break;}
     seen.set(value,String(row.id));
-    const localOwner=rows.find(local=>canonicalUnique(local&&local[field],field)===value&&String(local.id)!==String(row.id));
-    if(localOwner){
+    const localOwner=localOwners.get(value);
+    if(localOwner&&String(localOwner.id)!==String(row.id)){
      if(key==='barcodeAssignments'&&String(localOwner.unitId||'')===String(row.unitId||''))continue;
      conflicts.push({type:'unique-value-collision',collection:key,field,value});safe=false;break;
     }
