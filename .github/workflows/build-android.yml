@@ -2,7 +2,7 @@ name: Build Arzanpoosh Android APK
 
 on:
   push:
-    branches: [main, feature/google-drive-sync-prototype, feature/google-drive-sync-windows-final, feature/google-drive-sync-secure-final]
+    branches: [main, feature/google-drive-sync-prototype, feature/google-drive-sync-windows-final, feature/google-drive-sync-secure-final, fix/final-release-hardening-1.0.6]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -42,7 +42,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
       - name: Install Capacitor
-        run: npm install
+        run: npm ci
 
       - name: Test offline sync journal primitives
         run: node --test tests/sync-journal.test.cjs
@@ -93,8 +93,8 @@ jobs:
           p.write_text(updated)
           app_gradle = Path("android/app/build.gradle")
           app_text = app_gradle.read_text()
-          app_text, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>6", app_text, count=1)
-          app_text, name_count = re.subn(r"(versionName\s+['\"])[^'\"]+(['\"])", r"\g<1>1.0.5\2", app_text, count=1)
+          app_text, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>7", app_text, count=1)
+          app_text, name_count = re.subn(r"(versionName\s+['\"])[^'\"]+(['\"])", r"\g<1>1.0.6\2", app_text, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not set Android versionCode/versionName for the update.")
           app_gradle.write_text(app_text)
