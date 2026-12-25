@@ -4810,6 +4810,9 @@ async function initializeDailyBackup(){
  }
 }
 
+setInterval(()=>{if(!document.hidden&&backupReady)autoBackupAfterSave();},15*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&backupReady)autoBackupAfterSave();});
+
 async function prepareFreshStart(){
  if(!primaryStorageReady)return alert('ذخیره‌سازی اصلی هنوز آماده نیست؛ پاک‌سازی انجام نشد.');
  if(primaryStorageFailed)return alert('ذخیره‌سازی خطا دارد؛ ابتدا مشکل را برطرف کنید.');
