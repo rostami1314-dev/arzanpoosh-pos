@@ -7,11 +7,9 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { createLanSyncServer } = require('../desktop/lan-sync-server.cjs');
 
-const makeEntry = (id, deviceId = 'device-a', sequence = 1) => ({
-  id, operationId: id, deviceId, sequence, schemaVersion: 2,
-  format: 'arzanpoosh-local-journal-entry-v1', createdAt: new Date().toISOString(),
-  state: 'queued-local', transportEnabled: false, requiresConflictReview: true,
-  delta: { format: 'arzanpoosh-local-delta-v2', collections: {}, rootChanges: {}, rootBefore: {}, rootBeforeMissing: [], deletedRootKeys: [] }
+const makeEnvelope = id => ({
+  format: 'arzanpoosh-encrypted-operation-v1', version: 1,
+  operationTag: id.padEnd(64, 'a').slice(0, 64), iv: 'AAAAAAAAAAAAAAAA', ciphertext: 'A'.repeat(32)
 });
 
 async function setup(t) {
@@ -35,15 +33,15 @@ test('health endpoint is available without exposing journal data', async t => {
 
 test('push requires bearer token and rejects malformed journal entries', async t => {
   const { base, auth } = await setup(t);
-  const denied = await fetch(base + '/v1/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entries: [makeEntry('op-1')] }) });
+  const denied = await fetch(base + '/v1/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entries: [makeEnvelope('op-1')] }) });
   assert.equal(denied.status, 401);
-  const invalid = await fetch(base + '/v1/push', { method: 'POST', headers: auth, body: JSON.stringify({ entries: [{ operationId: 'bad' }] }) });
+  const invalid = await fetch(base + '/v1/push', { method: 'POST', headers: auth, body: JSON.stringify({ entries: [{ operationTag: 'bad' }] }) });
   assert.equal(invalid.status, 400);
 });
 
 test('push is idempotent and pull uses a durable cursor', async t => {
   const { base, auth, filePath } = await setup(t);
-  const payload = { entries: [makeEntry('op-1'), makeEntry('op-2', 'device-b', 1)] };
+  const payload = { entries: [makeEntry('op-1'), makeEnvelope('op-2')] };
   const first = await fetch(base + '/v1/push', { method: 'POST', headers: auth, body: JSON.stringify(payload) });
   assert.equal(first.status, 200);
   assert.equal((await first.json()).accepted.length, 2);
@@ -64,7 +62,7 @@ test('journal survives server restart', async t => {
   const a = await first.start(0, '127.0.0.1');
   await fetch('http://127.0.0.1:' + a.port + '/v1/push', {
     method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ entries: [makeEntry('durable-op')] })
+    body: JSON.stringify({ entries: [makeEnvelope('durable-op')] })
   });
   await first.stop();
   const second = createLanSyncServer({ token, filePath });
