@@ -11,7 +11,7 @@
     "android:bundle-voice": "esbuild src/native-voice.js --bundle --format=iife --target=es2020 --outfile=www/native-voice.js",
     "android:bundle-drive": "esbuild src/native-drive.js --bundle --format=iife --target=es2020 --outfile=www/native-drive.js",
     "windows:dev": "electron .",
-    "windows:dist": "electron-builder --win nsis --ia32 --publish never",
+    "windows:dist": "electron-builder --windows nsis:ia32 --publish never",
     "test": "node --test tests/*.test.cjs"
   },
   "dependencies": {
