@@ -1,6 +1,6 @@
 {
   "name": "arzanpoosh-pos",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "private": true,
   "description": "Arzan Poosh offline retail POS for Android and Windows",
   "main": "desktop/main.cjs",
