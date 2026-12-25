@@ -136,3 +136,16 @@ test('two-device bootstrap is symmetric and preserves both barcode banks and ind
  }
  assert.equal(onWindows.state.settings.pin,'local');assert.equal(onAndroid.state.settings.pin,'local');
 });
+
+test('large barcode-bank bootstrap validates unique values without quadratic rescans',()=>{
+ const incoming=Array.from({length:5000},(_,i)=>({id:'remote-'+i,barcode:String(6300000000000+i),status:'free'}));
+ const local=Array.from({length:5000},(_,i)=>({id:'local-'+i,barcode:String(6400000000000+i),status:'free'}));
+ const before=JSON.stringify({barcodeBank:[]});
+ const after=JSON.stringify({barcodeBank:incoming});
+ const delta=createDelta(before,after);
+ delta.bootstrap=true;
+ delta.bootstrapCollections=['barcodeBank'];
+ const result=applyDelta({barcodeBank:local},delta);
+ assert.equal(result.ok,true,JSON.stringify(result.conflicts));
+ assert.equal(result.state.barcodeBank.length,10000);
+});
