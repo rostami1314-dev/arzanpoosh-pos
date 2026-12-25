@@ -6,6 +6,7 @@ on:
       - feature/google-drive-sync-secure-final
       - fix/final-release-hardening-1.0.6
       - feat/local-lan-sync-prototype
+      - feat/android-web-windows-lan-architecture
   pull_request:
     branches:
       - main
@@ -32,6 +33,8 @@ jobs:
         run: |
           node --check desktop/main.cjs
           node --check desktop/lan-sync-server.cjs
+          node --check desktop/web-host-server.cjs
+          node --check desktop/web-host.cjs
           node --check desktop/preload.cjs
           node --check desktop/google-drive-auth.cjs
           node --check src/sync-journal.js
