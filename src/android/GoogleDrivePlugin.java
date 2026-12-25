@@ -68,7 +68,7 @@ public class GoogleDrivePlugin extends Plugin {
             JSONArray files = listed.optJSONArray("files");
             if (files != null && files.length() > 0) {
                 String id = files.getJSONObject(0).optString("id", "");
-                if (!id.isEmpty()) return new JSObject().put("folderId", id);
+                if (!id.isEmpty()) { JSObject response = new JSObject(); response.put("folderId", id); return response; }
             }
             JSONObject metadata = new JSONObject();
             metadata.put("name", FOLDER_NAME);
@@ -76,7 +76,7 @@ public class GoogleDrivePlugin extends Plugin {
             JSONObject created = new JSONObject(request(API + "/files?fields=id,name", token, "POST", "application/json; charset=UTF-8", metadata.toString()));
             String id = created.optString("id", "");
             if (id.isEmpty()) throw new Exception("Google Drive شناسه پوشه همگام‌سازی را برنگرداند.");
-            return new JSObject().put("folderId", id);
+            JSObject response = new JSObject(); response.put("folderId", id); return response;
         });
     }
 
@@ -94,7 +94,7 @@ public class GoogleDrivePlugin extends Plugin {
             JSONObject listed = new JSONObject(request(API + "/files?q=" + q + "&spaces=drive&fields=files(id,name)&pageSize=10", token, "GET", null, null));
             JSONArray files = listed.optJSONArray("files");
             if (files != null && files.length() > 0) {
-                return new JSObject().put("uploaded", false).put("duplicate", true).put("fileId", files.getJSONObject(0).optString("id", ""));
+                JSObject response = new JSObject(); response.put("uploaded", false); response.put("duplicate", true); response.put("fileId", files.getJSONObject(0).optString("id", "")); return response;
             }
             JSONObject metadata = new JSONObject();
             metadata.put("name", name);
@@ -110,7 +110,7 @@ public class GoogleDrivePlugin extends Plugin {
                 "multipart/related; boundary=" + boundary, body));
             String fileId = saved.optString("id", "");
             if (fileId.isEmpty()) throw new Exception("Google Drive ارسال عملیات را تأیید نکرد.");
-            return new JSObject().put("uploaded", true).put("duplicate", false).put("fileId", fileId);
+            JSObject response = new JSObject(); response.put("uploaded", true); response.put("duplicate", false); response.put("fileId", fileId); return response;
         });
     }
 
@@ -144,7 +144,7 @@ public class GoogleDrivePlugin extends Plugin {
                 .thenComparingLong(item -> item.optLong("sequence", 0)));
             JSArray result = new JSArray();
             for (JSONObject entry : entries) result.put(entry);
-            return new JSObject().put("entries", result);
+            JSObject response = new JSObject(); response.put("entries", result); return response;
         });
     }
 
