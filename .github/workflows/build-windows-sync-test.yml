@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: 20
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Check desktop JavaScript syntax
         run: |
           node --check desktop/main.cjs
