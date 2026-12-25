@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: dependency-lock-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lock-audit-test:
     runs-on: ubuntu-latest
@@ -38,6 +42,7 @@ jobs:
             echo "package-lock.json is already current."
           else
             git commit -m "chore: lock audited release dependencies"
+            git pull --rebase origin "$BRANCH_NAME"
             git push origin "HEAD:${BRANCH_NAME}"
           fi
       - name: Validate clean reproducible install
