@@ -29,7 +29,7 @@ const checks = [
   ['ساخت APK در workflow', workflow.includes('npx cap add android') && workflow.includes('assembleDebug') && workflow.includes('upload-artifact@v4')],
   ['حذف کامل اثر انگشت و حفظ ورود با رمز چهاررقمی', !fs.existsSync('src/native-biometric.js') && !fs.existsSync('src/android/BiometricAuthPlugin.java') && !html.includes('useBiometricToggle') && !html.includes('ArzanPooshBiometric') && /رمز ۴ رقمی ارزان‌پوش را وارد کنید/.test(html)],
   ['Secure four-digit PIN fallback', /PBKDF2/.test(html) && /pinHash/.test(html) && /120000/.test(html)],
-  ['Internal backup database constants', /const BACKUP_DB_NAME=/.test(html) && /const BACKUP_STORE=/.test(html)],
+  ['Internal backup database globals and store references', /window\.BACKUP_DB_NAME=/.test(html) && /window\.BACKUP_STORE=/.test(html) && /indexedDB\.open\(window\.BACKUP_DB_NAME,2\)/.test(html) && /objectStoreNames\.contains\(window\.BACKUP_STORE\)/.test(html) && /createObjectStore\(window\.BACKUP_STORE,\{keyPath:'day'\}\)/.test(html)],
   ['Six-hour Android background backup', backgroundBackupPlugin.includes('PeriodicWorkRequest') && backgroundBackupPlugin.includes('6, TimeUnit.HOURS') && backgroundBackupWorker.includes('arzanpoosh-backups') && backgroundBackupBridge.includes("registerPlugin('BackgroundBackup')") && fs.readFileSync('src/android/MainActivity.java','utf8').includes('BackgroundBackupPlugin.class') && workflow.includes('work-runtime:2.10.0')],
   ['Wired barcode scanner removed', !fs.existsSync('src/usb-barcode-scanner.js') && !html.includes('بارکدخوان سیمی') && !workflow.includes('usb-barcode-scanner')],
   ['صحت نحوی همه اسکریپت‌های درون صفحه', inlineScripts.length > 0]
