@@ -1,9 +1,14 @@
-const CACHE_NAME = "arzanpoosh-offline-v118";
+const CACHE_NAME = "arzanpoosh-offline-v122";
 
 const APP_FILES = [
   "./",
   "./index.html",
-  "./manifest.json"
+  "./manifest.json",
+  "./src/sync-journal.js",
+  "./src/google-drive-sync.js",
+  "./src/sync-review.js",
+  "./src/sync-crypto.js",
+  "./src/sync-merge.js"
 ];
 
 self.addEventListener("message", event => {

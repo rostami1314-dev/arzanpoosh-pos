@@ -1,4 +1,4 @@
-const CACHE_NAME = 'arzanpoosh-v1';
+const CACHE_NAME = 'arzanpoosh-v2';
 
 self.addEventListener('install', event => {
   self.skipWaiting();

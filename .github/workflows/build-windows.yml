@@ -1,0 +1,59 @@
+name: Build verified Arzan Poosh Windows 7 x86 sync package
+on:
+  # Rebuild the release installer for the current sync release.
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/google-drive-sync-secure-final
+      - fix/final-release-hardening-1.0.6
+    paths:
+      - 'desktop/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'index.html'
+      - 'manifest.json'
+      - '.github/workflows/build-windows.yml'
+permissions:
+  contents: write
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm ci
+      - name: Run sync and OAuth test suite
+        run: |
+          node --test tests/sync-journal.test.cjs
+          node --test tests/google-drive-sync.test.cjs
+          node --test tests/google-drive-auth.test.cjs
+          node --test tests/sync-review.test.cjs
+          node --test tests/sync-crypto.test.cjs
+          node --test tests/sync-merge.test.cjs
+          node --test tests/sync-e2e.test.cjs
+      - name: Build Windows installer
+        run: npm run windows:dist
+      - name: Verify installer
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem dist -Recurse -File
+          $files | ForEach-Object { Write-Host "$($_.FullName) $($_.Length)" }
+          $installer = $files | Where-Object { $_.Extension -eq '.exe' -and $_.FullName -notmatch 'win-ia32-unpacked' } | Select-Object -First 1
+          if (-not $installer) { throw 'NSIS Windows installer was not generated; see the file listing above.' }
+          Write-Host "Installer: $($installer.FullName)"
+          Write-Host "Size: $($installer.Length) bytes"
+      - name: Upload Windows installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arzanpoosh-windows7-x86-1.0.6
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
