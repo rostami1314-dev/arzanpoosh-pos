@@ -1,29 +1,21 @@
-name: Arzan Poosh release quality gates
+name: Arzan Poosh Android quality gates
 
 on:
   push:
     branches:
-      - feature/google-drive-sync-secure-final
-      - fix/final-release-hardening-1.0.6
-      - feat/local-lan-sync-prototype
-      - feat/android-web-windows-lan-architecture
+      - main
+      - feat/android-only-cleanup
   pull_request:
     branches:
       - main
-      - fix/final-release-hardening-1.0.6
   workflow_dispatch:
-
-concurrency:
-  group: arzanpoosh-quality-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
 
-
 jobs:
   automated-tests:
-    name: Automated tests and static checks
+    name: Android-only static checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -31,45 +23,16 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Refresh Android-only dependency lock
+        run: npm install --package-lock-only --ignore-scripts
       - name: Install dependencies
         run: npm ci
       - name: Check JavaScript syntax
         run: |
-          node --check desktop/main.cjs
-          node --check desktop/lan-sync-server.cjs
-          node --check desktop/web-host-server.cjs
-          node --check desktop/web-host.cjs
-          node --check desktop/preload.cjs
-          node --check desktop/google-drive-auth.cjs
-          node --check src/sync-journal.js
-          node --check src/google-drive-sync.js
-          node --check src/sync-review.js
-          node --check src/sync-crypto.js
-          node --check src/sync-merge.js
-      - name: Run complete test suite with per-test timeout
-        run: node --test --test-timeout=120000 tests/*.test.cjs
-      - name: Execute sync merge in browser-like renderer context
-        run: node scripts/sync-merge-runtime-smoke.cjs
+          node --check src/native-drive.js
+          node --check src/native-scanner.js
+          node --check src/native-voice.js
+      - name: Run Android-only tests
+        run: npm test
       - name: Run release safety checks
         run: node scripts/release-preflight.mjs
-      - name: Verify renderer module wiring
-        run: |
-          node --input-type=commonjs <<'NODE'
-          const fs = require('node:fs');
-          const html = fs.readFileSync('index.html', 'utf8');
-          const modules = [
-            './src/sync-journal.js',
-            './src/google-drive-sync.js',
-            './src/sync-review.js',
-            './src/sync-crypto.js',
-            './src/sync-merge.js'
-          ];
-          for (const modulePath of modules) {
-            if (!html.includes(modulePath)) throw new Error('Renderer does not load ' + modulePath);
-            if (!fs.existsSync(modulePath.slice(2))) throw new Error('Missing packaged source ' + modulePath);
-          }
-          if (!html.includes('ArzanPooshSyncReview.analyzeBatch')) throw new Error('Conflict review engine is not wired.');
-          if (!html.includes('ArzanPooshSyncMerge.applyDelta')) throw new Error('Safe merge engine is not wired.');
-          console.log('PASS: all sync modules exist and are referenced by the renderer.');
-          NODE
-

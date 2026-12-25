@@ -2,18 +2,14 @@
   "name": "arzanpoosh-pos",
   "version": "1.0.6",
   "private": true,
-  "description": "Arzan Poosh offline retail POS for Android and Windows",
-  "main": "desktop/main.cjs",
+  "description": "Arzan Poosh offline retail POS for Android",
   "scripts": {
     "android:prepare": "npx cap add android",
     "android:sync": "npx cap sync android",
     "android:bundle-scanner": "esbuild src/native-scanner.js --bundle --format=iife --target=es2020 --outfile=www/native-scanner.js",
     "android:bundle-voice": "esbuild src/native-voice.js --bundle --format=iife --target=es2020 --outfile=www/native-voice.js",
     "android:bundle-drive": "esbuild src/native-drive.js --bundle --format=iife --target=es2020 --outfile=www/native-drive.js",
-    "windows:dev": "electron .",
-    "windows:dist": "electron-builder --win nsis --ia32 --publish never",
-    "test": "node --test tests/*.test.cjs",
-    "windows:web": "node desktop/web-host.cjs"
+    "test": "node --test tests/*.test.cjs"
   },
   "dependencies": {
     "@capacitor/android": "7.6.11",
@@ -23,42 +19,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "7.6.11",
-    "esbuild": "0.28.2",
-    "electron": "22.3.27",
-    "electron-builder": "26.18.1"
-  },
-  "build": {
-    "appId": "ir.arzanpoosh.store.desktop",
-    "productName": "Arzan Poosh",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "index.html",
-      "manifest.json",
-      "service-worker.js",
-      "sw.js",
-      "backup.html",
-      "barcode-8digit-test.html",
-      "src/**/*",
-      "desktop/**/*",
-      "package.json"
-    ],
-    "win": {
-      "target": [
-        "nsis"
-      ],
-      "artifactName": "ArzanPoosh-Setup-${version}-${arch}.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "Arzan Poosh"
-    },
-    "artifactName": "ArzanPoosh-Setup-${version}-${arch}.${ext}"
+    "esbuild": "0.28.2"
   },
   "overrides": {
     "tar": "^8.0.5",
