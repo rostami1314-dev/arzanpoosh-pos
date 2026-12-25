@@ -13,3 +13,7 @@ contextBridge.exposeInMainWorld('ArzanPooshDesktopDrive', Object.freeze({
   downloadBackup: () => ipcRenderer.invoke('arzanpoosh-drive:backup-download'),
   signOut: () => ipcRenderer.invoke('arzanpoosh-drive:sign-out')
 }));
+
+contextBridge.exposeInMainWorld('ArzanPooshLanSync', Object.freeze({
+  status: () => ipcRenderer.invoke('arzanpoosh-lan-sync:status')
+}));
