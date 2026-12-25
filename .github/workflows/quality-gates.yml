@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   automated-tests:
@@ -25,6 +25,18 @@ jobs:
           node-version: 20
       - name: Refresh Android-only dependency lock
         run: npm install --package-lock-only --ignore-scripts
+      - name: Commit Android-only lockfile
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/android-only-cleanup'
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git fetch origin "$GITHUB_REF_NAME"
+            git pull --rebase origin "$GITHUB_REF_NAME"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: refresh Android-only package lock"
+            git push origin HEAD:"$GITHUB_REF_NAME"
+          fi
       - name: Install dependencies
         run: npm ci
       - name: Check JavaScript syntax
