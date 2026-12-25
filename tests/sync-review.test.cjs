@@ -48,3 +48,14 @@ test('rejects malformed or legacy delta envelopes', () => {
   const result = analyzeBatch([null, {...entry('c','phone',3),sequence:0}]);
   assert.equal(result.invalidCount, 2);
 });
+
+
+test('reports precise reasons for malformed journal entries',()=>{
+  const result=analyzeBatch([
+    {...entry('bad','phone',0),format:'legacy-format'},
+    {...entry('bad-delta','phone',2),delta:{format:'arzanpoosh-local-delta-v2',collections:{products:{mode:'mystery'}},rootChanges:{},rootBefore:{},rootBeforeMissing:[],deletedRootKeys:[]}}
+  ]);
+  assert.equal(result.invalidCount,2);
+  assert.ok(result.invalidDetails.some(x=>x.reasons.includes('unsupported-entry-format')));
+  assert.ok(result.invalidDetails.some(x=>x.reasons.includes('unknown-collection-mode:products')));
+});
