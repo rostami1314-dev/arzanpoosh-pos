@@ -77,13 +77,20 @@ jobs:
       - name: Verify sync engine inside packaged app
         shell: pwsh
         run: |
-          $asarFile = Join-Path $PWD 'dist/win-ia32-unpacked/resources/app.asar'
-          if (-not (Test-Path $asarFile)) { throw 'Packaged Electron archive is missing.' }
-          $appRoot = Join-Path $env:RUNNER_TEMP 'arzanpoosh-quality-asar'
-          npx --yes @electron/asar extract $asarFile $appRoot
+          $resources = Join-Path $PWD 'dist/win-ia32-unpacked/resources'
+          if (-not (Test-Path $resources)) { throw 'Packaged Electron resources directory is missing.' }
+          Get-ChildItem $resources -Recurse -File | ForEach-Object { Write-Host $_.FullName }
+          $asarFile = Join-Path $resources 'app.asar'
+          if (Test-Path $asarFile) {
+            $appRoot = Join-Path $env:RUNNER_TEMP 'arzanpoosh-quality-asar'
+            npx --yes @electron/asar extract $asarFile $appRoot
+          } else {
+            $appRoot = Join-Path $resources 'app'
+            if (-not (Test-Path $appRoot)) { throw 'Neither app.asar nor unpacked resources/app exists.' }
+          }
           $required = @('src/sync-journal.js','src/google-drive-sync.js','src/sync-review.js','src/sync-crypto.js','src/sync-merge.js','index.html')
           foreach ($relative in $required) {
-            if (-not (Test-Path (Join-Path $appRoot $relative))) { throw "Missing from app.asar: $relative" }
+            if (-not (Test-Path (Join-Path $appRoot $relative))) { throw "Missing from packaged app: $relative" }
           }
           $html = Get-Content (Join-Path $appRoot 'index.html') -Raw
           foreach ($module in @('./src/sync-review.js','./src/sync-merge.js')) {
