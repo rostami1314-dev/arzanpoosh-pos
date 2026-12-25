@@ -1458,13 +1458,13 @@ function save(){
  try{(db.products||[]).forEach(syncProductUnits);}catch(error){showPrimaryStorageError(error);return false;}
  let serialized;
  try{serialized=JSON.stringify(db);}catch(e){showPrimaryStorageError(e);return false;}
- if(window.ArzanPooshBackgroundBackup?.saveSnapshot){window.ArzanPooshBackgroundBackup.saveSnapshot(serialized).catch(error=>console.warn("Background backup snapshot was not refreshed:",error));}
  primarySavePending++;
  primarySaveQueue=primarySaveQueue.catch(()=>{}).then(async()=>{
   await primaryPut(serialized);
  }).then(()=>{
   // فقط آخرین snapshot که واقعاً در IndexedDB ثبت شده به‌عنوان ذخیره‌شده شناخته شود.
   lastSavedDB=serialized;
+  if(window.ArzanPooshBackgroundBackup?.saveSnapshot){window.ArzanPooshBackgroundBackup.saveSnapshot(serialized).catch(error=>console.warn("Background backup snapshot was not refreshed:",error));}
  }).catch(e=>{showPrimaryStorageError(e);throw e;}).finally(()=>{primarySavePending=Math.max(0,primarySavePending-1);});
  primarySaveQueue.catch(()=>{});
  if(typeof autoBackupAfterSave==='function'&&backupReady)autoBackupAfterSave();
@@ -5085,6 +5085,7 @@ async function initializeDriveAutoBackup(){
 }
 window.addEventListener('online',()=>initializeDriveAutoBackup());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)initializeDriveAutoBackup();});
+setInterval(()=>{if(!document.hidden)initializeDriveAutoBackup();},15*60*1000);
 async function initializeNativeBackgroundBackup(){
  const bridge=window.ArzanPooshBackgroundBackup;
  if(!bridge||!window.Capacitor?.isNativePlatform?.())return;
