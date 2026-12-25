@@ -15,18 +15,18 @@ function driveMock(){
  let stored=null;
  const calls=[];
  const fetch=async(url,options={})=>{
-  const u=String(url),method=options.method||'GET';
+  const u=String(url),decoded=decodeURIComponent(u),method=options.method||'GET';
   calls.push({url:u,method});
-  if(method==='GET'&&u.includes('/files?')){
-   if(u.includes("name contains"))return response({files:stored?[{id:'remote-operation-1',createdTime:'2026-12-25T00:00:00Z'}]:[]});
-   if(u.includes("name = 'arzanpoosh-op-"))return response({files:[]});
+  if(method==='GET'&&decoded.includes('/files?')){
+   if(decoded.includes("name contains"))return response({files:stored?[{id:'remote-operation-1',createdTime:'2026-12-25T00:00:00Z'}]:[]});
+   if(decoded.includes("name = 'arzanpoosh-op-"))return response({files:[]});
   }
-  if(method==='POST'&&u.includes('uploadType=multipart')){
+  if(method==='POST'&&decoded.includes('uploadType=multipart')){
    assert.ok(options.body.includes('"format":"arzanpoosh-encrypted-operation-v1"'));
    stored=globalThis.__arzanpooshE2eEnvelope;
    return response({id:'remote-operation-1',name:'arzanpoosh-operation.json'});
   }
-  if(method==='GET'&&u.includes('/files/remote-operation-1?alt=media')){
+  if(method==='GET'&&decoded.includes('/files/remote-operation-1?alt=media')){
    assert.ok(stored,'Drive mock must contain uploaded encrypted operation');
    return response(stored);
   }
