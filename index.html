@@ -4619,7 +4619,7 @@ function openBackupDB(){
  return new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(Error('IndexedDB پشتیبانی نمی‌شود'));return;}
   const req=indexedDB.open(window.BACKUP_DB_NAME,2);
-  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(BACKUP_STORE))d.createObjectStore(window.BACKUP_STORE,{keyPath:'day'});if(!d.objectStoreNames.contains('scheduledBackups'))d.createObjectStore('scheduledBackups',{keyPath:'id'});};
+  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(window.BACKUP_STORE))d.createObjectStore(window.BACKUP_STORE,{keyPath:'day'});if(!d.objectStoreNames.contains('scheduledBackups'))d.createObjectStore('scheduledBackups',{keyPath:'id'});};
   req.onsuccess=()=>resolve(req.result);
   req.onerror=()=>reject(req.error||Error('بازکردن فضای پشتیبان ناموفق بود'));
  });
