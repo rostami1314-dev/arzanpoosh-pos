@@ -58,11 +58,11 @@ function createWebHostServer(options) {
         'application/json; charset=utf-8');
     }
     if (pathname === '/') pathname = '/index.html';
-    if (pathname.indexOf('\\\\') !== -1 || pathname.indexOf(String.fromCharCode(0)) !== -1) {
+    if (pathname.indexOf('\\') !== -1 || pathname.indexOf(String.fromCharCode(0)) !== -1) {
       return send(res, 400, 'Bad request');
     }
 
-    const relative = pathname.replace(/^\\/+/, '');
+    const relative = pathname.replace(/^\/+/, '');
     const first = relative.split('/')[0];
     if (!relative || BLOCKED_TOP_LEVEL.has(first)) return send(res, 404, 'Not found');
 
