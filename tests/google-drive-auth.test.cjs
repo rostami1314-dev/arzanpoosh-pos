@@ -35,7 +35,7 @@ test('desktop installed-app OAuth configuration is public-client PKCE and does n
   const main = fs.readFileSync(require.resolve('../desktop/main.cjs'), 'utf8');
   const renderer = fs.readFileSync(require.resolve('../index.html'), 'utf8');
   assert.match(main, /Installed desktop OAuth is a public client: PKCE protects the code exchange/);
-  assert.match(main, /JSON\.stringify\(\{ clientId: value \}\)/);
+  assert.ok(main.includes('JSON.stringify({ clientId: value }, null, 2)'));
   assert.doesNotMatch(main, /if \(!secret\) throw new Error/);
   assert.match(renderer, /saveDriveDesktopOAuthConfig/);
   assert.doesNotMatch(renderer, /driveDesktopClientSecret/);
