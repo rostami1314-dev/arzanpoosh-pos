@@ -1128,13 +1128,14 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="card backup-main-card">
 <h3>پشتیبان‌گیری و بازیابی</h3>
 <p class="muted">اطلاعات در حافظه محلی دستگاه ذخیره می‌شود. برای اطمینان، نسخه پشتیبان را مرتب نگهداری کنید.</p>
-<div id="backupAutoStatus" class="notice">پشتیبان‌گیری خودکار روزانه: در حال بررسی وضعیت...</div>
+<div id="backupAutoStatus" class="notice">پشتیبان‌گیری داخلی روزانه: در حال بررسی وضعیت...</div>
+<div id="nativeBackupStatus" class="notice" aria-live="polite">زمان‌بندی پشتیبان محلی هر ۶ ساعت در حال بررسی است...</div>
 <div class="card backup-drive-card" style="margin-top:12px">
  <h3>پشتیبان ابری Google Drive</h3>
  <div id="driveBackupStatus" class="notice" aria-live="polite">برای نگهداری یک نسخه خارج از گوشی، حساب گوگل را متصل کنید. اطلاعات محلی و حالت آفلاین همچنان فعال می‌ماند.</div>
  <button class="action green" type="button" onclick="connectAndBackupDrive()">اتصال به گوگل و پشتیبان‌گیری همین الان</button>
  <button class="action orange" type="button" onclick="restoreFromDrive()">بازیابی نسخه از Google Drive</button>
- <div class="muted">پس از اتصال موفق، برنامه روزی یک‌بار در صورت دسترسی به اینترنت نسخه پشتیبان را به‌روزرسانی می‌کند.</div>
+ <div class="muted">پس از فعال‌سازی، برنامه در صورت اتصال اینترنت و بازشدن برنامه، هر ۶ ساعت برای به‌روزرسانی نسخه Google Drive تلاش می‌کند. پشتیبان محلی زمان‌بندی‌شده حتی هنگام بسته‌بودن برنامه ادامه دارد.</div>
 </div>
 <div class="backup-quick-actions">
  <button class="action green" type="button" onclick="exportData()">دانلود فایل پشتیبان کامل (JSON)</button>
@@ -1457,6 +1458,7 @@ function save(){
  try{(db.products||[]).forEach(syncProductUnits);}catch(error){showPrimaryStorageError(error);return false;}
  let serialized;
  try{serialized=JSON.stringify(db);}catch(e){showPrimaryStorageError(e);return false;}
+ if(window.ArzanPooshBackgroundBackup?.saveSnapshot){window.ArzanPooshBackgroundBackup.saveSnapshot(serialized).catch(error=>console.warn("Background backup snapshot was not refreshed:",error));}
  primarySavePending++;
  primarySaveQueue=primarySaveQueue.catch(()=>{}).then(async()=>{
   await primaryPut(serialized);
@@ -5028,6 +5030,7 @@ async function driveUploadWithToken(token,enableAuto=true){
  if(!saved.id)throw Error('Google Drive شناسه فایل پشتیبان را برنگرداند.');
  if(enableAuto)localStorage.setItem('arzanpoosh_drive_backup_enabled_v1','1');
  localStorage.setItem('arzanpoosh_drive_backup_day_v1',today());
+ localStorage.setItem('arzanpoosh_drive_backup_time_v1',String(Date.now()));
  driveStatus('پشتیبان‌گیری Google Drive موفق بود. آخرین ذخیره: '+dateText(new Date())+'، فایل: '+DRIVE_BACKUP_FILENAME);
  return saved;
 }
@@ -5065,17 +5068,33 @@ async function restoreFromDrive(){
 }
 async function initializeDriveAutoBackup(){
  if(localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1')return;
- if(!navigator.onLine||localStorage.getItem('arzanpoosh_drive_backup_day_v1')===today())return;
+ if(!navigator.onLine)return;
+ const lastTime=Number(localStorage.getItem('arzanpoosh_drive_backup_time_v1')||0);
+ const due=lastTime>0?(Date.now()-lastTime>=6*60*60*1000):(localStorage.getItem('arzanpoosh_drive_backup_day_v1')!==today());
+ if(!due)return;
  setTimeout(async()=>{
-  if(driveBackupBusy)return;
+  if(driveBackupBusy||!navigator.onLine)return;
   driveBackupBusy=true;
   try{
    const token=await driveGetAccessToken();
    await driveUploadWithToken(token,true);
   }catch(error){
-   driveStatus('پشتیبان ابری امروز هنوز انجام نشده است. با اتصال اینترنت و لمس دکمه پشتیبان‌گیری دوباره تلاش کنید. '+(error.message||''),true);
+   driveStatus('پشتیبان ابری در تلاش بعدی برنامه دوباره انجام می‌شود. '+(error.message||''),true);
   }finally{driveBackupBusy=false;}
  },2500);
+}
+window.addEventListener('online',()=>initializeDriveAutoBackup());
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)initializeDriveAutoBackup();});
+async function initializeNativeBackgroundBackup(){
+ const bridge=window.ArzanPooshBackgroundBackup;
+ if(!bridge||!window.Capacitor?.isNativePlatform?.())return;
+ const status=$('nativeBackupStatus');
+ try{
+  const result=await bridge.schedule();
+  if(status)status.textContent=result?.scheduled?'پشتیبان محلی پس‌زمینه هر ۶ ساعت زمان‌بندی شده است؛ حداکثر ۷ نسخه در حافظه خصوصی گوشی نگهداری می‌شود.':'زمان‌بندی پشتیبان محلی تأیید نشد.';
+ }catch(error){
+  if(status)status.textContent='زمان‌بندی پشتیبان پس‌زمینه فعال نشد: '+(error.message||'خطای نامشخص');
+ }
 }
 
 /* قفل امن برنامه: PIN با PBKDF2 ذخیره می‌شود و اثر انگشت فقط در Android بررسی می‌شود. */
@@ -6355,7 +6374,7 @@ if(bootWarnings.length){
   if($('useBiometricToggle'))$('useBiometricToggle').checked=db.settings.useBiometric!==false;
   save();
   refresh();paymentFields();
-  initializeDailyBackup();updateStorageStatus();verifyStoredBackups();initializeDriveAutoBackup();
+  initializeDailyBackup();updateStorageStatus();verifyStoredBackups();initializeDriveAutoBackup();initializeNativeBackgroundBackup();
   window.addEventListener('focus',updateStorageStatus);
   updateAssistantConnectivity();
   if(result.migrated){
@@ -6379,6 +6398,7 @@ if(bootWarnings.length){
 <script src="./native-voice.js"></script>
 <script src="./native-scanner.js"></script>
 <script src="./native-drive.js"></script>
+<script src="./native-background-backup.js"></script>
 <script src="./native-biometric.js"></script>
  <script>
 window.addEventListener("load", () => {
