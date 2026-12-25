@@ -37,6 +37,8 @@ jobs:
           node --check src/sync-merge.js
       - name: Run complete test suite
         run: npm test
+      - name: Execute sync merge in browser-like renderer context
+        run: node scripts/sync-merge-runtime-smoke.cjs
       - name: Run release safety checks
         run: node scripts/release-preflight.mjs
       - name: Verify renderer module wiring
@@ -96,7 +98,9 @@ jobs:
           foreach ($module in @('./src/sync-review.js','./src/sync-merge.js')) {
             if (-not $html.Contains($module)) { throw "Renderer does not load $module" }
           }
-          Write-Host 'PASS: Windows package contains the sync modules and renderer references.'
+          node scripts/sync-merge-runtime-smoke.cjs (Join-Path $appRoot 'src/sync-merge.js')
+          if ($LASTEXITCODE -ne 0) { throw 'Packaged sync merge runtime smoke test failed.' }
+          Write-Host 'PASS: Windows package contains and executes the sync merge module in renderer context.'
       - name: Build Windows x86 installer
         run: npm run windows:dist
       - name: Verify installer
