@@ -98,7 +98,7 @@ jobs:
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not set Android versionCode/versionName for the update.")
           app_gradle.write_text(app_text)
-          print("Android minSdk=23, versionCode=6, versionName=1.0.5.")
+          print("Android minSdk=23, versionCode=7, versionName=1.0.6.")
           PY
 
       - name: Install native Google Drive authorization plugin
