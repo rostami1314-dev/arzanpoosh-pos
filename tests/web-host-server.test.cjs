@@ -53,5 +53,5 @@ test('rejects unsupported methods and traversal attempts', async t => {
 
   const base = 'http://127.0.0.1:' + address.port;
   assert.equal((await fetch(base + '/', { method: 'POST' })).status, 405);
-  assert.notEqual((await fetch(base + '/%2e%2e/package.json')).status, 200);
+  assert.notEqual((await fetch(base + '/%2e%2e%2fpackage.json')).status, 200);
 });
