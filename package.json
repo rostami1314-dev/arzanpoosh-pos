@@ -12,7 +12,8 @@
     "android:bundle-drive": "esbuild src/native-drive.js --bundle --format=iife --target=es2020 --outfile=www/native-drive.js",
     "windows:dev": "electron .",
     "windows:dist": "electron-builder --win nsis --ia32 --publish never",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "windows:web": "node desktop/web-host.cjs"
   },
   "dependencies": {
     "@capacitor/android": "7.6.11",
