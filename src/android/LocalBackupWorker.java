@@ -43,7 +43,7 @@ public class LocalBackupWorker extends Worker {
             File[] backups = folder.listFiles((dir, name) -> name.startsWith("arzanpoosh-") && name.endsWith(".json"));
             if (backups != null) {
                 Arrays.sort(backups, Comparator.comparingLong(File::lastModified).reversed());
-                for (int i = 7; i < backups.length; i++) backups[i].delete();
+                for (int i = 28; i < backups.length; i++) backups[i].delete();
             }
             return Result.success();
         } catch (Exception error) {
