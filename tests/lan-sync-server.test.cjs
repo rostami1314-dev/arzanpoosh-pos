@@ -41,7 +41,7 @@ test('push requires bearer token and rejects malformed journal entries', async t
 
 test('push is idempotent and pull uses a durable cursor', async t => {
   const { base, auth, filePath } = await setup(t);
-  const payload = { entries: [makeEntry('op-1'), makeEnvelope('op-2')] };
+  const payload = { entries: [makeEnvelope('op-1'), makeEnvelope('op-2')] };
   const first = await fetch(base + '/v1/push', { method: 'POST', headers: auth, body: JSON.stringify(payload) });
   assert.equal(first.status, 200);
   assert.equal((await first.json()).accepted.length, 2);
@@ -68,7 +68,7 @@ test('journal survives server restart', async t => {
   const second = createLanSyncServer({ token, filePath });
   const b = await second.start(0, '127.0.0.1');
   const pulled = await fetch('http://127.0.0.1:' + b.port + '/v1/pull?after=0', { headers: { Authorization: 'Bearer ' + token } });
-  assert.equal((await pulled.json()).entries[0].entry.operationId, 'durable-op');
+  assert.equal((await pulled.json()).entries[0].envelope.operationTag, 'durable-op'.padEnd(64, 'a').slice(0, 64));
   await second.stop();
   fs.rmSync(dir, { recursive: true, force: true });
 });
