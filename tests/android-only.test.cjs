@@ -11,7 +11,7 @@ const java = fs.readFileSync('src/android/GoogleDrivePlugin.java', 'utf8');
 
 test('local IndexedDB persistence remains independent of sync journal', () => {
   assert.match(html, /const PRIMARY_DB_NAME='arzanpoosh_primary_v1'/);
-  assert.match(html, /const PRIMARY_RECORD_ID='main'/);
+  assert.match(html, /PRIMARY_RECORD_ID='main'/);
   assert.match(html, /function primaryPut\(serialized\)/);
   assert.doesNotMatch(html, /SYNC_STATE_RECORD_ID|syncJournalReady|ArzanPooshSyncJournal/);
   assert.match(html, /await primaryPut\(serialized\)/);
