@@ -6772,7 +6772,7 @@ async function runDriveSyncPrototype(){
   const validRemote=remote.filter(entry=>window.ArzanPooshSyncReview.validateEnvelope(entry));
   const received=await saveRemoteSyncInbox(validRemote,syncDeviceId);
   const stats=await getSyncJournalStats();
-  $('driveSyncCounts').textContent='ارسال‌شده در این نوبت: '+uploaded+' | تغییرات جدید دستگاه دیگر: '+received+' | نیازمند بررسی: '+review.reviewRequiredCount+' | شکاف احتمالی دفتر: '+review.sequenceGaps.length+' | تعارض شماره ترتیبی: '+review.sequenceCollisions.length+' | داده نامعتبر: '+(review.invalidCount+decryptErrors.length)+' | در انتظار ارسال: '+stats.pendingUploads+' | دریافتی ذخیره‌شده: '+stats.inboxEntries;
+  $('driveSyncCounts').textContent='ارسال‌شده در این نوبت: '+uploaded+' | تغییرات جدید دستگاه دیگر: '+received+' | نیازمند بررسی: '+review.reviewRequiredCount+' | شکاف احتمالی دفتر: '+review.sequenceGaps.length+' | تعارض شماره ترتیبی: '+review.sequenceCollisions.length+' | بسته نامعتبر: '+review.invalidCount+' | خطای رمزگشایی: '+decryptErrors.length+' | در انتظار ارسال: '+stats.pendingUploads+' | دریافتی ذخیره‌شده: '+stats.inboxEntries;
   driveSyncStatus('انتقال رمزگذاری‌شده انجام شد. '+decryptErrors.length+' مورد با رمز فعلی باز نشد. تغییرات دریافتی را از صندوق بررسی، یکی‌یکی و پس از کنترل تعارض اعمال کنید.');
   await renderSyncInboxList();
  }catch(error){
