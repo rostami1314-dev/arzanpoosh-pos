@@ -12,6 +12,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f9;color:#172033;font-family:Tahoma,Arial;padding-bottom:35px}
 header{background:#172554;color:#fff;padding:15px;text-align:center;position:sticky;top:0;z-index:10}
+#appVersionTag{position:absolute;top:9px;right:10px;z-index:2;display:inline-flex;align-items:center;padding:3px 8px;border:1px solid #ffffff55;border-radius:999px;background:#ffffff18;color:#fff;font-size:10px;font-weight:700;direction:rtl;line-height:1.5;white-space:nowrap}
+@media(max-width:380px){#appVersionTag{top:7px;right:7px;font-size:9px;padding:2px 6px}}
 header h2{margin:0 0 7px}
 header small{color:#cbd5e1}
 #liveClock{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:10px;color:#dbeafe;line-height:1.5}
@@ -537,6 +539,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <body>
 
 <header>
+<span id="appVersionTag" aria-label="نسخه برنامه">نسخه ۱.۰.۴</span>
 <h2>ارزان‌پوش</h2>
 <small>سیستم یکپارچه مدیریت فروشگاه پوشاک</small>
 <div id="liveClock">در حال بارگذاری ساعت...</div>
