@@ -9,6 +9,7 @@ on:
   pull_request:
     branches:
       - main
+      - fix/final-release-hardening-1.0.6
   workflow_dispatch:
 
 permissions:
