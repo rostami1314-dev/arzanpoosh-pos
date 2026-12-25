@@ -25,6 +25,7 @@ const BLOCKED_TOP_LEVEL = new Set([
 function createWebHostServer(options) {
   if (!options || !options.root) throw new Error('Web host root directory is required.');
   const root = path.resolve(options.root);
+  const realRoot = fs.realpathSync(root);
   const host = options.host || '127.0.0.1';
   const port = Number.isInteger(options.port) ? options.port : 41739;
   let server = null;
@@ -47,7 +48,8 @@ function createWebHostServer(options) {
 
     let pathname;
     try {
-      pathname = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname);
+      const rawPath = String(req.url || '/').split('?')[0].split('#')[0];
+      pathname = decodeURIComponent(rawPath);
     } catch (_) {
       return send(res, 400, 'Bad request');
     }
@@ -69,9 +71,13 @@ function createWebHostServer(options) {
       return send(res, 403, 'Forbidden');
     }
 
-    fs.stat(target, (statError, stat) => {
-      if (statError || !stat.isFile()) return send(res, 404, 'Not found');
-      fs.readFile(target, (readError, data) => {
+    fs.realpath(target, (realError, realTarget) => {
+      if (realError || (realTarget !== realRoot && realTarget.indexOf(realRoot + path.sep) !== 0)) {
+        return send(res, 404, 'Not found');
+      }
+      fs.stat(realTarget, (statError, stat) => {
+        if (statError || !stat.isFile()) return send(res, 404, 'Not found');
+        fs.readFile(realTarget, (readError, data) => {
         if (readError) return send(res, 500, 'Unable to read file');
         const type = MIME[path.extname(target).toLowerCase()] || 'application/octet-stream';
         res.writeHead(200, {
@@ -82,7 +88,8 @@ function createWebHostServer(options) {
           'X-Frame-Options': 'SAMEORIGIN',
           'Referrer-Policy': 'no-referrer'
         });
-        res.end(req.method === 'HEAD' ? undefined : data);
+          res.end(req.method === 'HEAD' ? undefined : data);
+        });
       });
     });
   }
