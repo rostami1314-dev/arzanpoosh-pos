@@ -24,6 +24,16 @@ async function setup(t) {
   return { service, filePath, base, auth };
 }
 
+
+test('CORS is restricted to the Android app and local Windows browser origins', async t => {
+  const { base } = await setup(t);
+  const denied = await fetch(base + '/v1/health', { headers: { Origin: 'https://untrusted.example' } });
+  assert.equal(denied.status, 403);
+  const allowed = await fetch(base + '/v1/health', { headers: { Origin: 'capacitor://localhost' } });
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.headers.get('access-control-allow-origin'), 'capacitor://localhost');
+});
+
 test('health endpoint is available without exposing journal data', async t => {
   const { base } = await setup(t);
   const response = await fetch(base + '/v1/health');
