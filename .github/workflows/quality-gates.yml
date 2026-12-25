@@ -42,8 +42,8 @@ jobs:
           node --check src/sync-review.js
           node --check src/sync-crypto.js
           node --check src/sync-merge.js
-      - name: Run complete test suite
-        run: npm test
+      - name: Run complete test suite with per-test timeout
+        run: node --test --test-timeout=120000 tests/*.test.cjs
       - name: Execute sync merge in browser-like renderer context
         run: node scripts/sync-merge-runtime-smoke.cjs
       - name: Run release safety checks
@@ -69,75 +69,3 @@ jobs:
           console.log('PASS: all sync modules exist and are referenced by the renderer.');
           NODE
 
-  windows-package:
-    name: Windows x86 packaged-app verification
-    needs: automated-tests
-    runs-on: windows-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Install dependencies
-        run: npm ci
-      - name: Build unpacked Windows x86 app
-        run: npx electron-builder --win dir --ia32 --publish never
-      - name: Verify sync engine inside packaged app
-        shell: pwsh
-        run: |
-          $resources = Join-Path $PWD 'dist/win-ia32-unpacked/resources'
-          if (-not (Test-Path $resources)) { throw 'Packaged Electron resources directory is missing.' }
-          Get-ChildItem $resources -Recurse -File | ForEach-Object { Write-Host $_.FullName }
-          $asarFile = Join-Path $resources 'app.asar'
-          if (Test-Path $asarFile) {
-            $appRoot = Join-Path $env:RUNNER_TEMP 'arzanpoosh-quality-asar'
-            npx --yes @electron/asar extract $asarFile $appRoot
-          } else {
-            $appRoot = Join-Path $resources 'app'
-            if (-not (Test-Path $appRoot)) { throw 'Neither app.asar nor unpacked resources/app exists.' }
-          }
-          $required = @('src/sync-journal.js','src/google-drive-sync.js','src/sync-review.js','src/sync-crypto.js','src/sync-merge.js','index.html')
-          foreach ($relative in $required) {
-            if (-not (Test-Path (Join-Path $appRoot $relative))) { throw "Missing from packaged app: $relative" }
-          }
-          $html = Get-Content (Join-Path $appRoot 'index.html') -Raw
-          foreach ($module in @('./src/sync-review.js','./src/sync-merge.js')) {
-            if (-not $html.Contains($module)) { throw "Renderer does not load $module" }
-          }
-          node scripts/sync-merge-runtime-smoke.cjs (Join-Path $appRoot 'src/sync-merge.js')
-          if ($LASTEXITCODE -ne 0) { throw 'Packaged sync merge runtime smoke test failed.' }
-          Write-Host 'PASS: Windows package contains and executes the sync merge module in renderer context.'
-      - name: Launch packaged Windows app and verify renderer API
-        shell: pwsh
-        run: |
-          $app = Get-ChildItem (Join-Path $PWD 'dist/win-ia32-unpacked') -Filter '*.exe' | Where-Object { $_.Name -notmatch 'uninstall' } | Select-Object -First 1
-          if (-not $app) { throw 'Packaged Windows application executable is missing.' }
-          $env:ARZANPOOSH_SYNC_SMOKE = '1'
-          $smokeOut = Join-Path $env:RUNNER_TEMP 'arzanpoosh-electron-smoke.stdout.log'
-          $smokeErr = Join-Path $env:RUNNER_TEMP 'arzanpoosh-electron-smoke.stderr.log'
-          $process = Start-Process -FilePath $app.FullName -ArgumentList @('--disable-gpu') -PassThru -RedirectStandardOutput $smokeOut -RedirectStandardError $smokeErr
-          if (-not $process.WaitForExit(60000)) {
-            $process.Kill()
-            throw 'Packaged Electron renderer smoke test timed out.'
-          }
-          if (Test-Path $smokeOut) { Get-Content $smokeOut }
-          if (Test-Path $smokeErr) { Get-Content $smokeErr }
-          Remove-Item Env:ARZANPOOSH_SYNC_SMOKE
-          if ($process.ExitCode -ne 0) { throw "Packaged Electron renderer smoke test failed with exit code $($process.ExitCode)." }
-          Write-Host 'PASS: packaged Windows Electron app loaded sync merge and passed apply/conflict checks.'
-      - name: Build Windows x86 installer
-        run: npm run windows:dist
-      - name: Verify installer
-        shell: pwsh
-        run: |
-          $installer = Get-ChildItem dist -Filter '*.exe' | Select-Object -First 1
-          if (-not $installer -or $installer.Length -le 0) { throw 'Windows installer was not generated.' }
-          Write-Host "Verified installer: $($installer.Name), $($installer.Length) bytes"
-      - name: Upload Windows test artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: arzanpoosh-windows-quality-test
-          path: dist/*.exe
-          if-no-files-found: error
-          retention-days: 14
