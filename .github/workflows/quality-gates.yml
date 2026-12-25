@@ -43,6 +43,7 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check src/native-drive.js
+          node --check src/native-biometric.js
           node --check src/native-scanner.js
           node --check src/native-voice.js
       - name: Run Android-only tests
