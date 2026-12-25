@@ -228,6 +228,28 @@ async function createWindow() {
     if (!url.startsWith(`http://${HOST}:${PORT}/`)) event.preventDefault();
   });
   await win.loadURL(`http://${HOST}:${PORT}/index.html`);
+  if (process.env.ARZANPOOSH_SYNC_SMOKE === '1') {
+    const smoke = await win.webContents.executeJavaScript(`(() => {
+      const api = window.ArzanPooshSyncMerge;
+      if (!api || typeof api.validDelta !== 'function' || typeof api.applyDelta !== 'function') {
+        return { ok: false, reason: 'ArzanPooshSyncMerge API is unavailable in the packaged renderer' };
+      }
+      const delta = {
+        format: 'arzanpoosh-local-delta-v2',
+        collections: { products: { mode: 'by-id', before: [], upsert: [{ id: 'electron-smoke', name: 'runtime-test' }], deleteIds: [] } },
+        rootChanges: {}, rootBefore: {}, rootBeforeMissing: [], deletedRootKeys: []
+      };
+      if (!api.validDelta(delta)) return { ok: false, reason: 'validDelta rejected the smoke delta' };
+      const applied = api.applyDelta({ products: [] }, delta);
+      if (!applied.ok || applied.state.products.length !== 1) return { ok: false, reason: 'applyDelta did not apply the smoke delta' };
+      const conflict = api.applyDelta({ products: [{ id: 'electron-smoke', name: 'local' }] }, delta);
+      if (conflict.ok || conflict.state.products[0].name !== 'local') return { ok: false, reason: 'conflict safety check failed' };
+      return { ok: true, reason: 'renderer export, apply, and conflict safety passed' };
+    })()`);
+    console.log('[ARZANPOOSH_SYNC_SMOKE] ' + JSON.stringify(smoke));
+    app.exit(smoke && smoke.ok ? 0 : 1);
+    return;
+  }
 }
 
 app.whenReady().then(async () => {
