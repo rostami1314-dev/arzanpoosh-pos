@@ -15,7 +15,7 @@ function driveMock(){
  let stored=null;
  const calls=[];
  const fetch=async(url,options={})=>{
-  const u=String(url),decoded=decodeURIComponent(u),method=options.method||'GET';
+  const u=String(url),decoded=decodeURIComponent(u.replace(/\\+/g,' ')),method=options.method||'GET';
   calls.push({url:u,method});
   if(method==='GET'&&decoded.includes('/files?')){
    if(decoded.includes("name contains"))return response({files:stored?[{id:'remote-operation-1',createdTime:'2026-12-25T00:00:00Z'}]:[]});
