@@ -5091,8 +5091,9 @@ async function verifyAppPin(pin){
  return !!db.settings.pin&&pin===db.settings.pin;
 }
 async function storeAppPin(pin){db.settings.pinSalt=newPinSalt();db.settings.pinHash=await deriveAppPin(pin,db.settings.pinSalt);db.settings.pin='';db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;}
+function normalizeAppPinDigits(value){return String(value||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));}
 async function setPin(){
- const p=$('newPin').value;
+ const p=normalizeAppPinDigits($('newPin').value);
  if(!/^\d{4}$/.test(p))return alert('رمز ورود باید دقیقاً ۴ رقم باشد.');
  const snapshot=JSON.stringify(db);await storeAppPin(p);
  if(!save()){db=JSON.parse(snapshot);normalizeDB();return;}
@@ -5107,7 +5108,7 @@ async function toggleBiometric(enabled){
 }
 async function removePin(){
  if(!db.settings.pin&&!db.settings.pinHash)return alert('رمزی ثبت نشده است.');
- const p=toAscii(prompt('رمز ۴ رقمی فعلی را وارد کنید')||'');
+ const p=normalizeAppPinDigits(prompt('رمز ۴ رقمی فعلی را وارد کنید')||'');
  if(!p||!await verifyAppPin(p))return alert('رمز اشتباه است.');
  const snapshot=JSON.stringify(db);Object.assign(db.settings,{pin:'',pinSalt:'',pinHash:'',failedPinAttempts:0,pinLockUntil:0});
  if(!save()){db=JSON.parse(snapshot);normalizeDB();return;}
@@ -5125,7 +5126,7 @@ async function checkPin(){
    if(window.ArzanPooshBiometric){await window.ArzanPooshBiometric.authenticate();db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();return;}
   }catch(error){console.info('Biometric unavailable or not accepted; falling back to app PIN.',error);}
  }
- const p=prompt('اثر انگشت تأیید نشد. رمز ۴ رقمی ارزان‌پوش را وارد کنید');
+ const p=normalizeAppPinDigits(prompt('اثر انگشت تأیید نشد. رمز ۴ رقمی ارزان‌پوش را وارد کنید')||'');
  if(p&&await verifyAppPin(p)){
   if(db.settings.pin){await storeAppPin(p);save();await flushPrimarySaves();}
   db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();return;
