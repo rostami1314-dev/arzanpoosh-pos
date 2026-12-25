@@ -16,12 +16,12 @@
   },
   "dependencies": {
     "@capacitor/android": "6.2.4",
-    "@capacitor/core": "6.1.2",
+    "@capacitor/core": "6.2.4",
     "@capacitor-mlkit/barcode-scanning": "6.2.0",
     "@capacitor-community/speech-recognition": "6.0.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "6.1.2",
+    "@capacitor/cli": "6.2.4",
     "esbuild": "0.28.2",
     "electron": "22.3.27",
     "electron-builder": "26.18.0"
