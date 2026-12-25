@@ -6,6 +6,9 @@ on:
       - feature/google-drive-sync-secure-final
     paths:
       - 'desktop/**'
+      - 'src/**'
+      - 'tests/**'
+      - 'scripts/**'
       - 'package.json'
       - 'index.html'
       - 'manifest.json'
