@@ -1,9 +1,9 @@
-name: Build and publish Arzan Poosh Windows 7 x86
+name: Build verified Arzan Poosh Windows 7 x86 sync package
 on:
   workflow_dispatch:
   push:
     branches:
-      - feature/windows7-x86-legacy
+      - feature/google-drive-sync-secure-final
     paths:
       - 'desktop/**'
       - 'package.json'
@@ -25,6 +25,15 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
+      - name: Run sync and OAuth test suite
+        run: |
+          node --test tests/sync-journal.test.cjs
+          node --test tests/google-drive-sync.test.cjs
+          node --test tests/google-drive-auth.test.cjs
+          node --test tests/sync-review.test.cjs
+          node --test tests/sync-crypto.test.cjs
+          node --test tests/sync-merge.test.cjs
+          node --test tests/sync-e2e.test.cjs
       - name: Build Windows installer
         run: npm run windows:dist
       - name: Verify installer
@@ -41,13 +50,3 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
           retention-days: 14
-      - name: Publish public test release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: windows7-x86-test-2026-12-24
-          name: Arzan Poosh Windows 7 (32-bit) — Test
-          body: |
-            Test installer for Windows 7 32-bit (x86).
-            This is a preliminary test build and has not yet been verified on the user's actual Windows 7 computer.
-          prerelease: true
-          files: dist/*.exe
