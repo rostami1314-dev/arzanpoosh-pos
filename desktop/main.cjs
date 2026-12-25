@@ -118,18 +118,16 @@ function installDriveIpc() {
   ipcMain.handle('arzanpoosh-drive:configure', async (event, credentials) => {
     assertTrustedSender(event);
     const value = credentials && typeof credentials.clientId === 'string' ? credentials.clientId.trim() : '';
-    const secret = credentials && typeof credentials.clientSecret === 'string' ? credentials.clientSecret.trim() : '';
     if (!/^[A-Za-z0-9_-]+\.apps\.googleusercontent\.com$/.test(value)) {
       throw new Error('شناسه OAuth دسکتاپ معتبر نیست؛ شناسه‌ای با پسوند apps.googleusercontent.com وارد کنید.');
     }
-    if (!secret) throw new Error('Client Secret وارد نشده است. هر دو مقدار Client ID و Client Secret لازم هستند.');
-    if (!safeStorage.isEncryptionAvailable()) throw new Error('رمزنگاری امن ویندوز در دسترس نیست؛ Client Secret ذخیره نشد.');
+    // Installed desktop OAuth is a public client: PKCE protects the code exchange.
+    // Do not require or persist a client secret in the distributed Windows app.
     if (driveAuth) await driveAuth.signOut();
     const configPath = path.join(app.getPath('userData'), 'google-oauth.json');
     fs.mkdirSync(path.dirname(configPath), { recursive: true });
-    const encryptedSecret = safeStorage.encryptString(secret).toString('base64');
-    fs.writeFileSync(configPath, JSON.stringify({ clientId: value, clientSecretEncrypted: encryptedSecret }, null, 2), { encoding: 'utf8', mode: 0o600 });
-    driveConfig = { clientId: value, clientSecret: secret };
+    fs.writeFileSync(configPath, JSON.stringify({ clientId: value }, null, 2), { encoding: 'utf8', mode: 0o600 });
+    driveConfig = { clientId: value, clientSecret: '' };
     driveConfigError = '';
     driveAuth = createGoogleDriveAuth({ app, safeStorage, shell, config: driveConfig });
     syncFolderId = '';
