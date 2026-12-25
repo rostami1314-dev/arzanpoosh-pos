@@ -1363,7 +1363,9 @@ function addStockMovement(product,delta,type,reason,reference=''){
  db.inventoryMovements=db.inventoryMovements.slice(0,10000);
 }
 let primaryStorageReady=false,primaryStorageFailed=false,primarySaveQueue=Promise.resolve(),primarySavePending=0;
-let backupReady=false,backupRunPromise=null;
+let backupReady=false;
+// State shared explicitly with inline controls and native WebView callbacks.
+window.backupRunPromise=window.backupRunPromise||null;
 const PRIMARY_DB_NAME='arzanpoosh_primary_v1',PRIMARY_STORE='appdata',PRIMARY_RECORD_ID='main';
 function openPrimaryDB(){
  return new Promise((resolve,reject)=>{
@@ -4610,13 +4612,13 @@ async function transferRecycledBarcode(){
 }
 
 // Dedicated IndexedDB database for automatic internal backups.
-const BACKUP_DB_NAME='arzanpoosh_internal_backups_v1';
-const BACKUP_STORE='dailyBackups';
+window.BACKUP_DB_NAME='arzanpoosh_internal_backups_v1';
+window.BACKUP_STORE='dailyBackups';
 
 function openBackupDB(){
  return new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(Error('IndexedDB پشتیبانی نمی‌شود'));return;}
-  const req=indexedDB.open(BACKUP_DB_NAME,2);
+  const req=indexedDB.open(window.BACKUP_DB_NAME,2);
   req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(BACKUP_STORE))d.createObjectStore(BACKUP_STORE,{keyPath:'day'});if(!d.objectStoreNames.contains('scheduledBackups'))d.createObjectStore('scheduledBackups',{keyPath:'id'});};
   req.onsuccess=()=>resolve(req.result);
   req.onerror=()=>reject(req.error||Error('بازکردن فضای پشتیبان ناموفق بود'));
@@ -4750,7 +4752,7 @@ async function testBackupSystem(){
 async function backupRecords(){
  const d=await openBackupDB();
  return new Promise((resolve,reject)=>{
-  const tx=d.transaction([BACKUP_STORE,'scheduledBackups'],'readonly'),oldReq=tx.objectStore(BACKUP_STORE).getAll(),newReq=tx.objectStore('scheduledBackups').getAll();
+  const tx=d.transaction([window.BACKUP_STORE,'scheduledBackups'],'readonly'),oldReq=tx.objectStore(window.BACKUP_STORE).getAll(),newReq=tx.objectStore('scheduledBackups').getAll();
   let oldRows=null,newRows=null;
   const finish=()=>{if(oldRows&&newRows){d.close();const merged=[...oldRows,...newRows];const seen=new Set();resolve(merged.filter(x=>{const key=x.id||x.day;if(seen.has(key))return false;seen.add(key);return true;}));}};
   oldReq.onsuccess=()=>{oldRows=oldReq.result||[];finish();};newReq.onsuccess=()=>{newRows=newReq.result||[];finish();};
@@ -4758,8 +4760,8 @@ async function backupRecords(){
  });
 }
 async function createLocalBackup(force=false){
- if(backupRunPromise)return backupRunPromise;
- backupRunPromise=(async()=>{
+ if(window.backupRunPromise)return window.backupRunPromise;
+ window.backupRunPromise=(async()=>{
   if(!save())throw Error('ذخیره اطلاعات اصلی ناموفق بود');
   await flushPrimarySaves();
   const d=await openBackupDB();
@@ -4780,12 +4782,12 @@ async function createLocalBackup(force=false){
   const status=$('backupAutoStatus');
   if(status)status.textContent='پشتیبان‌گیری خودکار انجام نشد: '+(e.message||'خطای ذخیره‌سازی')+'؛ فایل JSON را دانلود کنید.';
   throw e;
- }).finally(()=>{backupRunPromise=null;});
- return backupRunPromise;
+ }).finally(()=>{window.backupRunPromise=null;});
+ return window.backupRunPromise;
 }
 async function autoBackupAfterSave(){
  // اگر از آخرین نسخه بیش از ۶ ساعت گذشته باشد، یک نسخه تازه می‌سازیم.
- if(backupRunPromise)return;
+ if(window.backupRunPromise)return;
  try{
   const rows=await backupRecords();
   const latest=rows.reduce((best,row)=>!best||String(row.createdAt||'')>String(best.createdAt||'')?row:best,null);
