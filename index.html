@@ -4784,7 +4784,7 @@ async function createLocalBackup(force=false){
  return backupRunPromise;
 }
 async function autoBackupAfterSave(){
- // برای جلوگیری از کندشدن برنامه، فقط اگر امروز هنوز نسخه‌ای ساخته نشده باشد بکاپ خودکار می‌سازیم.
+ // اگر از آخرین نسخه بیش از ۶ ساعت گذشته باشد، یک نسخه تازه می‌سازیم.
  if(backupRunPromise)return;
  try{
   const rows=await backupRecords();
@@ -4799,10 +4799,9 @@ async function initializeDailyBackup(){
  try{
   backupReady=true;
   const rows=await backupRecords();
-  const latest=rows.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))[0];
+  const latest=rows.reduce((best,row)=>!best||String(row.createdAt||'')>String(best.createdAt||'')?row:best,null);
   const status=$('backupAutoStatus');
   if(status)status.textContent=latest?'آخرین نسخه پشتیبان خودکار: '+dateText(new Date(latest.createdAt))+'؛ تعداد نسخه‌ها: '+rows.length:'هنوز نسخه پشتیبان خودکار وجود ندارد.';
-  const latest=rows.reduce((best,row)=>!best||String(row.createdAt||'')>String(best.createdAt||'')?row:best,null);
   if(!latest||Date.now()-new Date(latest.createdAt).getTime()>=6*60*60*1000)await createLocalBackup();
  }catch(e){
   const status=$('backupAutoStatus');
