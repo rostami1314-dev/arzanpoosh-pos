@@ -3,6 +3,9 @@ const http = require('node:http');
 const https = require('node:https');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
+const crypto = require('node:crypto');
+const { createLanSyncServer } = require('./lan-sync-server.cjs');
 const { URL } = require('node:url');
 const { createGoogleDriveAuth } = require('./google-drive-auth.cjs');
 const { ensureFolder, pushEntry, pullEntries } = require('../src/google-drive-sync.js');
@@ -21,6 +24,57 @@ let driveAuth;
 let driveConfig = { clientId: '', clientSecret: '' };
 let driveConfigError = '';
 let syncFolderId = '';
+let lanSyncServer = null;
+let lanSyncError = '';
+let lanSyncToken = '';
+const LAN_SYNC_PORT = 41740;
+
+function getLanAddresses() {
+  const found = [];
+  for (const list of Object.values(os.networkInterfaces())) {
+    for (const item of list || []) {
+      if (item && item.family === 'IPv4' && !item.internal) found.push(item.address);
+    }
+  }
+  return Array.from(new Set(found));
+}
+
+function startLanSync() {
+  const tokenPath = path.join(app.getPath('userData'), 'lan-sync-token.txt');
+  try {
+    if (fs.existsSync(tokenPath)) lanSyncToken = fs.readFileSync(tokenPath, 'utf8').trim();
+    if (!/^[a-f0-9]{64}$/.test(lanSyncToken)) {
+      lanSyncToken = crypto.randomBytes(32).toString('hex');
+      fs.mkdirSync(path.dirname(tokenPath), { recursive: true });
+      fs.writeFileSync(tokenPath, lanSyncToken, { encoding: 'utf8', mode: 0o600 });
+    }
+    lanSyncServer = createLanSyncServer({ token: lanSyncToken, filePath: path.join(app.getPath('userData'), 'lan-sync-journal.json') });
+    return lanSyncServer.start(LAN_SYNC_PORT, '0.0.0.0').catch(error => {
+      lanSyncError = error.message || 'LAN sync server failed to start';
+      console.error('[ARZANPOOSH_LAN_SYNC]', lanSyncError);
+      return null;
+    });
+  } catch (error) {
+    lanSyncError = error.message || 'LAN sync initialization failed';
+    console.error('[ARZANPOOSH_LAN_SYNC]', lanSyncError);
+    return Promise.resolve(null);
+  }
+}
+
+function installLanSyncIpc() {
+  ipcMain.handle('arzanpoosh-lan-sync:status', event => {
+    const senderUrl = event.sender && event.sender.getURL ? event.sender.getURL() : '';
+    if (!senderUrl.startsWith(`http://${HOST}:${PORT}/`)) throw new Error('LAN sync status request from an untrusted origin was rejected.');
+    return {
+      running: !!(lanSyncServer && lanSyncServer.getStats().running),
+      error: lanSyncError,
+      port: LAN_SYNC_PORT,
+      addresses: getLanAddresses(),
+      token: lanSyncToken,
+      stats: lanSyncServer ? lanSyncServer.getStats() : { entries: 0, nextCursor: 1, protocol: 1, running: false }
+    };
+  });
+}
 
 function startLocalServer() {
   return new Promise((resolve, reject) => {
@@ -270,7 +324,9 @@ app.whenReady().then(async () => {
     callback(['media', 'camera', 'microphone'].includes(permission));
   });
   installDriveIpc();
+  installLanSyncIpc();
   await startLocalServer();
+  await startLanSync();
   await createWindow();
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 }).catch(error => {
@@ -279,4 +335,4 @@ app.whenReady().then(async () => {
 });
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
-app.on('before-quit', () => { if (server) server.close(); });
+app.on('before-quit', () => { if (server) server.close(); if (lanSyncServer) lanSyncServer.stop().catch(() => {}); });
