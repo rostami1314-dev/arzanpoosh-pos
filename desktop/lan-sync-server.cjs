@@ -54,10 +54,10 @@ function createLanSyncServer(options) {
     }
   }
 
-  async function persist() {
+  async function persistState(entries, cursor) {
     await fs.promises.mkdir(path.dirname(filePath), { recursive: true });
     const temp = filePath + '.tmp';
-    const payload = JSON.stringify({ format: 'arzanpoosh-lan-journal-v1', nextCursor, entries: rows });
+    const payload = JSON.stringify({ format: 'arzanpoosh-lan-journal-v1', nextCursor: cursor, entries });
     await fs.promises.writeFile(temp, payload, { encoding: 'utf8', mode: 0o600 });
     await fs.promises.rename(temp, filePath);
   }
@@ -115,20 +115,28 @@ function createLanSyncServer(options) {
       if (!Array.isArray(incoming) || incoming.length > MAX_ENTRIES_PER_PUSH || incoming.some(entry => !validEntry(entry))) {
         return send(res, 400, { error: 'invalid-entry-batch' });
       }
-      const result = await (queue = queue.then(async () => {
+      const operation = queue.catch(() => {}).then(async () => {
         const known = new Set(rows.map(row => row.operationTag));
+        const stagedRows = rows.slice();
+        let stagedCursor = nextCursor;
         const accepted = [];
         for (const entry of incoming) {
           if (known.has(entry.operationTag)) continue;
-          if (rows.length >= MAX_JOURNAL_ENTRIES) throw Object.assign(new Error('LAN journal is full; export a backup before continuing.'), { status: 507 });
-          const row = { cursor: nextCursor++, operationTag: entry.operationTag, envelope: entry };
-          rows.push(row);
+          if (stagedRows.length >= MAX_JOURNAL_ENTRIES) throw Object.assign(new Error('LAN journal is full; export a backup before continuing.'), { status: 507 });
+          const row = { cursor: stagedCursor++, operationTag: entry.operationTag, envelope: entry };
+          stagedRows.push(row);
           known.add(entry.operationTag);
           accepted.push({ operationTag: entry.operationTag, cursor: row.cursor });
         }
-        if (accepted.length) await persist();
+        if (accepted.length) {
+          await persistState(stagedRows, stagedCursor);
+          rows = stagedRows;
+          nextCursor = stagedCursor;
+        }
         return accepted;
-      }));
+      });
+      queue = operation.catch(() => {});
+      const result = await operation;
       return send(res, 200, { accepted: result, duplicateCount: incoming.length - result.length });
     }
 
