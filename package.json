@@ -9,7 +9,8 @@
     "android:bundle-scanner": "esbuild src/native-scanner.js --bundle --format=iife --target=es2020 --outfile=www/native-scanner.js",
     "android:bundle-voice": "esbuild src/native-voice.js --bundle --format=iife --target=es2020 --outfile=www/native-voice.js",
     "android:bundle-drive": "esbuild src/native-drive.js --bundle --format=iife --target=es2020 --outfile=www/native-drive.js",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "android:bundle-biometric": "esbuild src/native-biometric.js --bundle --format=iife --target=es2020 --outfile=www/native-biometric.js"
   },
   "dependencies": {
     "@capacitor/android": "7.6.11",
