@@ -13,6 +13,10 @@ on:
       - fix/final-release-hardening-1.0.6
   workflow_dispatch:
 
+concurrency:
+  group: arzanpoosh-quality-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
