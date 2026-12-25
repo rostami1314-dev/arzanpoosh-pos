@@ -1,8 +1,6 @@
 name: Build Arzanpoosh Android APK
 
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -32,23 +30,27 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: Accept Android SDK licenses and install required packages
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
+      - name: Refresh Android-only dependency lock
+        run: npm install --package-lock-only --ignore-scripts
+
       - name: Install Capacitor
-        run: npm install
+        run: npm ci
 
       - name: Run Arzanpoosh pre-release safety checks
         run: node scripts/release-preflight.mjs
 
       - name: Prepare offline web assets
         run: |
-          mkdir -p www
+          mkdir -p www/src
           cp index.html manifest.json service-worker.js sw.js www/
+          cp src/usb-barcode-scanner.js www/src/usb-barcode-scanner.js
           npm run android:bundle-scanner
           npm run android:bundle-voice
           npm run android:bundle-drive
@@ -65,7 +67,14 @@ jobs:
           if count != 1:
               raise SystemExit("Could not locate minSdkVersion in android/variables.gradle")
           p.write_text(updated)
-          print("Android minimum SDK set to 23 for Google Play services auth compatibility.")
+          app_gradle = Path("android/app/build.gradle")
+          app_text = app_gradle.read_text()
+          app_text, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>7", app_text, count=1)
+          app_text, name_count = re.subn(r"(versionName\s+['\"])[^'\"]+(['\"])", r"\g<1>1.0.6\2", app_text, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not set Android versionCode/versionName for the update.")
+          app_gradle.write_text(app_text)
+          print("Android minSdk=23, versionCode=7, versionName=1.0.6.")
           PY
 
       - name: Install native Google Drive authorization plugin

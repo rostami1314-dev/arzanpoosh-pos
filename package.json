@@ -1,23 +1,32 @@
 {
-  "name": "arzanpoosh-android",
-  "version": "1.0.0",
+  "name": "arzanpoosh-pos",
+  "version": "1.0.6",
   "private": true,
-  "description": "Android wrapper for Arzanpoosh offline retail app",
+  "description": "Arzan Poosh offline retail POS for Android",
   "scripts": {
     "android:prepare": "npx cap add android",
     "android:sync": "npx cap sync android",
     "android:bundle-scanner": "esbuild src/native-scanner.js --bundle --format=iife --target=es2020 --outfile=www/native-scanner.js",
     "android:bundle-voice": "esbuild src/native-voice.js --bundle --format=iife --target=es2020 --outfile=www/native-voice.js",
-    "android:bundle-drive": "esbuild src/native-drive.js --bundle --format=iife --target=es2020 --outfile=www/native-drive.js"
+    "android:bundle-drive": "esbuild src/native-drive.js --bundle --format=iife --target=es2020 --outfile=www/native-drive.js",
+    "test": "node --test tests/*.test.cjs"
   },
   "dependencies": {
-    "@capacitor/android": "6.1.2",
-    "@capacitor/core": "6.1.2",
-    "@capacitor-mlkit/barcode-scanning": "6.2.0",
-    "@capacitor-community/speech-recognition": "6.0.1"
+    "@capacitor/android": "7.6.11",
+    "@capacitor/core": "7.6.11",
+    "@capacitor-mlkit/barcode-scanning": "7.5.0",
+    "@capacitor-community/speech-recognition": "7.0.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "6.1.2",
-    "esbuild": "0.24.2"
-  }
+    "@capacitor/cli": "7.6.11",
+    "esbuild": "0.28.2"
+  },
+  "overrides": {
+    "tar": "^8.0.5",
+    "rimraf": "^6.1.2",
+    "minimatch": "^11.0.8",
+    "glob": "^14.0.6",
+    "semver": "^7.8.6"
+  },
+  "author": "Arzan Poosh"
 }

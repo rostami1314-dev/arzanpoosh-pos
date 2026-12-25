@@ -12,6 +12,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f9;color:#172033;font-family:Tahoma,Arial;padding-bottom:35px}
 header{background:#172554;color:#fff;padding:15px;text-align:center;position:sticky;top:0;z-index:10}
+#appVersionTag{position:absolute;top:9px;right:10px;z-index:2;display:inline-flex;align-items:center;padding:3px 8px;border:1px solid #ffffff55;border-radius:999px;background:#ffffff18;color:#fff;font-size:10px;font-weight:700;direction:rtl;line-height:1.5;white-space:nowrap}
+@media(max-width:380px){#appVersionTag{top:7px;right:7px;font-size:9px;padding:2px 6px}}
 header h2{margin:0 0 7px}
 header small{color:#cbd5e1}
 #liveClock{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:10px;color:#dbeafe;line-height:1.5}
@@ -537,6 +539,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <body>
 
 <header>
+<span id="appVersionTag" aria-label="نسخه برنامه">نسخه ۱.۰.۶</span>
 <h2>ارزان‌پوش</h2>
 <small>سیستم یکپارچه مدیریت فروشگاه پوشاک</small>
 <div id="liveClock">در حال بارگذاری ساعت...</div>
@@ -1117,6 +1120,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  <button class="action orange" type="button" onclick="restoreFromDrive()">بازیابی نسخه از Google Drive</button>
  <div class="muted">پس از اتصال موفق، برنامه روزی یک‌بار در صورت دسترسی به اینترنت نسخه پشتیبان را به‌روزرسانی می‌کند. فایل با نام arzanpoosh-backup.json در Drive ذخیره می‌شود.</div>
 </div>
+
 <div class="card" style="margin-top:12px">
  <h3>فضای ذخیره‌سازی دستگاه</h3>
  <div id="storageStatus" class="notice" aria-live="polite">در حال بررسی فضای ذخیره‌سازی...</div>
@@ -1336,7 +1340,7 @@ function openPrimaryDB(){
   const finish=(fn,value)=>{if(settled)return;settled=true;clearTimeout(timer);fn(value);};
   const timer=setTimeout(()=>finish(reject,Error('اتصال به پایگاه داده پس از ۸ ثانیه پاسخ نداد؛ پایگاه داده ممکن است قفل شده باشد')),8000);
   let req;
-  try{req=indexedDB.open(PRIMARY_DB_NAME,1);}catch(e){finish(reject,e);return;}
+  try{req=indexedDB.open(PRIMARY_DB_NAME);}catch(e){finish(reject,e);return;}
   req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(PRIMARY_STORE))d.createObjectStore(PRIMARY_STORE,{keyPath:'id'});};
   req.onsuccess=()=>finish(resolve,req.result);
   req.onerror=()=>finish(reject,req.error||Error('بازکردن پایگاه داده اصلی ناموفق بود'));
@@ -1369,7 +1373,7 @@ function primaryPut(serialized){
   }catch(error){finish(reject,error);return;}
   tx.oncomplete=()=>finish(resolve,true);
   tx.onerror=()=>finish(reject,tx.error||Error('ذخیره اطلاعات اصلی ناموفق بود'));
-  tx.onabort=()=>finish(reject,tx.error||Error('ذخیره اطلاعات اصلی لغو شد'));
+  tx.onabort=()=>finish(reject,tx.error||Error('تراکنش ذخیره اطلاعات اصلی لغو شد'));
  }));
 }
 function showPrimaryStorageError(error){
@@ -1423,7 +1427,9 @@ function save(){
  let serialized;
  try{serialized=JSON.stringify(db);}catch(e){showPrimaryStorageError(e);return false;}
  primarySavePending++;
- primarySaveQueue=primarySaveQueue.catch(()=>{}).then(()=>primaryPut(serialized)).then(()=>{
+ primarySaveQueue=primarySaveQueue.catch(()=>{}).then(async()=>{
+  await primaryPut(serialized);
+ }).then(()=>{
   // فقط آخرین snapshot که واقعاً در IndexedDB ثبت شده به‌عنوان ذخیره‌شده شناخته شود.
   lastSavedDB=serialized;
  }).catch(e=>{showPrimaryStorageError(e);throw e;}).finally(()=>{primarySavePending=Math.max(0,primarySavePending-1);});
@@ -2801,8 +2807,21 @@ async function completeSale(fromVoice=false){
  saleProcessing=true;
  let s;
  try{
- let maxNo=db.sales.reduce((m,s)=>Math.max(m,Number(s.invoiceNo)||0),0);
- let invoiceNo=String(maxNo+1).padStart(6,'0');
+ let invoiceDeviceKey=localStorage.getItem('arzanpoosh_invoice_device_v1');
+ if(!invoiceDeviceKey){
+  invoiceDeviceKey=(window.crypto&&typeof crypto.randomUUID==='function')?crypto.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+  localStorage.setItem('arzanpoosh_invoice_device_v1',invoiceDeviceKey);
+ }
+ let invoiceHash=2166136261;
+ for(let i=0;i<invoiceDeviceKey.length;i++)invoiceHash=Math.imul(invoiceHash^invoiceDeviceKey.charCodeAt(i),16777619)>>>0;
+ const invoicePrefix=String((invoiceHash%99999999)+1).padStart(8,'0');
+ let invoiceSequence=0;
+ for(const sale of db.sales){
+  const number=String(sale&&sale.invoiceNo||'');
+  if(number.length===14&&number.startsWith(invoicePrefix))invoiceSequence=Math.max(invoiceSequence,Number(number.slice(8))||0);
+ }
+ if(invoiceSequence>=999999)throw Error('ظرفیت شماره‌گذاری فاکتور این دستگاه تکمیل شده است.');
+ let invoiceNo=invoicePrefix+String(invoiceSequence+1).padStart(6,'0');
  let profit=0,allocatedDiscount=0;
 
  let items=cart.map((x,index)=>{
@@ -4980,7 +4999,8 @@ async function connectAndBackupDrive(){
  if(driveBackupBusy)return;
  driveBackupBusy=true;driveStatus('در حال اتصال امن به حساب گوگل...');
  try{
-  const token=await driveGetAccessToken();
+  let token=null;
+  token=await driveGetAccessToken();
   await driveUploadWithToken(token,true);
  }catch(error){
   driveStatus('پشتیبان ابری انجام نشد: '+(error.message||'خطای نامشخص')+'؛ اطلاعات محلی تغییری نکرده است.',true);
@@ -5087,7 +5107,7 @@ async function toggleFieldBarcodeTorch(){
  }catch(e){console.warn('Torch toggle failed:',e);const status=$('fieldBarcodeStatus');if(status)status.textContent='امکان تغییر چراغ‌قوه وجود ندارد.';}
 }
 function handleFieldBarcodeValue(raw){
- if(!raw||(!fieldBarcodeStream&&!window.Capacitor?.isNativePlatform?.()))return;
+ if(!raw||(!fieldBarcodeStream&&!window.Capacitor?.isNativePlatform?.()&&!window.__arzanUsbScanActive))return;
  const value=String(raw).trim(),id=fieldBarcodeTarget;
  fieldBarcodeSuccessFeedback();
  stopFieldBarcodeScan();$('fieldBarcodePanel')?.remove();
@@ -6358,5 +6378,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(name)name.addEventListener('change',()=>updateBulkSizePresetOptions());
  updateBulkSizePresetOptions();
 });
+
+
 </script>
+<script src="./src/usb-barcode-scanner.js"></script>
 </body>
