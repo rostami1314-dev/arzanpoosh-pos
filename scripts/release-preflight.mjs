@@ -27,7 +27,7 @@ const checks = [
   ['بدون وابستگی یا فرمان Electron/Windows', !packageJson.devDependencies?.electron && !packageJson.devDependencies?.['electron-builder'] && !Object.keys(packageJson.scripts||{}).some(x=>x.startsWith('windows:')) && !packageJson.build],
   ['عدم کپی ماژول‌های همگام‌سازی به APK', !/sync-(journal|crypto|merge|review)|google-drive-sync/.test(workflow)],
   ['ساخت APK در workflow', workflow.includes('npx cap add android') && workflow.includes('assembleDebug') && workflow.includes('upload-artifact@v4')],
-  ['Android biometric native bridge', fs.existsSync('src/native-biometric.js') && fs.existsSync('src/android/BiometricAuthPlugin.java') && fs.readFileSync('src/android/MainActivity.java','utf8').includes('BiometricAuthPlugin.class') && html.includes('native-biometric.js')],
+  ['حذف کامل اثر انگشت و حفظ ورود با رمز چهاررقمی', !fs.existsSync('src/native-biometric.js') && !fs.existsSync('src/android/BiometricAuthPlugin.java') && !html.includes('useBiometricToggle') && !html.includes('ArzanPooshBiometric') && /رمز ۴ رقمی ارزان‌پوش را وارد کنید/.test(html)],
   ['Secure four-digit PIN fallback', /PBKDF2/.test(html) && /pinHash/.test(html) && /120000/.test(html)],
   ['Internal backup database constants', /const BACKUP_DB_NAME=/.test(html) && /const BACKUP_STORE=/.test(html)],
   ['Six-hour Android background backup', backgroundBackupPlugin.includes('PeriodicWorkRequest') && backgroundBackupPlugin.includes('6, TimeUnit.HOURS') && backgroundBackupWorker.includes('arzanpoosh-backups') && backgroundBackupBridge.includes("registerPlugin('BackgroundBackup')") && fs.readFileSync('src/android/MainActivity.java','utf8').includes('BackgroundBackupPlugin.class') && workflow.includes('work-runtime:2.10.0')],
