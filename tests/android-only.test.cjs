@@ -18,8 +18,12 @@ test('local IndexedDB persistence remains independent of sync journal', () => {
 });
 
 test('internal backups are timestamped every six hours and retain seven days', () => {
-  assert.match(html, /let backupReady=false,backupRunPromise=null/);
-  assert.match(html, /indexedDB\.open\(BACKUP_DB_NAME,2\)/);
+  assert.match(html, /let backupReady=false/);
+  assert.match(html, /window\.backupRunPromise=window\.backupRunPromise\|\|null/);
+  assert.match(html, /if\(window\.backupRunPromise\)return window\.backupRunPromise/);
+  assert.match(html, /indexedDB\.open\(window\.BACKUP_DB_NAME,2\)/);
+  assert.match(html, /objectStoreNames\.contains\(window\.BACKUP_STORE\)/);
+  assert.match(html, /createObjectStore\(window\.BACKUP_STORE,\{keyPath:'day'\}\)/);
   assert.match(html, /createObjectStore\('scheduledBackups',\{keyPath:'id'\}\)/);
   assert.match(html, /6\*60\*60\*1000/);
   assert.match(html, /rows\.slice\(28\)/);
