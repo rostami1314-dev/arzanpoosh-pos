@@ -6634,7 +6634,7 @@ async function renderSyncInboxList(){
    const button=document.createElement('button');button.type='button';button.className='action green small-btn';button.textContent='بررسی تعارض و اعمال ایمن';
    button.addEventListener('click',()=>applyRemoteSyncOperation(entry.operationId));
    item.append(title,details,button);
-   if(entry.lastConflict){const warning=document.createElement('div');warning.className='notice';warning.textContent='تعارض قبلی: '+entry.lastConflict.map(x=>x.collection||x.key||x.type).join('، ');item.append(warning);}
+   if(entry.lastConflict){const warning=document.createElement('div');warning.className='notice';warning.textContent='تعارض قبلی: '+(Array.isArray(entry.lastConflict)?entry.lastConflict:[]).map(x=>x&&(x.collection||x.key||x.type)||'تعارض نامشخص').join('، ');item.append(warning);}
    host.append(item);
   });
  }catch(error){host.textContent='خواندن صندوق بررسی ناموفق بود: '+(error.message||'خطای نامشخص');}
@@ -6686,8 +6686,8 @@ async function applyRemoteSyncOperation(operationId){
  try{
   const entry=(await readSyncInboxRows()).find(x=>x.operationId===operationId);
   if(!entry||entry.reviewState==='applied')throw Error('این عملیات در صندوق بررسی موجود نیست.');
-  if(!window.ArzanPooshSyncMerge)throw Error('ماژول ادغام همگام‌سازی در این نسخه ویندوز بارگذاری نشده است؛ نسخه ۱.۰.۳ را نصب کنید. اطلاعات محلی تغییر نکرد.');
-  if(typeof window.ArzanPooshSyncMerge.validDelta!=='function')throw Error('ماژول ادغام این نسخه قدیمی است؛ نسخه ۱.۰.۳ را نصب کنید. اطلاعات محلی تغییر نکرد.');
+  if(!window.ArzanPooshSyncMerge)throw Error('ماژول ادغام همگام‌سازی در این نسخه ویندوز بارگذاری نشده است؛ فایل ماژول ادغام در این نصب بارگذاری نشده است. اطلاعات محلی تغییر نکرد.');
+  if(typeof window.ArzanPooshSyncMerge.validDelta!=='function')throw Error('ماژول ادغام این نسخه قدیمی است؛ فایل ماژول ادغام در این نصب بارگذاری نشده است. اطلاعات محلی تغییر نکرد.');
   if(!window.ArzanPooshSyncMerge.validDelta(entry.delta)){
    const delta=entry.delta||{};
    const detail='format='+(delta.format||'نامشخص')+'؛ bootstrap='+(delta.bootstrap===true?'بله':'خیر')+'؛ فهرست مجموعه‌ها='+(Array.isArray(delta.bootstrapCollections)?'موجود':'قدیمی/ندارد')+'؛ تعداد مجموعه‌ها='+Object.keys(delta.collections||{}).length;
@@ -6731,63 +6731,48 @@ async function saveDriveDesktopOAuthConfig(){
 async function runDriveSyncPrototype(){
  if(driveSyncPrototypeBusy)return;
  driveSyncPrototypeBusy=true;
+ let syncStage='آماده‌سازی';
  const button=document.querySelector('button[onclick="runDriveSyncPrototype()"]');
  if(button)button.disabled=true;
+ const asArray=(value,label)=>{if(Array.isArray(value))return value;if(value==null)return [];throw Error(label+' ساختار آرایه‌ای ندارد؛ داده‌ها اعمال نشدند.');};
  try{
+  syncStage='بررسی اینترنت و دفتر تغییرات';
   if(!navigator.onLine)throw Error('اینترنت در دسترس نیست؛ اطلاعات محلی بدون تغییر باقی می‌ماند.');
   if(!syncJournalReady||!syncDeviceId)throw Error('دفتر تغییرات محلی آماده نیست؛ یک‌بار برنامه را ببندید و دوباره باز کنید.');
   await flushPrimarySaves();
   const phrase=$('driveSyncPassphrase')&&$('driveSyncPassphrase').value||'';
   if(phrase.length<16)throw Error('برای رمزگذاری، عبارت رمز مشترک حداقل ۱۶ نویسه‌ای وارد کنید.');
-  if(!window.ArzanPooshSyncCrypto)throw Error('ماژول رمزگذاری امن در این نسخه موجود نیست.');
+  if(!window.ArzanPooshSyncCrypto||typeof window.ArzanPooshSyncCrypto.createKeyring!=='function')throw Error('ماژول رمزگذاری امن بارگذاری نشده است.');
   const keyring=await window.ArzanPooshSyncCrypto.createKeyring(phrase);
   let push,pull;
+  syncStage='اتصال به Google Drive';
   if(window.ArzanPooshDesktopDrive){
-   await window.ArzanPooshDesktopDrive.authorize();
-   await window.ArzanPooshDesktopDrive.ensureFolder();
-   push=entry=>window.ArzanPooshDesktopDrive.pushEntry(entry);
-   pull=()=>window.ArzanPooshDesktopDrive.pullEntries();
+   await window.ArzanPooshDesktopDrive.authorize();await window.ArzanPooshDesktopDrive.ensureFolder();
+   push=entry=>window.ArzanPooshDesktopDrive.pushEntry(entry);pull=()=>window.ArzanPooshDesktopDrive.pullEntries();
   }else if(window.ArzanPooshGoogleDrive&&window.ArzanPooshGoogleDriveSync){
-   const auth=await window.ArzanPooshGoogleDrive.authorize();
-   if(!auth||!auth.accessToken)throw Error('مجوز Google Drive دریافت نشد.');
-   const token=auth.accessToken;
-   const folderId=await window.ArzanPooshGoogleDriveSync.ensureFolder(token);
-   push=entry=>window.ArzanPooshGoogleDriveSync.pushEntry(token,folderId,entry);
-   pull=()=>window.ArzanPooshGoogleDriveSync.pullEntries(token,folderId);
-  }else throw Error('پل ارتباطی Google Drive در این نسخه در دسترس نیست.');
-  driveSyncStatus('در حال ارسال تغییرات ثبت‌شده...');
-  const outbox=await readLocalSyncOutbox();
-  let uploaded=0;
-  for(const entry of outbox){
-   if(entry.uploadedAt)continue;
-   const encrypted=await keyring.encryptEntry(entry);
-   const result=await push(encrypted);
-   await markLocalSyncUploaded(entry.operationId,result.fileId||'');
-   uploaded++;
-  }
-  driveSyncStatus('در حال دریافت تغییرات دستگاه دیگر...');
-  const encryptedRemote=await pull();
-  const remote=[],decryptErrors=[];
-  for(const envelope of encryptedRemote){
-   try{remote.push(await keyring.decryptEntry(envelope));}
-   catch(error){decryptErrors.push(error&&error.message?error.message:'رمزگشایی ناموفق');}
-  }
-  const review=window.ArzanPooshSyncReview.analyzeBatch(remote,syncDeviceId);
-  const validRemote=remote.filter(entry=>window.ArzanPooshSyncReview.validateEnvelope(entry));
-  const received=await saveRemoteSyncInbox(validRemote,syncDeviceId);
-  const stats=await getSyncJournalStats();
-  $('driveSyncCounts').textContent='ارسال‌شده در این نوبت: '+uploaded+' | تغییرات جدید دستگاه دیگر: '+received+' | نیازمند بررسی: '+review.reviewRequiredCount+' | شکاف احتمالی دفتر: '+review.sequenceGaps.length+' | تعارض شماره ترتیبی: '+review.sequenceCollisions.length+' | بسته نامعتبر: '+review.invalidCount+' | خطای رمزگشایی: '+decryptErrors.length+' | در انتظار ارسال: '+stats.pendingUploads+' | دریافتی ذخیره‌شده: '+stats.inboxEntries;
-  const invalidDetails=Array.isArray(review.invalidDetails)?review.invalidDetails:[];
-  const issueDetails=[...invalidDetails.map(x=>x.operationId+': '+(Array.isArray(x.reasons)?x.reasons.join(','):'invalid-envelope')),...decryptErrors.map(x=>'رمزگشایی: '+x)].slice(0,4);
-  driveSyncStatus('انتقال رمزگذاری‌شده انجام شد. بسته نامعتبر: '+review.invalidCount+'؛ خطای رمزگشایی: '+decryptErrors.length+'. تغییرات معتبر در صندوق بررسی ذخیره شدند.'+(issueDetails.length?' جزئیات: '+issueDetails.join(' | '):''));
-  await renderSyncInboxList();
- }catch(error){
-  driveSyncStatus('همگام‌سازی آزمایشی انجام نشد: '+(error&&error.message?error.message:'خطای نامشخص'),true);
- }finally{
-  const phraseInput=$('driveSyncPassphrase');if(phraseInput)phraseInput.value='';
-  driveSyncPrototypeBusy=false;
-  if(button)button.disabled=false;
- }
+   const auth=await window.ArzanPooshGoogleDrive.authorize();if(!auth||!auth.accessToken)throw Error('مجوز Google Drive دریافت نشد.');
+   const token=auth.accessToken,folderId=await window.ArzanPooshGoogleDriveSync.ensureFolder(token);
+   if(typeof folderId!=='string'||!folderId)throw Error('شناسه پوشه همگام‌سازی از Google Drive دریافت نشد.');
+   push=entry=>window.ArzanPooshGoogleDriveSync.pushEntry(token,folderId,entry);pull=()=>window.ArzanPooshGoogleDriveSync.pullEntries(token,folderId);
+  }else throw Error('پل ارتباطی Google Drive در این نسخه بارگذاری نشده است.');
+  syncStage='ارسال تغییرات محلی';
+  const outbox=asArray(await readLocalSyncOutbox(),'دفتر ارسال');let uploaded=0;
+  for(const entry of outbox){if(!entry||!entry.operationId)throw Error('یک عملیات محلی شناسه معتبر ندارد؛ ارسال متوقف شد.');if(entry.uploadedAt)continue;const encrypted=await keyring.encryptEntry(entry);const result=await push(encrypted);if(!result||(!result.fileId&&!result.duplicate))throw Error('Google Drive ارسال عملیات را تأیید نکرد.');await markLocalSyncUploaded(entry.operationId,result.fileId||'');uploaded++;}
+  syncStage='دریافت تغییرات دستگاه دیگر';
+  const encryptedRemote=asArray(await pull(),'پاسخ Google Drive'),remote=[],decryptErrors=[];
+  for(const envelope of encryptedRemote){try{remote.push(await keyring.decryptEntry(envelope));}catch(error){decryptErrors.push(error&&error.message?error.message:'رمزگشایی ناموفق');}}
+  syncStage='بررسی ساختار عملیات دریافتی';
+  const reviewEngine=window.ArzanPooshSyncReview;if(!reviewEngine||typeof reviewEngine.analyzeBatch!=='function'||typeof reviewEngine.validateEnvelope!=='function')throw Error('ماژول بررسی تعارض بارگذاری نشده است؛ فایل‌های برنامه یا حافظه موقت نسخه قدیمی هستند.');
+  const review=reviewEngine.analyzeBatch(remote,syncDeviceId)||{},validRemote=remote.filter(entry=>reviewEngine.validateEnvelope(entry));
+  syncStage='ذخیره در صندوق بررسی';
+  const received=await saveRemoteSyncInbox(validRemote,syncDeviceId),stats=await getSyncJournalStats()||{};
+  const gaps=asArray(review.sequenceGaps,'گزارش شکاف دفتر'),collisions=asArray(review.sequenceCollisions,'گزارش تعارض شماره ترتیبی'),invalid=asArray(review.invalidDetails,'جزئیات بسته نامعتبر');
+  $('driveSyncCounts').textContent='ارسال‌شده در این نوبت: '+uploaded+' | تغییرات جدید دستگاه دیگر: '+(Number(received)||0)+' | نیازمند بررسی: '+(Number(review.reviewRequiredCount)||0)+' | شکاف احتمالی دفتر: '+gaps.length+' | تعارض شماره ترتیبی: '+collisions.length+' | بسته نامعتبر: '+(Number(review.invalidCount)||0)+' | خطای رمزگشایی: '+decryptErrors.length+' | در انتظار ارسال: '+(Number(stats.pendingUploads)||0)+' | دریافتی ذخیره‌شده: '+(Number(stats.inboxEntries)||0);
+  const issueDetails=[...invalid.map(x=>(x&&x.operationId)||'عملیات نامشخص'),...decryptErrors.map(x=>'رمزگشایی: '+x)].slice(0,4);
+  driveSyncStatus('انتقال رمزگذاری‌شده انجام شد. بسته نامعتبر: '+(Number(review.invalidCount)||0)+'؛ خطای رمزگشایی: '+decryptErrors.length+'. تغییرات معتبر در صندوق بررسی ذخیره شدند.'+(issueDetails.length?' جزئیات: '+issueDetails.join(' | '):''));
+  syncStage='نمایش صندوق بررسی';await renderSyncInboxList();
+ }catch(error){driveSyncStatus('همگام‌سازی انجام نشد ('+syncStage+'): '+(error&&error.message?error.message:'خطای نامشخص'),true);}
+ finally{const phraseInput=$('driveSyncPassphrase');if(phraseInput)phraseInput.value='';driveSyncPrototypeBusy=false;if(button)button.disabled=false;}
 }
 
 </script>
