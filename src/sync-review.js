@@ -124,6 +124,6 @@ function analyzeBatch(entries, localDeviceId = '') {
   };
 }
 
-const api = { validateEnvelope, validateEnvelopeDetailed, summarizeEntry, analyzeBatch, CRITICAL_COLLECTIONS: Array.from(CRITICAL_COLLECTIONS) };
-if (typeof module === 'object' && module.exports) module.exports = api;
-if (typeof globalThis !== 'undefined') globalThis.ArzanPooshSyncReview = api;
+const syncReviewApi = { validateEnvelope, validateEnvelopeDetailed, summarizeEntry, analyzeBatch, CRITICAL_COLLECTIONS: Array.from(CRITICAL_COLLECTIONS) };
+if (typeof module === 'object' && module.exports) module.exports = syncReviewApi;
+if (typeof globalThis !== 'undefined') globalThis.ArzanPooshSyncReview = syncReviewApi;
