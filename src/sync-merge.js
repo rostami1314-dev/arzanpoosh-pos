@@ -125,4 +125,5 @@ function applyDelta(currentState,delta){
 }
 const api={validDelta,applyDelta,APPEND_ONLY:Array.from(APPEND_ONLY),PROTECTED_ROOTS:Array.from(PROTECTED_ROOTS)};
 if(typeof module==='object'&&module.exports)module.exports=api;
-if(typeof globalThis!=='undefined')globalThis.ArzanPooshSyncMerge=api;
+const mergeRoot=typeof window!=='undefined'?window:(typeof globalThis!=='undefined'?globalThis:null);
+if(mergeRoot)mergeRoot.ArzanPooshSyncMerge=api;
