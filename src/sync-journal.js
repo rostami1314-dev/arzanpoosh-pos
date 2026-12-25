@@ -41,5 +41,21 @@
   const raw=c&&typeof c.randomUUID==='function'?c.randomUUID():Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2);
   return prefix+'-'+raw;
  }
- return {createDelta,createDeviceId:()=>randomId('device'),createOperationId:()=>randomId('op')};
+ function createInvoiceNumber(deviceId,invoices){
+  const seed=String(deviceId||'').trim();
+  if(!seed)throw new Error('شناسه پایدار دستگاه برای ساخت شماره فاکتور موجود نیست.');
+  let hash=2166136261;
+  for(let i=0;i<seed.length;i++)hash=Math.imul(hash^seed.charCodeAt(i),16777619)>>>0;
+  const prefix=String((hash%99999999)+1).padStart(8,'0');
+  let maxSequence=0;
+  for(const sale of Array.isArray(invoices)?invoices:[]){
+   const number=String(sale&&sale.invoiceNo||'');
+   if(number.length!==14||!number.startsWith(prefix))continue;
+   const sequence=Number(number.slice(8));
+   if(Number.isSafeInteger(sequence)&&sequence>maxSequence)maxSequence=sequence;
+  }
+  if(maxSequence>=999999)throw new Error('ظرفیت شماره‌گذاری فاکتور این دستگاه تکمیل شده است.');
+  return prefix+String(maxSequence+1).padStart(6,'0');
+ }
+ return {createDelta,createDeviceId:()=>randomId('device'),createOperationId:()=>randomId('op'),createInvoiceNumber};
 });
