@@ -68,5 +68,6 @@
     "@electron/rebuild": {
       "node-gyp": "^13.2.0"
     }
-  }
+  },
+  "author": "Arzan Poosh"
 }
