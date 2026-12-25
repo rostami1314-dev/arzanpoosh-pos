@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - feature/google-drive-sync-secure-final
+      - fix/final-release-hardening-1.0.6
     paths:
       - 'desktop/**'
       - 'src/**'
@@ -28,7 +29,7 @@ jobs:
         with:
           node-version: 20
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Run sync and OAuth test suite
         run: |
           node --test tests/sync-journal.test.cjs
@@ -50,7 +51,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: arzanpoosh-windows7-x86-test
+          name: arzanpoosh-windows7-x86-1.0.6
           path: dist/*.exe
           if-no-files-found: error
           retention-days: 14
