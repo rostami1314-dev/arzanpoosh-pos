@@ -109,3 +109,30 @@ test('legacy bootstrap without bootstrapCollections derives guarded collections 
  assert.equal(result.state.barcodeBank[0].status,'free');
  assert.equal(result.state.settings.pin,'windows-local');
 });
+
+test('two-device bootstrap is symmetric and preserves both barcode banks and independent products',()=>{
+ const empty=()=>({products:[],barcodeBank:[],stockUnits:[],inventoryLots:[],inventoryMovements:[],sales:[],returns:[],settings:{pin:'local'}});
+ const android=empty(),windows=empty();
+ android.products.push({id:'android-p1',name:'بلوز',stock:2});
+ android.barcodeBank.push({id:'android-b1',barcode:'6260000000001',status:'free'});
+ android.stockUnits.push({id:'android-u1',productId:'android-p1',barcode:'6260000000101'});
+ android.inventoryLots.push({id:'android-l1',productId:'android-p1',qty:2});
+ android.inventoryMovements.push({id:'android-m1',productId:'android-p1',quantity:2,type:'in'});
+ windows.products.push({id:'windows-p1',name:'شلوار',stock:3});
+ windows.barcodeBank.push({id:'windows-b1',barcode:'6260000000002',status:'free'});
+ windows.stockUnits.push({id:'windows-u1',productId:'windows-p1',barcode:'6260000000201'});
+ windows.inventoryLots.push({id:'windows-l1',productId:'windows-p1',qty:3});
+ windows.inventoryMovements.push({id:'windows-m1',productId:'windows-p1',quantity:3,type:'in'});
+ const bootstrap=state=>{const base=empty();const delta=createDelta(JSON.stringify(base),JSON.stringify(state));delta.bootstrap=true;delta.bootstrapCollections=Object.keys(state).filter(k=>Array.isArray(state[k]));return delta;};
+ const onWindows=applyDelta(windows,bootstrap(android));
+ const onAndroid=applyDelta(android,bootstrap(windows));
+ assert.equal(onWindows.ok,true,JSON.stringify(onWindows.conflicts));
+ assert.equal(onAndroid.ok,true,JSON.stringify(onAndroid.conflicts));
+ for(const state of [onWindows.state,onAndroid.state]){
+  assert.deepEqual(state.products.map(x=>x.id).sort(),['android-p1','windows-p1']);
+  assert.deepEqual(state.barcodeBank.map(x=>x.barcode).sort(),['6260000000001','6260000000002']);
+  assert.deepEqual(state.stockUnits.map(x=>x.barcode).sort(),['6260000000101','6260000000201']);
+  assert.equal(state.inventoryLots.length,2);assert.equal(state.inventoryMovements.length,2);
+ }
+ assert.equal(onWindows.state.settings.pin,'local');assert.equal(onAndroid.state.settings.pin,'local');
+});
