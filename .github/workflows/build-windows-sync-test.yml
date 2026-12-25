@@ -36,6 +36,23 @@ jobs:
           node --test tests/sync-crypto.test.cjs
           node --test tests/sync-merge.test.cjs
           node --test tests/sync-e2e.test.cjs
+      - name: Build unpacked Windows x86 application
+        run: npx electron-builder --win dir --ia32 --publish never
+      - name: Verify packaged sync merge module and renderer wiring
+        shell: pwsh
+        run: |
+          $appRoot = Join-Path $PWD 'dist/win-ia32-unpacked/resources/app'
+          $mergeFile = Join-Path $appRoot 'src/sync-merge.js'
+          $indexFile = Join-Path $appRoot 'index.html'
+          if (-not (Test-Path $mergeFile)) { throw "Packaged sync module is missing: $mergeFile" }
+          if (-not (Test-Path $indexFile)) { throw "Packaged index.html is missing: $indexFile" }
+          $merge = Get-Content $mergeFile -Raw
+          if ($merge -notmatch 'ArzanPooshSyncMerge') { throw 'Packaged sync module does not export ArzanPooshSyncMerge.' }
+          if ($merge -notmatch 'validDelta') { throw 'Packaged sync module does not contain validDelta.' }
+          $html = Get-Content $indexFile -Raw
+          if ($html -notmatch '<script\s+src=["'']\./src/sync-merge\.js["'']\s*>') { throw 'Packaged index.html does not load src/sync-merge.js.' }
+          if ($html.IndexOf('./src/sync-merge.js') -gt $html.IndexOf('applyRemoteSyncOperation')) { throw 'Sync merge script reference appears after the apply handler.' }
+          Write-Host 'PASS: sync-merge.js exists in the packaged app and index.html references it.'
       - name: Build Windows x86 installer
         run: npm run windows:dist
       - name: Verify installer
