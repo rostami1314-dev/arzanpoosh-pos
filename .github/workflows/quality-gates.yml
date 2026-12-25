@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: 20
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Check JavaScript syntax
         run: |
           node --check desktop/main.cjs
@@ -71,7 +71,7 @@ jobs:
         with:
           node-version: 20
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Build unpacked Windows x86 app
         run: npx electron-builder --win dir --ia32 --publish never
       - name: Verify sync engine inside packaged app
