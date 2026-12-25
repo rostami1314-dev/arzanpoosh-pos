@@ -1,5 +1,6 @@
 name: Build verified Arzan Poosh Windows 7 x86 sync package
 on:
+  # Rebuild the release installer for the current sync release.
   workflow_dispatch:
   push:
     branches:
