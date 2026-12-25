@@ -1169,7 +1169,8 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  <summary>بازیابی از فایل پشتیبان <span class="backup-summary-hint">در صورت نیاز باز کنید</span></summary>
  <div class="backup-details-content">
   <p class="muted">فقط فایل JSON پشتیبان ارزان‌پوش را انتخاب کنید. بازیابی، اطلاعات فعلی را با اطلاعات فایل جایگزین می‌کند.</p>
-  <input type="file" id="importFile" accept=".json,application/json">
+<button class="action gray" type="button" onclick="downloadLatestBackgroundBackup()">دانلود آخرین پشتیبان زمان‌بندی‌شده گوشی</button>
+    <input type="file" id="importFile" accept=".json,application/json">
   <button class="action orange" type="button" onclick="importData()">بازیابی پشتیبان از فایل</button>
  </div>
 </details>
@@ -4882,6 +4883,23 @@ async function exportData(){
 
  setTimeout(()=>URL.revokeObjectURL(url),2000);
  return true;
+}
+async function downloadLatestBackgroundBackup(){
+ const bridge=window.ArzanPooshBackgroundBackup;
+ if(!bridge||!window.Capacitor?.isNativePlatform?.())return alert('این قابلیت فقط در نسخه Android در دسترس است.');
+ try{
+  const result=await bridge.getLatestBackup();
+  if(!result||!result.json)throw Error('نسخه پشتیبان زمان‌بندی‌شده پیدا نشد.');
+  const parsed=JSON.parse(result.json);
+  if(!parsed||!Array.isArray(parsed.products)||!Array.isArray(parsed.sales))throw Error('ساختار نسخه پشتیبان معتبر نیست.');
+  const blob=new Blob([result.json],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=result.fileName||'arzanpoosh-background-backup.json';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+ }catch(error){
+  alert('دانلود نسخه پشتیبان زمان‌بندی‌شده انجام نشد: '+(error.message||'خطای نامشخص'));
+ }
 }
 async function importData(){
  const f=$('importFile').files[0];
