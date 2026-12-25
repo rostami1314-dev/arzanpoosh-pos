@@ -1183,11 +1183,13 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
    <div class="muted">این کار برگشت‌ناپذیر است و پیش از اجرا دو بار تأیید می‌گیرد. فقط در صورت اطمینان از آزمایشی بودن تمام اطلاعات استفاده کنید.</div>
   </div>
   <hr>
-  <h4>قفل برنامه با رمز</h4>
-  <label>رمز جدید</label>
-  <input id="newPin" type="password" inputmode="numeric">
-  <button class="action" type="button" onclick="setPin()">ثبت / تغییر رمز</button>
+  <h4>امنیت ورود به برنامه</h4>
+  <label>رمز پشتیبان جدید (۴ رقم)</label>
+  <input id="newPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password">
+  <button class="action" type="button" onclick="setPin()">ثبت / تغییر رمز ۴ رقمی</button>
+  <label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input id="useBiometricToggle" type="checkbox" checked onchange="toggleBiometric(this.checked)"> استفاده از اثر انگشت گوشی هنگام ورود</label>
   <button class="action red" type="button" onclick="removePin()">برداشتن قفل</button>
+  <div class="muted">در صورت نبودن یا تأیید نشدن اثر انگشت، رمز ۴ رقمی برنامه قابل استفاده است.</div>
   <hr>
   <h4>گزارش فعالیت‌ها</h4>
   <div id="auditList"></div>
@@ -1232,7 +1234,7 @@ let db={
  inventoryLots:[],inventoryMovements:[],barcodeRecycling:[],barcodeRecycleQueue:[],stockUnits:[],barcodeAssignments:[],barcodeBank:[],inventoryLedgerInitialized:false,
  stocktakes:[],cashClosings:[],
  audit:[],cash:{opening:0,day:''},
- settings:{pin:''},version:4
+ settings:{pin:'',pinSalt:'',pinHash:'',useBiometric:true,failedPinAttempts:0,pinLockUntil:0},version:4
 };
 
 let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false,lastSavedDB=null;
@@ -1471,7 +1473,8 @@ function normalizeDB(){
  const arrays=['products','sales','customers','settlements','returns','exchanges','defectiveStock','purchases','purchaseReturns','suppliers','expenses','inventoryLots','inventoryMovements','barcodeRecycling','barcodeRecycleQueue','stockUnits','barcodeAssignments','barcodeBank','audit','stocktakes','cashClosings','voids'];
  arrays.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
  db.cash=db.cash&&typeof db.cash==='object'?db.cash:{opening:0,day:''};
- db.settings=db.settings&&typeof db.settings==='object'?db.settings:{pin:''};
+ db.settings=db.settings&&typeof db.settings==='object'?db.settings:{pin:'',pinSalt:'',pinHash:'',useBiometric:true,failedPinAttempts:0,pinLockUntil:0};
+  if(typeof db.settings.useBiometric!=='boolean')db.settings.useBiometric=true;
  ensureBarcodeBank();
  if(!Number.isInteger(Number(db.settings.barcodeRecycleDays))||Number(db.settings.barcodeRecycleDays)<30||Number(db.settings.barcodeRecycleDays)>365)db.settings.barcodeRecycleDays=30;
 
@@ -5075,34 +5078,64 @@ async function initializeDriveAutoBackup(){
  },2500);
 }
 
-/* قفل برنامه */
-
+/* قفل امن برنامه: PIN با PBKDF2 ذخیره می‌شود و اثر انگشت فقط در Android بررسی می‌شود. */
+async function deriveAppPin(pin,saltHex){
+ const bytes=Uint8Array.from(saltHex.match(/.{2}/g)||[],x=>parseInt(x,16));
+ const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);
+ const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:bytes,iterations:120000,hash:'SHA-256'},material,256);
+ return [...new Uint8Array(bits)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function newPinSalt(){const a=crypto.getRandomValues(new Uint8Array(16));return [...a].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function verifyAppPin(pin){
+ if(db.settings.pinHash&&db.settings.pinSalt)return (await deriveAppPin(pin,db.settings.pinSalt))===db.settings.pinHash;
+ return !!db.settings.pin&&pin===db.settings.pin;
+}
+async function storeAppPin(pin){db.settings.pinSalt=newPinSalt();db.settings.pinHash=await deriveAppPin(pin,db.settings.pinSalt);db.settings.pin='';db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;}
+function normalizeAppPinDigits(value){return String(value||'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));}
 async function setPin(){
- const p=$('newPin').value;
- if(p.length<4)return alert('رمز باید حداقل ۴ رقم یا کاراکتر باشد');
- const snapshot=JSON.stringify(db);db.settings.pin=p;
+ const p=normalizeAppPinDigits($('newPin').value);
+ if(!/^\d{4}$/.test(p))return alert('رمز ورود باید دقیقاً ۴ رقم باشد.');
+ const snapshot=JSON.stringify(db);await storeAppPin(p);
  if(!save()){db=JSON.parse(snapshot);normalizeDB();return;}
- if(!await commitCriticalMutation(snapshot,'ثبت رمز برنامه'))return;
- $('newPin').value='';alert('رمز ثبت شد');
+ if(!await commitCriticalMutation(snapshot,'ثبت رمز ۴ رقمی برنامه'))return;
+ $('newPin').value='';alert('رمز ۴ رقمی ثبت شد.');
+}
+async function toggleBiometric(enabled){
+ const snapshot=JSON.stringify(db);db.settings.useBiometric=!!enabled;
+ if(!save()){db=JSON.parse(snapshot);normalizeDB();return;}
+ if(!await commitCriticalMutation(snapshot,'تنظیم ورود اثر انگشت'))return;
+ alert(enabled?'ورود با اثر انگشت فعال شد.':'ورود با اثر انگشت غیرفعال شد.');
 }
 async function removePin(){
- if(!db.settings.pin)return alert('رمزی ثبت نشده');
- const p=prompt('رمز فعلی را وارد کنید');
- if(p!==db.settings.pin)return alert('رمز اشتباه است');
- const snapshot=JSON.stringify(db);db.settings.pin='';
+ if(!db.settings.pin&&!db.settings.pinHash)return alert('رمزی ثبت نشده است.');
+ const p=normalizeAppPinDigits(prompt('رمز ۴ رقمی فعلی را وارد کنید')||'');
+ if(!p||!await verifyAppPin(p))return alert('رمز اشتباه است.');
+ const snapshot=JSON.stringify(db);Object.assign(db.settings,{pin:'',pinSalt:'',pinHash:'',failedPinAttempts:0,pinLockUntil:0});
  if(!save()){db=JSON.parse(snapshot);normalizeDB();return;}
  if(!await commitCriticalMutation(snapshot,'برداشتن قفل برنامه'))return;
- alert('قفل برداشته شد');
+ alert('قفل برداشته شد.');
 }
-function checkPin(){
- if(db.settings.pin){
-  let p=prompt('رمز ورود ارزان‌پوش را وارد کنید');
-
-  if(p!==db.settings.pin){
-   document.body.innerHTML='<div style="padding:40px;text-align:center;font-family:Tahoma">رمز اشتباه است. صفحه را دوباره بارگذاری کنید.</div>';
-   throw Error('PIN locked');
-  }
+async function checkPin(){
+ if(!db.settings.pin&&!db.settings.pinHash)return;
+ if(db.settings.pin&&!db.settings.pinHash){await storeAppPin(db.settings.pin);save();await flushPrimarySaves();}
+ const until=Number(db.settings.pinLockUntil)||0;
+ if(until>Date.now())throw Error('PIN locked: لطفاً پس از پایان زمان محدودیت دوباره تلاش کنید.');
+ if(db.settings.useBiometric!==false&&window.Capacitor?.isNativePlatform?.()){
+  try{
+   for(let i=0;i<30&&!window.ArzanPooshBiometric;i++)await new Promise(r=>setTimeout(r,100));
+   if(window.ArzanPooshBiometric){await window.ArzanPooshBiometric.authenticate();db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();return;}
+  }catch(error){console.info('Biometric unavailable or not accepted; falling back to app PIN.',error);}
  }
+ const p=normalizeAppPinDigits(prompt('اثر انگشت تأیید نشد. رمز ۴ رقمی ارزان‌پوش را وارد کنید')||'');
+ if(p&&await verifyAppPin(p)){
+  if(db.settings.pin){await storeAppPin(p);save();await flushPrimarySaves();}
+  db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();return;
+ }
+ db.settings.failedPinAttempts=(Number(db.settings.failedPinAttempts)||0)+1;
+ if(db.settings.failedPinAttempts>=5){db.settings.pinLockUntil=Date.now()+60000;db.settings.failedPinAttempts=0;}
+ save();await flushPrimarySaves();
+ document.body.innerHTML='<div style="padding:40px;text-align:center;font-family:Tahoma">رمز ورود صحیح نیست یا ورود لغو شد. برنامه را دوباره باز کنید.</div>';
+ throw Error('PIN locked');
 }
 
 /* اسکن دوربین فیلدهای کالا، انبار و خرید با همان موتور فروش */
@@ -6318,7 +6351,8 @@ if(bootWarnings.length){
 (async()=>{
  try{
   const result=await initializePrimaryStorage();
-  checkPin();
+  await checkPin();
+  if($('useBiometricToggle'))$('useBiometricToggle').checked=db.settings.useBiometric!==false;
   save();
   refresh();paymentFields();
   initializeDailyBackup();updateStorageStatus();verifyStoredBackups();initializeDriveAutoBackup();
@@ -6345,6 +6379,7 @@ if(bootWarnings.length){
 <script src="./native-voice.js"></script>
 <script src="./native-scanner.js"></script>
 <script src="./native-drive.js"></script>
+<script src="./native-biometric.js"></script>
  <script>
 window.addEventListener("load", () => {
   try { updateAssistantConnectivity(); } catch (error) {}
@@ -6414,5 +6449,5 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 
 </script>
-<script src="./src/usb-barcode-scanner.js"></script>
+
 </body>

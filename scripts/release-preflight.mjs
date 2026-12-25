@@ -24,6 +24,10 @@ const checks = [
   ['بدون وابستگی یا فرمان Electron/Windows', !packageJson.devDependencies?.electron && !packageJson.devDependencies?.['electron-builder'] && !Object.keys(packageJson.scripts||{}).some(x=>x.startsWith('windows:')) && !packageJson.build],
   ['عدم کپی ماژول‌های همگام‌سازی به APK', !/sync-(journal|crypto|merge|review)|google-drive-sync/.test(workflow)],
   ['ساخت APK در workflow', workflow.includes('npx cap add android') && workflow.includes('assembleDebug') && workflow.includes('upload-artifact@v4')],
+  ['Android biometric native bridge', fs.existsSync('src/native-biometric.js') && fs.existsSync('src/android/BiometricAuthPlugin.java') && fs.readFileSync('src/android/MainActivity.java','utf8').includes('BiometricAuthPlugin.class') && html.includes('native-biometric.js')],
+  ['Secure four-digit PIN fallback', /PBKDF2/.test(html) && /pinHash/.test(html) && /120000/.test(html)],
+  ['Internal backup database constants', /const BACKUP_DB_NAME=/.test(html) && /const BACKUP_STORE=/.test(html)],
+  ['Wired barcode scanner removed', !fs.existsSync('src/usb-barcode-scanner.js') && !html.includes('بارکدخوان سیمی') && !workflow.includes('usb-barcode-scanner')],
   ['صحت نحوی همه اسکریپت‌های درون صفحه', inlineScripts.length > 0]
 ];
 let failed = 0;
