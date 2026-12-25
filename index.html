@@ -1135,9 +1135,8 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
   <strong>تنظیم اتصال Google Drive در ویندوز</strong>
   <label for="driveDesktopClientId">شناسه OAuth از نوع Desktop app</label>
   <input id="driveDesktopClientId" type="text" autocomplete="off" placeholder="Client ID: ...apps.googleusercontent.com" dir="ltr">
-  <label for="driveDesktopClientSecret">Client Secret</label>
-  <input id="driveDesktopClientSecret" type="password" autocomplete="new-password" placeholder="کد محرمانه OAuth را وارد کنید" dir="ltr">
-  <button class="action gray small-btn" type="button" onclick="saveDriveDesktopOAuthConfig()">ذخیره Client ID و Client Secret</button>
+  <div class="muted">برای برنامه دسکتاپ از جریان OAuth با PKCE استفاده می‌شود؛ Client Secret لازم نیست.</div>
+  <button class="action gray small-btn" type="button" onclick="saveDriveDesktopOAuthConfig()">ذخیره Client ID</button>
   <div id="desktopOAuthStatus" class="muted">برای اتصال ویندوز، شناسهٔ دسکتاپ پروژه Google Cloud را وارد کنید.</div>
  </div>
 </div>
@@ -6718,14 +6717,13 @@ async function updateDesktopOAuthPanel(){
 async function saveDriveDesktopOAuthConfig(){
  try{
   if(!window.ArzanPooshDesktopDrive)throw Error('این گزینه فقط در نسخه ویندوز در دسترس است.');
-  const input=$('driveDesktopClientId'),secretInput=$('driveDesktopClientSecret');
-  const clientId=input&&input.value.trim(),clientSecret=secretInput&&secretInput.value.trim();
+  const input=$('driveDesktopClientId');
+  const clientId=input&&input.value.trim();
   if(!clientId)throw Error('شناسه OAuth دسکتاپ را وارد کنید.');
-  if(!clientSecret)throw Error('Client Secret را وارد کنید.');
-  await window.ArzanPooshDesktopDrive.configure({clientId,clientSecret});
-  input.value='';secretInput.value='';
+  await window.ArzanPooshDesktopDrive.configure({clientId});
+  input.value='';
   await updateDesktopOAuthPanel();
-  alert('Client ID و Client Secret به‌صورت امن ذخیره شدند. حالا اتصال به گوگل را اجرا کنید.');
+  alert('Client ID ذخیره شد. حالا اتصال امن Google Drive را اجرا کنید.');
  }catch(error){alert('ذخیره تنظیمات انجام نشد: '+(error.message||'خطای نامشخص'));}
 }
 async function runDriveSyncPrototype(){
