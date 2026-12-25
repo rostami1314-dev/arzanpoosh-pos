@@ -1,14 +1,18 @@
 {
-  "name": "arzanpoosh-android",
-  "version": "1.0.0",
+  "name": "arzanpoosh-pos",
+  "version": "1.0.5",
   "private": true,
-  "description": "Android wrapper for Arzanpoosh offline retail app",
+  "description": "Arzan Poosh offline retail POS for Android and Windows",
+  "main": "desktop/main.cjs",
   "scripts": {
     "android:prepare": "npx cap add android",
     "android:sync": "npx cap sync android",
     "android:bundle-scanner": "esbuild src/native-scanner.js --bundle --format=iife --target=es2020 --outfile=www/native-scanner.js",
     "android:bundle-voice": "esbuild src/native-voice.js --bundle --format=iife --target=es2020 --outfile=www/native-voice.js",
-    "android:bundle-drive": "esbuild src/native-drive.js --bundle --format=iife --target=es2020 --outfile=www/native-drive.js"
+    "android:bundle-drive": "esbuild src/native-drive.js --bundle --format=iife --target=es2020 --outfile=www/native-drive.js",
+    "windows:dev": "electron .",
+    "windows:dist": "electron-builder --win nsis --ia32 --publish never",
+    "test": "node --test tests/*.test.cjs"
   },
   "dependencies": {
     "@capacitor/android": "6.1.2",
@@ -18,6 +22,46 @@
   },
   "devDependencies": {
     "@capacitor/cli": "6.1.2",
-    "esbuild": "0.24.2"
+    "esbuild": "0.24.2",
+    "electron": "22.3.27",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "ir.arzanpoosh.store.desktop",
+    "productName": "Arzan Poosh",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "manifest.json",
+      "service-worker.js",
+      "sw.js",
+      "backup.html",
+      "barcode-8digit-test.html",
+      "src/**/*",
+      "desktop/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "ia32"
+          ]
+        }
+      ],
+      "artifactName": "ArzanPoosh-Setup-${version}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Arzan Poosh"
+    },
+    "artifactName": "ArzanPoosh-Setup-${version}-${arch}.${ext}"
   }
 }

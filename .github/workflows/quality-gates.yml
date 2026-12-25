@@ -1,0 +1,107 @@
+name: Arzan Poosh release quality gates
+
+on:
+  push:
+    branches:
+      - feature/google-drive-sync-secure-final
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+
+jobs:
+  automated-tests:
+    name: Automated tests and static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Check JavaScript syntax
+        run: |
+          node --check desktop/main.cjs
+          node --check desktop/preload.cjs
+          node --check desktop/google-drive-auth.cjs
+          node --check src/sync-journal.js
+          node --check src/google-drive-sync.js
+          node --check src/sync-review.js
+          node --check src/sync-crypto.js
+          node --check src/sync-merge.js
+      - name: Run complete test suite
+        run: npm test
+      - name: Run release safety checks
+        run: node scripts/release-preflight.mjs
+      - name: Verify renderer module wiring
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const modules = [
+            './src/sync-journal.js',
+            './src/google-drive-sync.js',
+            './src/sync-review.js',
+            './src/sync-crypto.js',
+            './src/sync-merge.js'
+          ];
+          for (const modulePath of modules) {
+            if (!html.includes(modulePath)) throw new Error('Renderer does not load ' + modulePath);
+            if (!fs.existsSync(modulePath.slice(2))) throw new Error('Missing packaged source ' + modulePath);
+          }
+          if (!html.includes('ArzanPooshSyncReview.analyzeBatch')) throw new Error('Conflict review engine is not wired.');
+          if (!html.includes('ArzanPooshSyncMerge.applyDelta')) throw new Error('Safe merge engine is not wired.');
+          console.log('PASS: all sync modules exist and are referenced by the renderer.');
+          NODE
+
+  windows-package:
+    name: Windows x86 packaged-app verification
+    needs: automated-tests
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        run: npm install
+      - name: Build unpacked Windows x86 app
+        run: npx electron-builder --win dir --ia32 --publish never
+      - name: Verify sync engine inside packaged app
+        shell: pwsh
+        run: |
+          $asarFile = Join-Path $PWD 'dist/win-ia32-unpacked/resources/app.asar'
+          if (-not (Test-Path $asarFile)) { throw 'Packaged Electron archive is missing.' }
+          $appRoot = Join-Path $env:RUNNER_TEMP 'arzanpoosh-quality-asar'
+          npx --yes @electron/asar extract $asarFile $appRoot
+          $required = @('src/sync-journal.js','src/google-drive-sync.js','src/sync-review.js','src/sync-crypto.js','src/sync-merge.js','index.html')
+          foreach ($relative in $required) {
+            if (-not (Test-Path (Join-Path $appRoot $relative))) { throw "Missing from app.asar: $relative" }
+          }
+          $html = Get-Content (Join-Path $appRoot 'index.html') -Raw
+          foreach ($module in @('./src/sync-review.js','./src/sync-merge.js')) {
+            if (-not $html.Contains($module)) { throw "Renderer does not load $module" }
+          }
+          Write-Host 'PASS: Windows package contains the sync modules and renderer references.'
+      - name: Build Windows x86 installer
+        run: npm run windows:dist
+      - name: Verify installer
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem dist -Filter '*.exe' | Select-Object -First 1
+          if (-not $installer -or $installer.Length -le 0) { throw 'Windows installer was not generated.' }
+          Write-Host "Verified installer: $($installer.Name), $($installer.Length) bytes"
+      - name: Upload Windows test artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: arzanpoosh-windows-quality-test
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
