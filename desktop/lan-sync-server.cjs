@@ -5,6 +5,10 @@ const fs = require('fs');
 const path = require('path');
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const DEFAULT_ALLOWED_ORIGINS = [
+  'capacitor://localhost', 'http://localhost', 'https://localhost',
+  'http://127.0.0.1:41739'
+];
 const MAX_ENTRIES_PER_PUSH = 100;
 const MAX_JOURNAL_ENTRIES = 20000;
 
@@ -31,6 +35,7 @@ function createLanSyncServer(options) {
   if (!options.filePath) throw new Error('LAN sync journal path is required.');
 
   const token = options.token;
+  const allowedOrigins = new Set(Array.isArray(options.allowedOrigins) ? options.allowedOrigins : DEFAULT_ALLOWED_ORIGINS);
   const filePath = path.resolve(options.filePath);
   let rows = [];
   let nextCursor = 1;
@@ -67,9 +72,7 @@ function createLanSyncServer(options) {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS'
+      'Vary': 'Origin'
     });
     res.end(JSON.stringify(payload));
   }
@@ -101,6 +104,13 @@ function createLanSyncServer(options) {
   }
 
   async function handle(req, res) {
+    const origin = req.headers.origin || '';
+    if (origin && !allowedOrigins.has(origin)) return send(res, 403, { error: 'origin-not-allowed' });
+    if (origin) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    }
     if (req.method === 'OPTIONS') return send(res, 204, {});
     const url = new URL(req.url, 'http://127.0.0.1');
     if (url.pathname === '/v1/health' && req.method === 'GET') {
