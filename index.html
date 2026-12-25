@@ -5093,7 +5093,7 @@ async function verifyAppPin(pin){
 async function storeAppPin(pin){db.settings.pinSalt=newPinSalt();db.settings.pinHash=await deriveAppPin(pin,db.settings.pinSalt);db.settings.pin='';db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;}
 async function setPin(){
  const p=$('newPin').value;
- if(!/^\\d{4}$/.test(p))return alert('رمز ورود باید دقیقاً ۴ رقم باشد.');
+ if(!/^\d{4}$/.test(p))return alert('رمز ورود باید دقیقاً ۴ رقم باشد.');
  const snapshot=JSON.stringify(db);await storeAppPin(p);
  if(!save()){db=JSON.parse(snapshot);normalizeDB();return;}
  if(!await commitCriticalMutation(snapshot,'ثبت رمز ۴ رقمی برنامه'))return;
@@ -6377,6 +6377,7 @@ if(bootWarnings.length){
 <script src="./native-scanner.js"></script>
 <script src="./native-drive.js"></script>
 <script src="./native-biometric.js"></script>
+<script src="./native-biometric.js"></script>
  <script>
 window.addEventListener("load", () => {
   try { updateAssistantConnectivity(); } catch (error) {}
@@ -6446,5 +6447,5 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 
 </script>
-<script src="./src/usb-barcode-scanner.js"></script>
+
 </body>
