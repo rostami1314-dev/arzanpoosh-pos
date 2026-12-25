@@ -107,13 +107,17 @@ jobs:
           $app = Get-ChildItem (Join-Path $PWD 'dist/win-ia32-unpacked') -Filter '*.exe' | Where-Object { $_.Name -notmatch 'uninstall' } | Select-Object -First 1
           if (-not $app) { throw 'Packaged Windows application executable is missing.' }
           $env:ARZANPOOSH_SYNC_SMOKE = '1'
-          $process = Start-Process -FilePath $app.FullName -ArgumentList @('--disable-gpu') -PassThru
+          $smokeOut = Join-Path $env:RUNNER_TEMP 'arzanpoosh-electron-smoke.stdout.log'
+          $smokeErr = Join-Path $env:RUNNER_TEMP 'arzanpoosh-electron-smoke.stderr.log'
+          $process = Start-Process -FilePath $app.FullName -ArgumentList @('--disable-gpu') -PassThru -RedirectStandardOutput $smokeOut -RedirectStandardError $smokeErr
           if (-not $process.WaitForExit(60000)) {
             $process.Kill()
             throw 'Packaged Electron renderer smoke test timed out.'
           }
-          if ($process.ExitCode -ne 0) { throw "Packaged Electron renderer smoke test failed with exit code $($process.ExitCode)." }
+          if (Test-Path $smokeOut) { Get-Content $smokeOut }
+          if (Test-Path $smokeErr) { Get-Content $smokeErr }
           Remove-Item Env:ARZANPOOSH_SYNC_SMOKE
+          if ($process.ExitCode -ne 0) { throw "Packaged Electron renderer smoke test failed with exit code $($process.ExitCode)." }
           Write-Host 'PASS: packaged Windows Electron app loaded sync merge and passed apply/conflict checks.'
       - name: Build Windows x86 installer
         run: npm run windows:dist
