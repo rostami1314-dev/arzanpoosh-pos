@@ -40,3 +40,11 @@ test('desktop installed-app OAuth configuration is public-client PKCE and does n
   assert.match(renderer, /saveDriveDesktopOAuthConfig/);
   assert.doesNotMatch(renderer, /driveDesktopClientSecret/);
 });
+
+test('visible app version is aligned with the release package version', () => {
+  const fs = require('node:fs');
+  const pkg = JSON.parse(fs.readFileSync(require.resolve('../package.json'), 'utf8'));
+  const html = fs.readFileSync(require.resolve('../index.html'), 'utf8');
+  assert.equal(pkg.version, '1.0.6');
+  assert.match(html, /id="appVersionTag"[^>]*>نسخه ۱\.۰\.۶<\/span>/);
+});
