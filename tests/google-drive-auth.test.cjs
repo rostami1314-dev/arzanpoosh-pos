@@ -29,3 +29,14 @@ test('authorization URL requests loopback code flow with PKCE and drive.file onl
   assert.equal(url.searchParams.get('scope').includes('drive'), true);
   assert.equal(url.searchParams.get('scope').includes('drive.readonly'), false);
 });
+
+test('desktop installed-app OAuth configuration is public-client PKCE and does not request a client secret', () => {
+  const fs = require('node:fs');
+  const main = fs.readFileSync(require.resolve('../desktop/main.cjs'), 'utf8');
+  const renderer = fs.readFileSync(require.resolve('../index.html'), 'utf8');
+  assert.match(main, /Installed desktop OAuth is a public client: PKCE protects the code exchange/);
+  assert.match(main, /JSON\.stringify\(\{ clientId: value \}\)/);
+  assert.doesNotMatch(main, /if \(!secret\) throw new Error/);
+  assert.match(renderer, /saveDriveDesktopOAuthConfig/);
+  assert.doesNotMatch(renderer, /driveDesktopClientSecret/);
+});
