@@ -20,14 +20,14 @@ Status: isolated test integration on `feature/google-drive-sync-secure-final`. I
 4. The journal captures serialized snapshot deltas with before-values for three-way comparison. Complete mutation coverage, cross-entity invariants, and every business workflow still need end-to-end testing.
 5. Drive filenames are not unique at the API level; simultaneous uploads can still create duplicate files. Client-side deduplication handles repeated operation tags when pulling.
 6. No real Google account or two-device Android/Windows sync test has been completed.
-7. The Windows OAuth bridge needs a Desktop OAuth client ID configured locally through the app panel. It must belong to the same Google Cloud project/app identity used by the Android Drive integration and the Drive API must be enabled.
+7. The Windows OAuth bridge uses the installed-app authorization-code flow with PKCE. Configure a Desktop OAuth client ID locally through the app panel; no client secret is required or stored. The client must belong to the intended Google Cloud project and the Drive API must be enabled.
 8. The sync journal, inbox, per-device sequence cursor, and upload state are stored in one extra record in the existing IndexedDB `appdata` object store. The code opens the database without requesting a higher version, so this branch does not upgrade the existing POS database schema. Snapshot and journal changes are committed in the same object-store transaction. The APK still needs the same signing key as the installed APK to update it in place; a fresh CI debug key may not match.
 
 ## Windows OAuth setup
 
-Create an OAuth client ID of type **Desktop app** in the same Google Cloud project as the Android Drive integration. Enable the Google Drive API. Do not use the Android OAuth client ID in the desktop app.
+Create an OAuth client ID of type **Desktop app** in the same Google Cloud project as the Android Drive integration. Enable the Google Drive API. Do not use the Android OAuth client ID in the desktop app. The desktop app uses PKCE and needs only the client ID; do not enter a client secret.
 
-In the Windows app, open the backup/settings section and enter the Desktop OAuth client ID in the **Windows Google Drive connection** panel. The app writes `google-oauth.json` to its user-data directory (normally `%APPDATA%\\arzanpoosh-pos`) for you. The equivalent file format is:
+In the Windows app, open the backup/settings section and enter the Desktop OAuth client ID in the **Windows Google Drive connection** panel. The app writes `google-oauth.json` to its user-data directory (normally `%APPDATA%\\arzanpoosh-pos`) for you. The file format is:
 
 ```json
 {
