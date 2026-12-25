@@ -1141,7 +1141,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  <button class="action green" type="button" onclick="exportData()">دانلود فایل پشتیبان کامل (JSON)</button>
  <button class="action gray" type="button" onclick="createLocalBackup(true)">تهیه نسخه پشتیبان همین الان</button>
 </div>
-<div class="muted">حداکثر ۷ نسخه روزانه در حافظه دستگاه نگهداری می‌شود. برای محافظت در صورت خرابی یا گم‌شدن گوشی، هر چند وقت یک‌بار فایل JSON را هم خارج از گوشی نگهداری کنید.</div>
+<div class="muted">حداکثر ۲۸ نسخه اخیر (حدود ۷ روز) در حافظه دستگاه نگهداری می‌شود. برای محافظت در صورت خرابی یا گم‌شدن گوشی، هر چند وقت یک‌بار فایل JSON را هم خارج از گوشی نگهداری کنید.</div>
 </div>
 
 <details class="card backup-advanced">
@@ -4616,8 +4616,8 @@ const BACKUP_STORE='dailyBackups';
 function openBackupDB(){
  return new Promise((resolve,reject)=>{
   if(!('indexedDB' in window)){reject(Error('IndexedDB پشتیبانی نمی‌شود'));return;}
-  const req=indexedDB.open(BACKUP_DB_NAME,1);
-  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(BACKUP_STORE))d.createObjectStore(BACKUP_STORE,{keyPath:'day'});};
+  const req=indexedDB.open(BACKUP_DB_NAME,2);
+  req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains(BACKUP_STORE))d.createObjectStore(BACKUP_STORE,{keyPath:'day'});if(!d.objectStoreNames.contains('scheduledBackups'))d.createObjectStore('scheduledBackups',{keyPath:'id'});};
   req.onsuccess=()=>resolve(req.result);
   req.onerror=()=>reject(req.error||Error('بازکردن فضای پشتیبان ناموفق بود'));
  });
@@ -4723,7 +4723,7 @@ async function testBackupSystem(){
   const expected=JSON.stringify(db);
   await createLocalBackup(true);
   const rows=await backupRecords();
-  const row=rows.find(x=>x.day===today());
+  const row=rows.reduce((best,item)=>!best||String(item.createdAt||'')>String(best.createdAt||'')?item:best,null);
   if(!row||typeof row.data!=='string')throw Error('نسخه پشتیبان امروز پس از ذخیره پیدا نشد');
   if(row.data!==expected)throw Error('محتوای پشتیبان با اطلاعات اصلی یکسان نیست');
   const parsed=JSON.parse(row.data);
@@ -4750,9 +4750,11 @@ async function testBackupSystem(){
 async function backupRecords(){
  const d=await openBackupDB();
  return new Promise((resolve,reject)=>{
-  const tx=d.transaction(BACKUP_STORE,'readonly'),req=tx.objectStore(BACKUP_STORE).getAll();
-  req.onsuccess=()=>{d.close();resolve(req.result||[]);};
-  req.onerror=()=>{d.close();reject(req.error);};
+  const tx=d.transaction([BACKUP_STORE,'scheduledBackups'],'readonly'),oldReq=tx.objectStore(BACKUP_STORE).getAll(),newReq=tx.objectStore('scheduledBackups').getAll();
+  let oldRows=null,newRows=null;
+  const finish=()=>{if(oldRows&&newRows){d.close();const merged=[...oldRows,...newRows];const seen=new Set();resolve(merged.filter(x=>{const key=x.id||x.day;if(seen.has(key))return false;seen.add(key);return true;}));}};
+  oldReq.onsuccess=()=>{oldRows=oldReq.result||[];finish();};newReq.onsuccess=()=>{newRows=newReq.result||[];finish();};
+  oldReq.onerror=()=>{d.close();reject(oldReq.error);};newReq.onerror=()=>{d.close();reject(newReq.error);};
  });
 }
 async function createLocalBackup(force=false){
@@ -4761,21 +4763,18 @@ async function createLocalBackup(force=false){
   if(!save())throw Error('ذخیره اطلاعات اصلی ناموفق بود');
   await flushPrimarySaves();
   const d=await openBackupDB();
-  const day=today(),backupData=JSON.stringify(db),record={day,createdAt:new Date().toISOString(),data:backupData,checksum:await backupSha256(backupData),checksumAlgorithm:'SHA-256'};
+  const createdAt=new Date().toISOString(),backupData=JSON.stringify(db),record={id:createdAt,day:today(),createdAt,data:backupData,checksum:await backupSha256(backupData),checksumAlgorithm:'SHA-256'};
   await new Promise((resolve,reject)=>{
-   const tx=d.transaction(BACKUP_STORE,'readwrite'),store=tx.objectStore(BACKUP_STORE);
+   const tx=d.transaction('scheduledBackups','readwrite'),store=tx.objectStore('scheduledBackups');
    store.put(record);
    const get=store.getAll();
-   get.onsuccess=()=>{
-    const rows=(get.result||[]).sort((a,b)=>b.day.localeCompare(a.day));
-    rows.slice(7).forEach(x=>store.delete(x.day));
-   };
+   get.onsuccess=()=>{const rows=(get.result||[]).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));rows.slice(28).forEach(x=>store.delete(x.id));};
    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('ذخیره پشتیبان ناموفق بود'));tx.onabort=()=>reject(tx.error||Error('ذخیره پشتیبان لغو شد'));
   });
   d.close();
   backupReady=true;
   const status=$('backupAutoStatus');
-  if(status)status.textContent='آخرین پشتیبان خودکار: '+dateText(new Date())+'؛ حداکثر ۷ نسخه روزانه در حافظه مرورگر نگهداری می‌شود.';
+  if(status)status.textContent='آخرین پشتیبان خودکار: '+dateText(new Date())+'؛ حداکثر ۲۸ نسخه (حدود ۷ روز) در حافظه دستگاه نگهداری می‌شود.';
   return record;
  })().catch(e=>{
   const status=$('backupAutoStatus');
@@ -4789,7 +4788,8 @@ async function autoBackupAfterSave(){
  if(backupRunPromise)return;
  try{
   const rows=await backupRecords();
-  if(!rows.some(x=>x.day===today()))await createLocalBackup();
+  const latest=rows.reduce((best,row)=>!best||String(row.createdAt||'')>String(best.createdAt||'')?row:best,null);
+  if(!latest||Date.now()-new Date(latest.createdAt).getTime()>=6*60*60*1000)await createLocalBackup();
  }catch(e){
   const status=$('backupAutoStatus');
   if(status)status.textContent='پشتیبان خودکار در دسترس نیست؛ فایل JSON را دانلود کنید.';
@@ -4799,10 +4799,11 @@ async function initializeDailyBackup(){
  try{
   backupReady=true;
   const rows=await backupRecords();
-  const latest=rows.sort((a,b)=>b.day.localeCompare(a.day))[0];
+  const latest=rows.sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||'')))[0];
   const status=$('backupAutoStatus');
   if(status)status.textContent=latest?'آخرین نسخه پشتیبان خودکار: '+dateText(new Date(latest.createdAt))+'؛ تعداد نسخه‌ها: '+rows.length:'هنوز نسخه پشتیبان خودکار وجود ندارد.';
-  if(!rows.some(x=>x.day===today()))await createLocalBackup();
+  const latest=rows.reduce((best,row)=>!best||String(row.createdAt||'')>String(best.createdAt||'')?row:best,null);
+  if(!latest||Date.now()-new Date(latest.createdAt).getTime()>=6*60*60*1000)await createLocalBackup();
  }catch(e){
   const status=$('backupAutoStatus');
   if(status)status.textContent='فضای پشتیبان خودکار در این مرورگر فعال نشد. از دانلود فایل JSON استفاده کنید.';
@@ -5109,7 +5110,7 @@ async function initializeNativeBackgroundBackup(){
  const status=$('nativeBackupStatus');
  try{
   const result=await bridge.schedule();
-  if(status)status.textContent=result?.scheduled?'پشتیبان محلی پس‌زمینه هر ۶ ساعت زمان‌بندی شده است؛ حداکثر ۷ نسخه در حافظه خصوصی گوشی نگهداری می‌شود.':'زمان‌بندی پشتیبان محلی تأیید نشد.';
+  if(status)status.textContent=result?.scheduled?'پشتیبان محلی پس‌زمینه هر ۶ ساعت زمان‌بندی شده است؛ حداکثر ۲۸ نسخه اخیر در حافظه خصوصی گوشی نگهداری می‌شود.':'زمان‌بندی پشتیبان محلی تأیید نشد.';
  }catch(error){
   if(status)status.textContent='زمان‌بندی پشتیبان پس‌زمینه فعال نشد: '+(error.message||'خطای نامشخص');
  }
