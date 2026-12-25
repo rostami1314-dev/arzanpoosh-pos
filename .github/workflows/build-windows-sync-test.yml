@@ -41,11 +41,14 @@ jobs:
       - name: Verify packaged sync merge module and renderer wiring
         shell: pwsh
         run: |
-          $appRoot = Join-Path $PWD 'dist/win-ia32-unpacked/resources/app'
+          $asarFile = Join-Path $PWD 'dist/win-ia32-unpacked/resources/app.asar'
+          if (-not (Test-Path $asarFile)) { throw "Packaged Electron archive is missing: $asarFile" }
+          $appRoot = Join-Path $env:RUNNER_TEMP 'arzanpoosh-app-asar'
+          npx --yes @electron/asar extract $asarFile $appRoot
           $mergeFile = Join-Path $appRoot 'src/sync-merge.js'
           $indexFile = Join-Path $appRoot 'index.html'
-          if (-not (Test-Path $mergeFile)) { throw "Packaged sync module is missing: $mergeFile" }
-          if (-not (Test-Path $indexFile)) { throw "Packaged index.html is missing: $indexFile" }
+          if (-not (Test-Path $mergeFile)) { throw "Packaged sync module is missing from app.asar: $mergeFile" }
+          if (-not (Test-Path $indexFile)) { throw "Packaged index.html is missing from app.asar: $indexFile" }
           $merge = Get-Content $mergeFile -Raw
           if ($merge -notmatch 'ArzanPooshSyncMerge') { throw 'Packaged sync module does not export ArzanPooshSyncMerge.' }
           if ($merge -notmatch 'validDelta') { throw 'Packaged sync module does not contain validDelta.' }
