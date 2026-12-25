@@ -15,13 +15,13 @@ function safeEqual(a, b) {
   return left.length === right.length && crypto.timingSafeEqual(left, right);
 }
 
-function validEntry(entry) {
-  return !!entry && typeof entry === 'object' && !Array.isArray(entry) &&
-    entry.format === 'arzanpoosh-local-journal-entry-v1' &&
-    typeof entry.operationId === 'string' && entry.operationId.length > 0 && entry.operationId.length <= 160 &&
-    typeof entry.deviceId === 'string' && entry.deviceId.length > 0 && entry.deviceId.length <= 160 &&
-    Number.isSafeInteger(entry.sequence) && entry.sequence > 0 &&
-    entry.delta && typeof entry.delta === 'object' && !Array.isArray(entry.delta);
+function validEntry(envelope) {
+  // The LAN relay stores opaque AES-GCM envelopes only; journal plaintext never crosses this service.
+  return !!envelope && typeof envelope === 'object' && !Array.isArray(envelope) &&
+    envelope.format === 'arzanpoosh-encrypted-operation-v1' && envelope.version === 1 &&
+    typeof envelope.operationTag === 'string' && /^[a-f0-9]{64}$/.test(envelope.operationTag) &&
+    typeof envelope.iv === 'string' && /^[A-Za-z0-9+/]{16}$/.test(envelope.iv) &&
+    typeof envelope.ciphertext === 'string' && envelope.ciphertext.length >= 24 && envelope.ciphertext.length <= 16 * 1024 * 1024;
 }
 
 function createLanSyncServer(options) {
@@ -43,7 +43,7 @@ function createLanSyncServer(options) {
       const parsed = JSON.parse(await fs.promises.readFile(filePath, 'utf8'));
       if (!parsed || parsed.format !== 'arzanpoosh-lan-journal-v1' || !Array.isArray(parsed.entries) ||
           !Number.isSafeInteger(parsed.nextCursor) || parsed.nextCursor < 1 ||
-          parsed.entries.some(row => !row || !Number.isSafeInteger(row.cursor) || !validEntry(row.entry))) {
+          parsed.entries.some(row => !row || !Number.isSafeInteger(row.cursor) || !validEntry(row.envelope))) {
         throw new Error('Stored LAN journal has an invalid format; original file was left untouched.');
       }
       rows = parsed.entries;
@@ -116,15 +116,15 @@ function createLanSyncServer(options) {
         return send(res, 400, { error: 'invalid-entry-batch' });
       }
       const result = await (queue = queue.then(async () => {
-        const known = new Set(rows.map(row => row.entry.operationId));
+        const known = new Set(rows.map(row => row.operationTag));
         const accepted = [];
         for (const entry of incoming) {
-          if (known.has(entry.operationId)) continue;
+          if (known.has(entry.operationTag)) continue;
           if (rows.length >= MAX_JOURNAL_ENTRIES) throw Object.assign(new Error('LAN journal is full; export a backup before continuing.'), { status: 507 });
-          const row = { cursor: nextCursor++, entry };
+          const row = { cursor: nextCursor++, operationTag: entry.operationTag, envelope: entry };
           rows.push(row);
-          known.add(entry.operationId);
-          accepted.push({ operationId: entry.operationId, cursor: row.cursor });
+          known.add(entry.operationTag);
+          accepted.push({ operationTag: entry.operationTag, cursor: row.cursor });
         }
         if (accepted.length) await persist();
         return accepted;
@@ -137,7 +137,7 @@ function createLanSyncServer(options) {
       if (!Number.isSafeInteger(after) || after < 0) return send(res, 400, { error: 'invalid-cursor' });
       const entries = rows.filter(row => row.cursor > after).slice(0, MAX_ENTRIES_PER_PUSH);
       return send(res, 200, {
-        entries: entries.map(row => ({ cursor: row.cursor, entry: row.entry })),
+        entries: entries.map(row => ({ cursor: row.cursor, envelope: row.envelope })),
         nextCursor: entries.length ? entries[entries.length - 1].cursor : after,
         hasMore: rows.some(row => row.cursor > (entries.length ? entries[entries.length - 1].cursor : after))
       });
