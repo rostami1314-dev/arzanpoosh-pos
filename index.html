@@ -534,7 +534,23 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 .child-name-options button:active{background:#e0e7ff;border-color:#818cf8}
 @media(min-width:700px){.child-name-options{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
-.child-size-qty-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.child-size-qty-card{display:flex;flex-direction:column;gap:6px;padding:9px;border:1px solid #dfe5f0;border-radius:11px;background:#fff;color:#344054;font-size:12px;font-weight:700}.child-size-qty-card input{width:100%;min-width:0;min-height:42px;margin:0;text-align:center;font-weight:800;font-size:15px}.child-size-qty-card span{text-align:center}.child-size-qty-card input:focus{border-color:#4f46e5;box-shadow:0 0 0 2px #4f46e51a}@media(min-width:520px){.child-size-qty-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}</style>
+.child-size-qty-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.child-size-qty-card{display:flex;flex-direction:column;gap:6px;padding:9px;border:1px solid #dfe5f0;border-radius:11px;background:#fff;color:#344054;font-size:12px;font-weight:700}.child-size-qty-card input{width:100%;min-width:0;min-height:42px;margin:0;text-align:center;font-weight:800;font-size:15px}.child-size-qty-card span{text-align:center}.child-size-qty-card input:focus{border-color:#4f46e5;box-shadow:0 0 0 2px #4f46e51a}@media(min-width:520px){.child-size-qty-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* تنظیمات و پشتیبان‌گیری: نمای خلوت با بخش‌های کم‌مصرف کشویی */
+#backup .backup-main-card{padding:15px}
+#backup .backup-drive-card{margin:12px 0!important;background:#f9faff;border:1px solid #e3e7fb;box-shadow:none}
+#backup .backup-quick-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px}
+#backup .backup-quick-actions .action{flex:1 1 190px}
+#backup details.backup-advanced{padding:0;overflow:hidden}
+#backup details.backup-advanced>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px 16px;cursor:pointer;color:#34316f;font-size:13px;font-weight:800;min-height:54px}
+#backup details.backup-advanced>summary::-webkit-details-marker{display:none}
+#backup details.backup-advanced>summary:after{content:'＋';font-size:18px;color:#6366f1;flex:0 0 auto}
+#backup details.backup-advanced[open]>summary:after{content:'−'}
+#backup .backup-summary-hint{font-size:10px;color:#8992a5;font-weight:500;margin-right:auto}
+#backup .backup-details-content{padding:0 15px 16px;border-top:1px solid #edf0f6}
+#backup .backup-details-content>h4{margin-top:15px}
+#backup .backup-danger-zone{border:1px solid #fecaca;background:#fffafa;border-radius:12px;padding:12px;margin-top:12px}
+@media(max-width:420px){#backup .backup-quick-actions{display:grid;grid-template-columns:1fr}#backup .backup-summary-hint{max-width:110px;text-align:left}}
+</style>
 </head>
 <body>
 
@@ -1109,61 +1125,74 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 </section>
 
 <section id="backup">
-<div class="card">
+<div class="card backup-main-card">
 <h3>پشتیبان‌گیری و بازیابی</h3>
-<p class="muted">اطلاعات در حافظه محلی دستگاه ذخیره می‌شود. مرتب نسخه پشتیبان تهیه کنید و فایل پشتیبان را در محل دیگری نگه دارید.</p>
+<p class="muted">اطلاعات در حافظه محلی دستگاه ذخیره می‌شود. برای اطمینان، نسخه پشتیبان را مرتب نگهداری کنید.</p>
 <div id="backupAutoStatus" class="notice">پشتیبان‌گیری خودکار روزانه: در حال بررسی وضعیت...</div>
-<div class="card" style="margin-top:12px">
+<div class="card backup-drive-card" style="margin-top:12px">
  <h3>پشتیبان ابری Google Drive</h3>
  <div id="driveBackupStatus" class="notice" aria-live="polite">برای نگهداری یک نسخه خارج از گوشی، حساب گوگل را متصل کنید. اطلاعات محلی و حالت آفلاین همچنان فعال می‌ماند.</div>
  <button class="action green" type="button" onclick="connectAndBackupDrive()">اتصال به گوگل و پشتیبان‌گیری همین الان</button>
  <button class="action orange" type="button" onclick="restoreFromDrive()">بازیابی نسخه از Google Drive</button>
- <div class="muted">پس از اتصال موفق، برنامه روزی یک‌بار در صورت دسترسی به اینترنت نسخه پشتیبان را به‌روزرسانی می‌کند. فایل با نام arzanpoosh-backup.json در Drive ذخیره می‌شود.</div>
+ <div class="muted">پس از اتصال موفق، برنامه روزی یک‌بار در صورت دسترسی به اینترنت نسخه پشتیبان را به‌روزرسانی می‌کند.</div>
+</div>
+<div class="backup-quick-actions">
+ <button class="action green" type="button" onclick="exportData()">دانلود فایل پشتیبان کامل (JSON)</button>
+ <button class="action gray" type="button" onclick="createLocalBackup(true)">تهیه نسخه پشتیبان همین الان</button>
+</div>
+<div class="muted">حداکثر ۷ نسخه روزانه در حافظه دستگاه نگهداری می‌شود. برای محافظت در صورت خرابی یا گم‌شدن گوشی، هر چند وقت یک‌بار فایل JSON را هم خارج از گوشی نگهداری کنید.</div>
 </div>
 
-<div class="card" style="margin-top:12px">
- <h3>فضای ذخیره‌سازی دستگاه</h3>
- <div id="storageStatus" class="notice" aria-live="polite">در حال بررسی فضای ذخیره‌سازی...</div>
- <div class="grid">
-  <div class="stat">حجم اطلاعات ارزان‌پوش<b id="appDataSize">—</b></div>
-  <div class="stat">مصرف فضای مبدأ مرورگر<b id="originStorageSize">—</b></div>
-  <div class="stat">ظرفیت تخمینی مرورگر<b id="originStorageQuota">—</b></div>
+<details class="card backup-advanced">
+ <summary>جزئیات فنی و سلامت پشتیبان‌ها <span class="backup-summary-hint">برای نمایش لمس کنید</span></summary>
+ <div class="backup-details-content">
+  <h4>فضای ذخیره‌سازی دستگاه</h4>
+  <div id="storageStatus" class="notice" aria-live="polite">در حال بررسی فضای ذخیره‌سازی...</div>
+  <div class="grid">
+   <div class="stat">حجم اطلاعات ارزان‌پوش<b id="appDataSize">—</b></div>
+   <div class="stat">مصرف فضای مبدأ مرورگر<b id="originStorageSize">—</b></div>
+   <div class="stat">ظرفیت تخمینی مرورگر<b id="originStorageQuota">—</b></div>
+  </div>
+  <div class="muted" id="storageDetails">حجم‌ها تخمینی هستند و ظرفیت واقعی به مرورگر و دستگاه بستگی دارد.</div>
+  <button class="action gray" type="button" onclick="updateStorageStatus()">بررسی دوباره فضای ذخیره‌سازی</button>
+  <button class="action orange" id="storageWarningBackup" type="button" style="display:none" onclick="exportData()">دانلود فوری پشتیبان JSON</button>
+  <hr>
+  <h4>سلامت نسخه‌های پشتیبان</h4>
+  <div id="backupIntegrityStatus" class="notice" aria-live="polite">وضعیت نسخه‌های پشتیبان هنوز بررسی نشده است.</div>
+  <button class="action gray" type="button" onclick="verifyStoredBackups()">بررسی سلامت پشتیبان‌های داخلی</button>
+  <button class="action" type="button" onclick="testBackupSystem()">آزمایش کامل پشتیبان داخلی</button>
  </div>
- <div class="muted" id="storageDetails">حجم‌ها تخمینی هستند و ظرفیت واقعی به مرورگر و دستگاه بستگی دارد.</div>
- <button class="action gray" type="button" onclick="updateStorageStatus()">بررسی دوباره فضای ذخیره‌سازی</button>
- <button class="action orange" id="storageWarningBackup" type="button" style="display:none" onclick="exportData()">دانلود فوری پشتیبان JSON</button>
-</div>
-<div class="card" style="margin-top:12px">
- <h3>سلامت نسخه‌های پشتیبان</h3>
- <div id="backupIntegrityStatus" class="notice" aria-live="polite">وضعیت نسخه‌های پشتیبان هنوز بررسی نشده است.</div>
- <button class="action gray" type="button" onclick="verifyStoredBackups()">بررسی سلامت پشتیبان‌های داخلی</button>
- <button class="action" type="button" onclick="testBackupSystem()">آزمایش کامل پشتیبان داخلی</button>
-</div>
-<button class="action green" onclick="exportData()">دانلود فایل پشتیبان کامل (JSON)</button>
-<button class="action gray" onclick="createLocalBackup(true)">تهیه نسخه پشتیبان همین الان</button>
-<div class="muted">نسخه‌های خودکار در حافظه جداگانه مرورگر نگهداری می‌شوند؛ برای محافظت در صورت خرابی یا گم‌شدن گوشی، فایل JSON را هم هر چند وقت یک‌بار دانلود و خارج از گوشی نگهداری کنید. حداکثر ۷ نسخه روزانه حفظ می‌شود.</div>
-<hr>
-<input type="file" id="importFile" accept=".json,application/json">
-<button class="action orange" onclick="importData()">بازیابی پشتیبان</button>
-</div>
-<div class="card" style="border:2px solid #dc2626">
-<h3>آماده‌سازی شروع کار فروشگاه</h3>
-<p class="muted">این عملیات فقط برای شروع واقعی فروشگاه است: کالاهای آزمایشی، فاکتورهای فروش (حتی باطل‌شده)، خریدها، مرجوعی‌ها، مشتریان، تأمین‌کنندگان، بدهی‌ها، هزینه‌ها، گردش صندوق، سوابق آزمایش و تخصیص‌های آزمایشی بارکد را پاک می‌کند. بانک ۵۰۰۰تایی بارکد و تنظیمات برنامه حفظ می‌شوند و بارکدهای داخلی دوباره آزاد می‌شوند.</p>
-<button class="action red" type="button" onclick="prepareFreshStart()">پاک‌سازی اطلاعات آزمایشی و آماده‌سازی شروع</button>
-<div class="muted">این کار برگشت‌ناپذیر است. پیش از اجرا، برنامه دو بار تأیید می‌گیرد. فقط وقتی انجام بده که مطمئنی اطلاعات فعلی همگی آزمایشی‌اند.</div>
-</div>
-<div class="card">
-<h3>قفل برنامه با رمز</h3>
-<label>رمز جدید</label>
-<input id="newPin" type="password" inputmode="numeric">
-<button class="action" onclick="setPin()">ثبت / تغییر رمز</button>
-<button class="action red" onclick="removePin()">برداشتن قفل</button>
-</div>
-<div class="card">
-<h3>گزارش فعالیت‌ها</h3>
-<div id="auditList"></div>
-</div>
+</details>
 
+<details class="card backup-advanced">
+ <summary>بازیابی از فایل پشتیبان <span class="backup-summary-hint">در صورت نیاز باز کنید</span></summary>
+ <div class="backup-details-content">
+  <p class="muted">فقط فایل JSON پشتیبان ارزان‌پوش را انتخاب کنید. بازیابی، اطلاعات فعلی را با اطلاعات فایل جایگزین می‌کند.</p>
+  <input type="file" id="importFile" accept=".json,application/json">
+  <button class="action orange" type="button" onclick="importData()">بازیابی پشتیبان از فایل</button>
+ </div>
+</details>
+
+<details class="card backup-advanced">
+ <summary>ابزارهای مدیریتی و امنیتی <span class="backup-summary-hint">استفاده محدود</span></summary>
+ <div class="backup-details-content">
+  <div class="backup-danger-zone">
+   <h4>آماده‌سازی شروع کار فروشگاه</h4>
+   <p class="muted">این عملیات کالاهای آزمایشی، فاکتورها (حتی باطل‌شده)، خریدها، مرجوعی‌ها، مشتریان، تأمین‌کنندگان، بدهی‌ها، هزینه‌ها، گردش صندوق و سوابق آزمایش را پاک می‌کند. بانک بارکد و تنظیمات برنامه حفظ می‌شوند.</p>
+   <button class="action red" type="button" onclick="prepareFreshStart()">پاک‌سازی اطلاعات آزمایشی و آماده‌سازی شروع</button>
+   <div class="muted">این کار برگشت‌ناپذیر است و پیش از اجرا دو بار تأیید می‌گیرد. فقط در صورت اطمینان از آزمایشی بودن تمام اطلاعات استفاده کنید.</div>
+  </div>
+  <hr>
+  <h4>قفل برنامه با رمز</h4>
+  <label>رمز جدید</label>
+  <input id="newPin" type="password" inputmode="numeric">
+  <button class="action" type="button" onclick="setPin()">ثبت / تغییر رمز</button>
+  <button class="action red" type="button" onclick="removePin()">برداشتن قفل</button>
+  <hr>
+  <h4>گزارش فعالیت‌ها</h4>
+  <div id="auditList"></div>
+ </div>
+</details>
 </section>
 
 
