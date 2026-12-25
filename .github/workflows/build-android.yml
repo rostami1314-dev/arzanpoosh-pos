@@ -59,7 +59,6 @@ jobs:
           npm run android:bundle-scanner
           npm run android:bundle-voice
           npm run android:bundle-drive
-          npm run android:bundle-biometric
           npm run android:bundle-background-backup
 
       - name: Generate Android project
@@ -76,12 +75,12 @@ jobs:
           p.write_text(updated)
           app_gradle = Path("android/app/build.gradle")
           app_text = app_gradle.read_text()
-          app_text, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>9", app_text, count=1)
-          app_text, name_count = re.subn(r"(versionName\s+['\"])[^'\"]+(['\"])", r"\g<1>1.0.8\2", app_text, count=1)
+          app_text, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>10", app_text, count=1)
+          app_text, name_count = re.subn(r"(versionName\s+['\"])[^'\"]+(['\"])", r"\g<1>1.0.9\2", app_text, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not set Android versionCode/versionName for the update.")
           app_gradle.write_text(app_text)
-          print("Android minSdk=23, versionCode=9, versionName=1.0.8.")
+          print("Android minSdk=23, versionCode=10, versionName=1.0.9.")
           PY
 
       - name: Install native Google Drive authorization plugin
@@ -89,7 +88,6 @@ jobs:
           PACKAGE_DIR="android/app/src/main/java/ir/arzanpoosh/store"
           mkdir -p "$PACKAGE_DIR"
           cp src/android/GoogleDrivePlugin.java "$PACKAGE_DIR/"
-          cp src/android/BiometricAuthPlugin.java "$PACKAGE_DIR/"
           cp src/android/BackgroundBackupPlugin.java "$PACKAGE_DIR/"
           cp src/android/LocalBackupWorker.java "$PACKAGE_DIR/"
           cp src/android/DriveAuthorizationActivity.java "$PACKAGE_DIR/"
@@ -101,7 +99,7 @@ jobs:
           needle = "dependencies {"
           if needle not in s:
               raise SystemExit("Gradle dependencies block not found")
-          s = s.replace(needle, needle + "\n    implementation 'com.google.android.gms:play-services-auth:21.6.0'\n    implementation 'androidx.biometric:biometric:1.1.0'\n    implementation 'androidx.work:work-runtime:2.10.0'", 1)
+          s = s.replace(needle, needle + "\n    implementation 'com.google.android.gms:play-services-auth:21.6.0'\n    implementation 'androidx.work:work-runtime:2.10.0'", 1)
           p.write_text(s)
           print("Google Play services authorization dependency added.")
           PY
