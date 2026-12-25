@@ -1189,9 +1189,8 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
   <label>رمز پشتیبان جدید (۴ رقم)</label>
   <input id="newPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password">
   <button class="action" type="button" onclick="setPin()">ثبت / تغییر رمز ۴ رقمی</button>
-  <label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input id="useBiometricToggle" type="checkbox" checked onchange="toggleBiometric(this.checked)"> استفاده از اثر انگشت گوشی هنگام ورود</label>
   <button class="action red" type="button" onclick="removePin()">برداشتن قفل</button>
-  <div class="muted">در صورت نبودن یا تأیید نشدن اثر انگشت، رمز ۴ رقمی برنامه قابل استفاده است.</div>
+  <div class="muted">ورود به برنامه فقط با رمز ۴ رقمی انجام می‌شود.</div>
   <hr>
   <h4>گزارش فعالیت‌ها</h4>
   <div id="auditList"></div>
@@ -1236,7 +1235,7 @@ let db={
  inventoryLots:[],inventoryMovements:[],barcodeRecycling:[],barcodeRecycleQueue:[],stockUnits:[],barcodeAssignments:[],barcodeBank:[],inventoryLedgerInitialized:false,
  stocktakes:[],cashClosings:[],
  audit:[],cash:{opening:0,day:''},
- settings:{pin:'',pinSalt:'',pinHash:'',useBiometric:true,failedPinAttempts:0,pinLockUntil:0},version:4
+ settings:{pin:'',pinSalt:'',pinHash:'',failedPinAttempts:0,pinLockUntil:0},version:4
 };
 
 let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false,lastSavedDB=null;
@@ -5138,12 +5137,6 @@ async function setPin(){
  if(!await commitCriticalMutation(snapshot,'ثبت رمز ۴ رقمی برنامه'))return;
  $('newPin').value='';alert('رمز ۴ رقمی ثبت شد.');
 }
-async function toggleBiometric(enabled){
- const snapshot=JSON.stringify(db);db.settings.useBiometric=!!enabled;
- if(!save()){db=JSON.parse(snapshot);normalizeDB();return;}
- if(!await commitCriticalMutation(snapshot,'تنظیم ورود اثر انگشت'))return;
- alert(enabled?'ورود با اثر انگشت فعال شد.':'ورود با اثر انگشت غیرفعال شد.');
-}
 async function removePin(){
  if(!db.settings.pin&&!db.settings.pinHash)return alert('رمزی ثبت نشده است.');
  const p=normalizeAppPinDigits(prompt('رمز ۴ رقمی فعلی را وارد کنید')||'');
@@ -5158,16 +5151,9 @@ async function checkPin(){
  if(db.settings.pin&&!db.settings.pinHash){await storeAppPin(db.settings.pin);save();await flushPrimarySaves();}
  const until=Number(db.settings.pinLockUntil)||0;
  if(until>Date.now())throw Error('PIN locked: لطفاً پس از پایان زمان محدودیت دوباره تلاش کنید.');
- if(db.settings.useBiometric!==false&&window.Capacitor?.isNativePlatform?.()){
-  try{
-   for(let i=0;i<30&&!window.ArzanPooshBiometric;i++)await new Promise(r=>setTimeout(r,100));
-   if(window.ArzanPooshBiometric){await window.ArzanPooshBiometric.authenticate();db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();return;}
-  }catch(error){console.info('Biometric unavailable or not accepted; falling back to app PIN.',error);}
- }
- const p=normalizeAppPinDigits(prompt('اثر انگشت تأیید نشد. رمز ۴ رقمی ارزان‌پوش را وارد کنید')||'');
+ const p=normalizeAppPinDigits(prompt('رمز ۴ رقمی ارزان‌پوش را وارد کنید')||'');
  if(p&&await verifyAppPin(p)){
-  if(db.settings.pin){await storeAppPin(p);save();await flushPrimarySaves();}
-  db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();return;
+  db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();await flushPrimarySaves();return;
  }
  db.settings.failedPinAttempts=(Number(db.settings.failedPinAttempts)||0)+1;
  if(db.settings.failedPinAttempts>=5){db.settings.pinLockUntil=Date.now()+60000;db.settings.failedPinAttempts=0;}
@@ -6390,7 +6376,6 @@ if(bootWarnings.length){
  try{
   const result=await initializePrimaryStorage();
   await checkPin();
-  if($('useBiometricToggle'))$('useBiometricToggle').checked=db.settings.useBiometric!==false;
   save();
   refresh();paymentFields();
   initializeDailyBackup();updateStorageStatus();verifyStoredBackups();initializeDriveAutoBackup();initializeNativeBackgroundBackup();
@@ -6418,7 +6403,6 @@ if(bootWarnings.length){
 <script src="./native-scanner.js"></script>
 <script src="./native-drive.js"></script>
 <script src="./native-background-backup.js"></script>
-<script src="./native-biometric.js"></script>
  <script>
 window.addEventListener("load", () => {
   try { updateAssistantConnectivity(); } catch (error) {}
