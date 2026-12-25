@@ -25,10 +25,17 @@ for (const source of inlineScripts) {
 }
 
 const checks = [
+  ['دفتر تغییرات نسخه‌بندی‌شده و صندوق بررسی مستقل', html.includes('SYNC_STATE_RECORD_ID') && html.includes('indexedDB.open(PRIMARY_DB_NAME)')],
+  ['رابط انتقال آزمایشی بدون ادغام خودکار', html.includes('runDriveSyncPrototype') && html.includes('driveSyncInboxList') && html.includes('بررسی تعارض و اعمال ایمن')],
+  ['رمزگذاری سرتاسری عملیات همگام‌سازی با عبارت مشترک', html.includes('ArzanPooshSyncCrypto.createKeyring') && html.includes('driveSyncPassphrase')],
+  ['موتور ادغام سه‌طرفه محافظه‌کارانه', html.includes('ArzanPooshSyncMerge.applyDelta') && html.includes('sync-merge.js')],
+  ['تنظیم شناسه OAuth ویندوز از داخل برنامه', html.includes('saveDriveDesktopOAuthConfig') && html.includes('desktopOAuthSetup')],
+
   ['ذخیره‌سازی اصلی و IndexedDB', /initializePrimaryStorage/.test(html) && /indexedDB/.test(html)],
+  ['بارگذاری موتور دفتر تغییرات مستقل', html.includes('src/sync-journal.js') && html.includes('createDelta')],
   ['شماره فاکتور و جزئیات فاکتور', /invoiceNo/.test(html) && /function showInvoice\(/.test(html) && /invoice-profit/.test(html)],
   ['ابطال فاکتور با حفظ سابقه', /async function voidSale\(/.test(html) && /سابقه فاکتور حفظ خواهد شد/.test(html)],
-  ['روش پرداخت پیش‌فرض کارت‌خوان', /<option value="card" selected>کارت‌خوان<\/option>/.test(html)],
+  ['روش پرداخت پیش‌فرض کارت‌خوان', html.includes('<option value="card" selected>کارت‌خوان (ثبت دستی)</option>') || html.includes('<option value="card" selected>کارت‌خوان</option>')],
   ['مرجوعی فروش و خرید', /function scanReturnBarcode\(/.test(html) && /async function returnPurchase\(/.test(html)],
   ['اسکن دوربین فیلدهای بارکد', /async function startFieldBarcodeScan\(/.test(html) && /startFieldBarcodeScan\('pBarcode'\)/.test(html) && /startFieldBarcodeScan\('purchaseReturnBarcode'\)/.test(html)],
   ['حذف کامل ابزار طراحی و چاپ لیبل از اپ', !/id=["']labels["']/.test(html) && !/function renderLabelDesigner\(/.test(html) && !/function printLabels\(/.test(html)],
@@ -52,7 +59,7 @@ const checks = [
   ['دفتر حساب مشتری فقط بدهی برگشتی فاکتور باطل‌شده را اصلاح می‌کند', html.includes('function voidedSaleDebtReversal(') && html.includes('credit:voidedSaleDebtReversal(v,sale)')],
   ['بازگردانی امن فروش ناموفق و آزادشدن قفل ثبت', html.includes('db=JSON.parse(saleSnapshot);normalizeDB();saleProcessing=false;refresh();return;') && html.includes("ثبت فروش کامل نشد؛ اطلاعات قبلی حفظ شد")],
   ['جلوگیری از دوباره‌نویسی کلیدهای تکراری فروش', /idempotencyKey/.test(html) && /saleProcessing/.test(html)],
-  ['تأیید تکمیل واقعی ذخیره IndexedDB', /await flushPrimarySaves\(\)/.test(html) && /primaryPut\(serialized\)\)\.then/.test(html)],
+  ['تأیید تکمیل واقعی ذخیره IndexedDB و دفتر تغییرات محلی', /await flushPrimarySaves\(\)/.test(html) && /await primaryPut\(serialized,changeDraft\)/.test(html) && /SYNC_STATE_RECORD_ID/.test(html) && /outbox/.test(html) && /ensureSyncDeviceIdentity/.test(html)],
   ['گردش ناخالص صندوق و داشبورد خالص', /گردش صندوق باید دریافت واقعی اولیه/.test(html) && /شاخص‌های داشبورد خالص‌اند/.test(html)],
   ['نمایش صندوق و بستن صندوق از محاسبه مشترک', html.includes('const day=today(),totals=cashDayTotals(day)') && html.includes('expectedCash:opening+cashIn-cashOut,expectedCard:cardIn-cardOut')],
   ['دفتر حساب مشتری با سابقه ابطال قدیمی سازگار است', html.includes('function voidedSaleDebtReversal(') && html.includes('credit:voidedSaleDebtReversal(v,sale)')],

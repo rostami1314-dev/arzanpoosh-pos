@@ -2,6 +2,8 @@ name: Build Arzanpoosh Android APK
 
 on:
   push:
+    branches: [main, feature/google-drive-sync-prototype, feature/google-drive-sync-windows-final, feature/google-drive-sync-secure-final]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
@@ -42,13 +44,37 @@ jobs:
       - name: Install Capacitor
         run: npm install
 
+      - name: Test offline sync journal primitives
+        run: node --test tests/sync-journal.test.cjs
+
+      - name: Test Google Drive sync transport (mocked API only)
+        run: node --test tests/google-drive-sync.test.cjs
+
+      - name: Test encrypted sync pairing and tamper rejection
+        run: node --test tests/sync-crypto.test.cjs
+
+      - name: Test conflict review engine
+        run: node --test tests/sync-review.test.cjs
+
+      - name: Test encrypted end-to-end bootstrap pipeline
+        run: node --test tests/sync-e2e.test.cjs
+
+      - name: Test safe three-way merge engine
+        run: node --test tests/sync-merge.test.cjs
+
       - name: Run Arzanpoosh pre-release safety checks
         run: node scripts/release-preflight.mjs
 
       - name: Prepare offline web assets
         run: |
-          mkdir -p www
+          mkdir -p www/src
           cp index.html manifest.json service-worker.js sw.js www/
+          cp src/sync-journal.js www/src/sync-journal.js
+          cp src/google-drive-sync.js www/src/google-drive-sync.js
+          cp src/sync-review.js www/src/sync-review.js
+          cp src/sync-crypto.js www/src/sync-crypto.js
+          cp src/sync-merge.js www/src/sync-merge.js
+          cp src/usb-barcode-scanner.js www/src/usb-barcode-scanner.js
           npm run android:bundle-scanner
           npm run android:bundle-voice
           npm run android:bundle-drive
@@ -65,7 +91,14 @@ jobs:
           if count != 1:
               raise SystemExit("Could not locate minSdkVersion in android/variables.gradle")
           p.write_text(updated)
-          print("Android minimum SDK set to 23 for Google Play services auth compatibility.")
+          app_gradle = Path("android/app/build.gradle")
+          app_text = app_gradle.read_text()
+          app_text, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>6", app_text, count=1)
+          app_text, name_count = re.subn(r"(versionName\s+['\"])[^'\"]+(['\"])", r"\g<1>1.0.5\2", app_text, count=1)
+          if code_count != 1 or name_count != 1:
+              raise SystemExit("Could not set Android versionCode/versionName for the update.")
+          app_gradle.write_text(app_text)
+          print("Android minSdk=23, versionCode=6, versionName=1.0.5.")
           PY
 
       - name: Install native Google Drive authorization plugin
