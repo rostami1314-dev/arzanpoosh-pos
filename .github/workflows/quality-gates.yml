@@ -101,6 +101,20 @@ jobs:
           node scripts/sync-merge-runtime-smoke.cjs (Join-Path $appRoot 'src/sync-merge.js')
           if ($LASTEXITCODE -ne 0) { throw 'Packaged sync merge runtime smoke test failed.' }
           Write-Host 'PASS: Windows package contains and executes the sync merge module in renderer context.'
+      - name: Launch packaged Windows app and verify renderer API
+        shell: pwsh
+        run: |
+          $app = Get-ChildItem (Join-Path $PWD 'dist/win-ia32-unpacked') -Filter '*.exe' | Where-Object { $_.Name -notmatch 'uninstall' } | Select-Object -First 1
+          if (-not $app) { throw 'Packaged Windows application executable is missing.' }
+          $env:ARZANPOOSH_SYNC_SMOKE = '1'
+          $process = Start-Process -FilePath $app.FullName -ArgumentList @('--disable-gpu') -PassThru
+          if (-not $process.WaitForExit(60000)) {
+            $process.Kill()
+            throw 'Packaged Electron renderer smoke test timed out.'
+          }
+          if ($process.ExitCode -ne 0) { throw "Packaged Electron renderer smoke test failed with exit code $($process.ExitCode)." }
+          Remove-Item Env:ARZANPOOSH_SYNC_SMOKE
+          Write-Host 'PASS: packaged Windows Electron app loaded sync merge and passed apply/conflict checks.'
       - name: Build Windows x86 installer
         run: npm run windows:dist
       - name: Verify installer
