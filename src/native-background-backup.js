@@ -8,5 +8,8 @@ window.ArzanPooshBackgroundBackup = {
   },
   saveSnapshot(json) {
     return BackgroundBackup.saveSnapshot({ json });
+  },
+  getLatestBackup() {
+    return BackgroundBackup.getLatestBackup();
   }
 };
