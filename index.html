@@ -2958,8 +2958,8 @@ async function completeSale(fromVoice=false){
  saleProcessing=true;
  let s;
  try{
- let maxNo=db.sales.reduce((m,s)=>Math.max(m,Number(s.invoiceNo)||0),0);
- let invoiceNo=String(maxNo+1).padStart(6,'0');
+ const invoiceDeviceKey=syncDeviceId||(window.ArzanPooshDesktopDrive?'windows':window.Capacitor?.isNativePlatform?.()?'android':'web');
+ let invoiceNo=window.ArzanPooshSyncJournal.createInvoiceNumber(invoiceDeviceKey,db.sales);
  let profit=0,allocatedDiscount=0;
 
  let items=cart.map((x,index)=>{
