@@ -24,7 +24,7 @@
     "@capacitor/cli": "6.2.4",
     "esbuild": "0.28.2",
     "electron": "22.3.27",
-    "electron-builder": "26.18.1"
+    "electron-builder": "26.0.13"
   },
   "build": {
     "appId": "ir.arzanpoosh.store.desktop",
@@ -68,7 +68,7 @@
     "tar": "^8.0.5",
     "rimraf": "^6.1.2",
     "minimatch": "^11.0.8",
-    "glob": "^13.0.7",
+    "glob": "^14.0.6",
     "semver": "^7.8.6",
     "@electron/rebuild": {
       "node-gyp": "^13.2.0"
