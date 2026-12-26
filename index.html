@@ -870,6 +870,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 </section>
 
 <section id="sell" class="active">
+<details class="card" id="saleDraftsPanel"><summary style="display:flex;justify-content:space-between;cursor:pointer;font-weight:800"><span>سبدهای موقت مشتری‌ها</span><span id="saleDraftCount">۰ سبد</span></summary><p class="muted">سبد هر مشتری جداگانه ذخیره می‌شود؛ موجودی تا ثبت نهایی فروش کم نمی‌شود.</p><div id="saleDraftList"></div><button class="action purple" type="button" onclick="createSaleBasket()">＋ ایجاد سبد موقت جدید</button></details>
 <div class="card">
 <h3>ثبت فروش</h3>
 <label>نام یا بارکد کالا</label>
@@ -1233,12 +1234,13 @@ let db={
  products:[],sales:[],customers:[],settlements:[],
  returns:[],exchanges:[],defectiveStock:[],purchases:[],purchaseReturns:[],suppliers:[],expenses:[],
  inventoryLots:[],inventoryMovements:[],barcodeRecycling:[],barcodeRecycleQueue:[],stockUnits:[],barcodeAssignments:[],barcodeBank:[],inventoryLedgerInitialized:false,
- stocktakes:[],cashClosings:[],
+ stocktakes:[],cashClosings:[],pendingSaleCarts:[],
  audit:[],cash:{opening:0,day:''},
  settings:{pin:'',pinSalt:'',pinHash:'',failedPinAttempts:0,pinLockUntil:0},version:4
 };
 
 let cart=[],cameraStream=null,detector=null,cameraTimer=null,scanBusy=false,lastSavedDB=null;
+let activeSaleBasketId=null,saleBasketSequence=0;
 let saleReplaceTargetId=null;
 let editingBulkGroupId='',editingBulkGroupNumber=1,editingBulkGroupOriginalQty=null,editingBulkGroupOriginalBuy=null,editingBulkGroupOriginalSell=null,editingBulkGroupLegacyIds=[];
 let cameraZXingReader=null,cameraZXingLoading=null,cameraZXingControls=null;
@@ -1474,7 +1476,7 @@ function save(){
  return true;
 }
 function normalizeDB(){
- const arrays=['products','sales','customers','settlements','returns','exchanges','defectiveStock','purchases','purchaseReturns','suppliers','expenses','inventoryLots','inventoryMovements','barcodeRecycling','barcodeRecycleQueue','stockUnits','barcodeAssignments','barcodeBank','audit','stocktakes','cashClosings','voids'];
+ const arrays=['products','sales','customers','settlements','returns','exchanges','defectiveStock','purchases','purchaseReturns','suppliers','expenses','inventoryLots','inventoryMovements','barcodeRecycling','barcodeRecycleQueue','stockUnits','barcodeAssignments','barcodeBank','audit','stocktakes','cashClosings','voids','pendingSaleCarts'];
  arrays.forEach(k=>{if(!Array.isArray(db[k]))db[k]=[];});
  db.cash=db.cash&&typeof db.cash==='object'?db.cash:{opening:0,day:''};
  db.settings=db.settings&&typeof db.settings==='object'?db.settings:{pin:'',pinSalt:'',pinHash:'',useBiometric:true,failedPinAttempts:0,pinLockUntil:0};
@@ -1609,6 +1611,7 @@ function safeRender(name,fn){
  }
 }
 function refresh(){
+  try{renderSaleBaskets();}catch(e){console.error(e);}
  safeRender('ساعت',liveClock);
  safeRender('داشبورد',renderHome);
  safeRender('کالاها',renderProducts);
@@ -2789,6 +2792,16 @@ async function saveCartPriceAsDefault(button){
  if(!await commitCriticalMutation(snapshot,'تغییر قیمت اصلی کالا'))return;
  alert('قیمت اصلی کالا برای فروش‌های بعدی ذخیره شد.');renderCart();
 }
+
+function saleBasketSnapshot(){return {cart:JSON.parse(JSON.stringify(cart||[])),discount:Number($('saleDiscount').value||0),customer:$('saleCustomer').value||'',payType:$('payType').value||'card',cashPart:$('cashPart').value||'0',cardPart:$('cardPart').value||'0',cardPart2:$('cardPart2').value||'0',transferPart:$('transferPart').value||'0',bankPart:$('bankPart').value||'0',updatedAt:Date.now()};}
+function persistActiveSaleBasket(){if(!activeSaleBasketId)return;const d=(db.pendingSaleCarts||[]).find(x=>x.id===activeSaleBasketId);if(d){Object.assign(d,saleBasketSnapshot());save();renderSaleBaskets();}}
+function renderSaleBaskets(){const list=$('saleDraftList'),count=$('saleDraftCount');if(!list||!count)return;const ds=db.pendingSaleCarts||[];count.textContent=money(ds.length)+' سبد';list.innerHTML=ds.map(d=>{const q=(d.cart||[]).reduce((n,x)=>n+(+x.qty||0),0),t=(d.cart||[]).reduce((n,x)=>n+(+x.price||0)*(+x.qty||0),0)-(+d.discount||0);return '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;border:1px solid #e5e7eb;border-radius:10px;padding:9px;margin:7px 0"><div style="flex:1"><b>'+escapeHTML(d.name)+'</b><small style="display:block;color:#777">'+money(q)+' عدد · '+money(t)+' تومان'+(d.id===activeSaleBasketId?' · فعال':'')+'</small></div><button class="action small-btn" onclick="activateSaleBasket(\''+encodeURIComponent(d.id)+'\')">بازکردن</button><button class="action red small-btn" onclick="deleteSaleBasket(\''+encodeURIComponent(d.id)+'\')">حذف</button></div>';}).join('')||'<p class="muted">سبد موقتی وجود ندارد.</p>';}
+function newSaleBasketRecord(data){const d={id:uid(),name:'مشتری '+(++saleBasketSequence),cart:[],discount:0,customer:'',payType:'card',cashPart:'0',cardPart:'0',cardPart2:'0',transferPart:'0',bankPart:'0',updatedAt:Date.now(),...(data||{})};db.pendingSaleCarts.push(d);return d;}
+function loadSaleBasket(d){activeSaleBasketId=d.id;cart=JSON.parse(JSON.stringify(d.cart||[]));$('saleDiscount').value=d.discount||0;$('saleCustomer').value=d.customer||'';$('payType').value=d.payType||'card';['cashPart','cardPart','cardPart2','transferPart','bankPart'].forEach(k=>$(k).value=d[k]??0);$('sellSearch').value='';$('sellSuggest').innerHTML='';saleReplaceTargetId=null;paymentFields();renderCart();renderSaleBaskets();}
+function createSaleBasket(){if(saleProcessing)return alert('ثبت فروش در حال انجام است.');if(!Array.isArray(db.pendingSaleCarts))db.pendingSaleCarts=[];if(activeSaleBasketId)persistActiveSaleBasket();else if(cart.length){newSaleBasketRecord(saleBasketSnapshot());cart=[];renderCart();}const d=newSaleBasketRecord();save();loadSaleBasket(d);$('saleDraftsPanel').open=true;}
+function activateSaleBasket(enc){const id=decodeURIComponent(enc);if(id===activeSaleBasketId)return;if(activeSaleBasketId)persistActiveSaleBasket();else if(cart.length){newSaleBasketRecord(saleBasketSnapshot());cart=[];}const d=(db.pendingSaleCarts||[]).find(x=>x.id===id);if(d){loadSaleBasket(d);save();}}
+function deleteSaleBasket(enc){const id=decodeURIComponent(enc),d=(db.pendingSaleCarts||[]).find(x=>x.id===id);if(!d||!confirm('سبد '+d.name+' حذف شود؟'))return;db.pendingSaleCarts=db.pendingSaleCarts.filter(x=>x.id!==id);if(activeSaleBasketId===id){activeSaleBasketId=null;cart=[];$('saleDiscount').value=0;$('saleCustomer').value='';renderCart();}save();renderSaleBaskets();}
+
 function renderCart(){
  $('cartList').innerHTML=cart.map(x=>`
  <div class="sale-cart-line" data-product-id="${x.id}">
@@ -2800,6 +2813,7 @@ function renderCart(){
  $('cartTotal').textContent=money(finalTotal());
  const count=cart.reduce((a,x)=>a+x.qty,0);
  const countEl=$('saleCartCount');if(countEl)countEl.textContent=count+' عدد';
+  persistActiveSaleBasket();
 }
 function setCartQty(id,value){
  const x=cart.find(v=>v.id===id),p=db.products.find(v=>v.id===id),qty=Number(value);
@@ -2962,6 +2976,7 @@ async function completeSale(fromVoice=false){
  };
 
  db.sales.push(s);
+  if(activeSaleBasketId)db.pendingSaleCarts=(db.pendingSaleCarts||[]).filter(d=>d.id!==activeSaleBasketId);
  items.forEach(item=>(item.unitIds||[]).forEach(unitId=>{const unit=db.stockUnits.find(u=>u.id===unitId);if(unit){unit.saleId=s.id;queueBarcodeRecycle(unit,s);}}));
  if(s.debt>0)getCustomer(customer).debt+=s.debt;
 
@@ -6537,6 +6552,7 @@ if ("serviceWorker" in navigator) {
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 })();
 document.addEventListener('DOMContentLoaded',()=>{
+ ['saleDiscount','saleCustomer','payType','cashPart','cardPart','cardPart2','transferPart','bankPart'].forEach(id=>{const el=$(id);if(el)el.addEventListener('input',persistActiveSaleBasket);});
  const name=$('pName');
  if(name)name.addEventListener('input',()=>{
   const host=$('singleVariantRows');if(!host)return;
