@@ -829,7 +829,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <div class="card" id="stockSearchCard">
 <h3>جستجوی کالا و انبار</h3>
 <div class="row"><input id="pSearch" placeholder="نام، بارکد، رنگ، سایز..." oninput="renderProducts()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pSearch')">📷</button></div>
-<div class="card" style="background:#f8fafc;margin:10px 0;padding:12px"><b>بانک بارکد ارزان‌پوش</b><div id="barcodeBankSummary" class="muted" style="margin:7px 0">در حال محاسبه...</div><small class="muted">فقط بارکدهای واقعی خودت را وارد کن. برنامه هیچ شماره بارکدی تولید نمی‌کند؛ بعد از ورود، برای هر واحد کالا جداگانه بارکد آزاد را انتخاب یا اسکن کن.</small><label for="barcodeBankImport" class="muted">فهرست بارکدها (هر بارکد در یک خط یا جداشده با فاصله، ویرگول یا نقطه‌ویرگول)</label><textarea id="barcodeBankImport" rows="4" placeholder="6260000000000&#10;6260000000001"></textarea><button class="action purple" type="button" onclick="importBarcodeBank()">ورود بارکدهای آماده به بانک</button></div><input id="barcodeAssignScanInput" type="text" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px" aria-hidden="true"><div id="pList"></div>
+<div class="card" style="background:#f8fafc;margin:10px 0;padding:12px"><b>بانک بارکد ارزان‌پوش</b><div id="barcodeBankSummary" class="muted" style="margin:7px 0">در حال محاسبه...</div><small class="muted">بانک داخلی ارزان‌پوش با ۵۰۰۰ شناسه فروشگاهی آماده است. این شناسه‌ها برای استفاده داخلی همین فروشگاه‌اند و GTIN جهانی یا بارکد اختصاصی سازنده نیستند. برای هر واحد کالا یک بارکد آزاد انتخاب کن.</small><label for="barcodeBankImport" class="muted">فهرست بارکدها (هر بارکد در یک خط یا جداشده با فاصله، ویرگول یا نقطه‌ویرگول)</label><textarea id="barcodeBankImport" rows="4" placeholder="6260000000000&#10;6260000000001"></textarea><button class="action purple" type="button" onclick="importBarcodeBank()">ورود بارکدهای آماده به بانک</button></div><input id="barcodeAssignScanInput" type="text" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px" aria-hidden="true"><div id="pList"></div>
 </div>
 
 <div class="card" id="stockAdjustCard">
@@ -1648,7 +1648,25 @@ function eanCheck(base){
 function ensureBarcodeBank(){
  db.barcodeBank=Array.isArray(db.barcodeBank)?db.barcodeBank:[];
  db.settings=db.settings&&typeof db.settings==='object'?db.settings:{};
- // بانک فقط از طریق اقدام صریح کاربر تکمیل می‌شود؛ راه‌اندازی برنامه نباید بارکد بسازد.
+ // بانک پایه ۵۰۰۰تایی شناسه داخلی فروشگاه؛ فقط یک‌بار ساخته می‌شود و داده‌های قبلی را حذف نمی‌کند.
+ if(db.settings.barcodeBankSeedVersion!==1){
+  const used=new Set([
+   ...db.barcodeBank.map(x=>normalizeBarcode(x.barcode)),
+   ...(db.stockUnits||[]).map(x=>normalizeBarcode(x.barcode)),
+   ...(db.products||[]).map(x=>normalizeBarcode(x.barcode)),
+   ...(db.barcodeAssignments||[]).map(x=>normalizeBarcode(x.barcode))
+  ].filter(Boolean));
+  let serial=0;
+  while(db.barcodeBank.length<5000 && serial<100000){
+   // پیش‌شماره 29 برای شناسه‌های محدود به گردش داخلی فروشگاه؛ این‌ها GTIN جهانی/برند سازنده نیستند.
+   const base='29'+String(serial++).padStart(10,'0');
+   const barcode=base+eanCheck(base);
+   if(used.has(barcode))continue;
+   used.add(barcode);
+   db.barcodeBank.push({id:uid(),barcode,status:'free',createdAt:Date.now(),source:'بانک داخلی ارزان‌پوش'});
+  }
+  db.settings.barcodeBankSeedVersion=1;
+ }
  db.settings.barcodeBankInitialized=true;
 }
 function freeBarcodeBankEntries(){
