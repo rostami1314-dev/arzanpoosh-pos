@@ -2795,11 +2795,52 @@ async function saveCartPriceAsDefault(button){
 
 function saleBasketSnapshot(){return {cart:JSON.parse(JSON.stringify(cart||[])),discount:Number($('saleDiscount').value||0),customer:$('saleCustomer').value||'',payType:$('payType').value||'card',cashPart:$('cashPart').value||'0',cardPart:$('cardPart').value||'0',cardPart2:$('cardPart2').value||'0',transferPart:$('transferPart').value||'0',bankPart:$('bankPart').value||'0',updatedAt:Date.now()};}
 function persistActiveSaleBasket(){if(!activeSaleBasketId)return;const d=(db.pendingSaleCarts||[]).find(x=>x.id===activeSaleBasketId);if(d){Object.assign(d,saleBasketSnapshot());save();renderSaleBaskets();}}
-function renderSaleBaskets(){const list=$('saleDraftList'),count=$('saleDraftCount');if(!list||!count)return;const ds=db.pendingSaleCarts||[];count.textContent=money(ds.length)+' سبد';list.innerHTML=ds.map(d=>{const q=(d.cart||[]).reduce((n,x)=>n+(+x.qty||0),0),t=(d.cart||[]).reduce((n,x)=>n+(+x.price||0)*(+x.qty||0),0)-(+d.discount||0);return '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;border:1px solid #e5e7eb;border-radius:10px;padding:9px;margin:7px 0"><div style="flex:1"><b>'+escapeHTML(d.name)+'</b><small style="display:block;color:#777">'+money(q)+' عدد · '+money(t)+' تومان'+(d.id===activeSaleBasketId?' · فعال':'')+'</small></div><button type="button" class="action small-btn" data-sale-basket-action="open" data-sale-basket-id="'+escapeHTML(d.id)+'">بازکردن</button><button type="button" class="action red small-btn" data-sale-basket-action="delete" data-sale-basket-id="'+escapeHTML(d.id)+'">حذف</button></div>';}).join('')||'<p class="muted">سبد موقتی وجود ندارد.</p>';list.querySelectorAll('[data-sale-basket-action]').forEach(btn=>{btn.addEventListener('click',()=>{const id=btn.dataset.saleBasketId;if(btn.dataset.saleBasketAction==='open')activateSaleBasket(id);else if(btn.dataset.saleBasketAction==='delete')deleteSaleBasket(id);});});}
+function renderSaleBaskets(){
+ const list=$('saleDraftList'),count=$('saleDraftCount');
+ if(!list||!count)return;
+ const ds=Array.isArray(db.pendingSaleCarts)?db.pendingSaleCarts:[];
+ count.textContent=money(ds.length)+' سبد';
+ list.innerHTML=ds.map(d=>{
+  const q=(d.cart||[]).reduce((n,x)=>n+(+x.qty||0),0);
+  const t=(d.cart||[]).reduce((n,x)=>n+(+x.price||0)*(+x.qty||0),0)-(+d.discount||0);
+  const active=d.id===activeSaleBasketId;
+  return '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;border:1px solid '+(active?'#7c3aed':'#e5e7eb')+';border-radius:10px;padding:9px;margin:7px 0"><div style="flex:1"><b>'+escapeHTML(d.name||'سبد مشتری')+'</b><small style="display:block;color:#777">'+money(q)+' عدد · '+money(t)+' تومان'+(active?' · فعال':'')+'</small></div><button type="button" class="action small-btn" data-sale-basket-action="open" data-sale-basket-id="'+escapeHTML(d.id)+'">'+(active?'نمایش سبد':'بازکردن')+'</button><button type="button" class="action red small-btn" data-sale-basket-action="delete" data-sale-basket-id="'+escapeHTML(d.id)+'">حذف</button></div>';
+ }).join('')||'<p class="muted">سبد موقتی وجود ندارد.</p>';
+}
+if(!window.__arzanSaleBasketDelegation){
+ window.__arzanSaleBasketDelegation=true;
+ document.addEventListener('click',event=>{
+  const btn=event.target&&event.target.closest?event.target.closest('[data-sale-basket-action]'):null;
+  if(!btn)return;
+  event.preventDefault();
+  const id=btn.getAttribute('data-sale-basket-id');
+  if(!id)return;
+  if(btn.getAttribute('data-sale-basket-action')==='open')activateSaleBasket(id);
+  else if(btn.getAttribute('data-sale-basket-action')==='delete')deleteSaleBasket(id);
+ });
+}
 function newSaleBasketRecord(data){const d={id:uid(),name:'مشتری '+(++saleBasketSequence),cart:[],discount:0,customer:'',payType:'card',cashPart:'0',cardPart:'0',cardPart2:'0',transferPart:'0',bankPart:'0',updatedAt:Date.now(),...(data||{})};db.pendingSaleCarts.push(d);return d;}
 function loadSaleBasket(d){activeSaleBasketId=d.id;cart=JSON.parse(JSON.stringify(d.cart||[]));$('saleDiscount').value=d.discount||0;$('saleCustomer').value=d.customer||'';$('payType').value=d.payType||'card';['cashPart','cardPart','cardPart2','transferPart','bankPart'].forEach(k=>$(k).value=d[k]??0);$('sellSearch').value='';$('sellSuggest').innerHTML='';saleReplaceTargetId=null;paymentFields();renderCart();renderSaleBaskets();}
 function createSaleBasket(){if(saleProcessing)return alert('ثبت فروش در حال انجام است.');if(!Array.isArray(db.pendingSaleCarts))db.pendingSaleCarts=[];if(activeSaleBasketId)persistActiveSaleBasket();else if(cart.length){newSaleBasketRecord(saleBasketSnapshot());cart=[];renderCart();}const d=newSaleBasketRecord();save();loadSaleBasket(d);$('saleDraftsPanel').open=true;}
-function activateSaleBasket(id){if(id===activeSaleBasketId)return;if(activeSaleBasketId)persistActiveSaleBasket();else if(cart.length){newSaleBasketRecord(saleBasketSnapshot());cart=[];}const d=(db.pendingSaleCarts||[]).find(x=>x.id===id);if(d){loadSaleBasket(d);save();}}
+function activateSaleBasket(id){
+ const d=(db.pendingSaleCarts||[]).find(x=>String(x.id)===String(id));
+ if(!d){alert('این سبد پیدا نشد؛ فهرست سبدها را دوباره بررسی کن.');renderSaleBaskets();return;}
+ // حتی اگر همین سبد فعال باشد، دوباره اطلاعاتش را روی فرم فروش بارگذاری و نمایش بده.
+ if(id!==activeSaleBasketId){
+  if(activeSaleBasketId)persistActiveSaleBasket();
+  else if(cart.length){
+   const parked=newSaleBasketRecord(saleBasketSnapshot());
+   parked.name='سبد قبلی';
+   cart=[];
+  }
+ }
+ loadSaleBasket(d);
+ save();
+ const panel=$('saleDraftsPanel');
+ if(panel)panel.open=true;
+ const target=$('cartList')||document.querySelector('.sale-cart-card');
+ if(target&&target.scrollIntoView)target.scrollIntoView({behavior:'smooth',block:'start'});
+}
 function deleteSaleBasket(id){const d=(db.pendingSaleCarts||[]).find(x=>x.id===id);if(!d||!confirm('سبد '+d.name+' حذف شود؟'))return;db.pendingSaleCarts=db.pendingSaleCarts.filter(x=>x.id!==id);if(activeSaleBasketId===id){activeSaleBasketId=null;cart=[];$('saleDiscount').value=0;$('saleCustomer').value='';renderCart();}save();renderSaleBaskets();}
 
 function renderCart(){
