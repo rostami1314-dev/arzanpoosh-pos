@@ -1,3 +1,4 @@
+# Build the manual-barcode replacement branch for Android validation.
 name: Build Arzanpoosh Android APK
 
 on:
