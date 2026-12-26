@@ -1805,6 +1805,14 @@ function promptManualBarcodeForUnit(productId,unitId){
  if(current)return replaceUnitBarcode(productId,unitId,value);
  return assignScannedBarcodeToProduct(productId,value,unitId);
 }
+function startUnitBarcodeCamera(button){
+ const productId=button?.dataset?.productId,unitId=button?.dataset?.unitId;
+ if(!productId||!unitId)return alert('واحد انبار پیدا نشد.');
+ window.pendingBarcodeAssignProductId=productId;
+ window.pendingBarcodeAssignUnitId=unitId;
+ window.pendingBarcodeReplaceUnit=button.dataset.replace==='true';
+ startFieldBarcodeScan('barcodeAssignScanInput');
+}
 function releaseUnitBarcode(unit,reason){
  // بارکد دیگر به بانک آزاد برنمی‌گردد؛ خروج قطعه فقط آن را برای همیشه بازنشسته می‌کند.
  return retireUnitBarcode(unit,reason||'خروج دائمی قطعه از موجودی');
@@ -2588,7 +2596,7 @@ function toggleProductBarcodeList(productId){
     '<div class="muted">'+barcodeState+'</div>'+
     '<div style="font-size:1.05em;direction:ltr;text-align:right;font-weight:700;letter-spacing:1px">'+escapeHTML(shown||'—')+'</div>'+
     (shown?'<button type="button" class="action gray" onclick="copyBarcodeValue(\''+escapeHTML(shown)+'\')">کپی شماره</button>':'')+
-    (u.status==='available'?'<div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="action '+(code?'orange':'green')+'" onclick="promptManualBarcodeForUnit(\\''+escapeHTML(productId)+'\\',\\''+escapeHTML(u.id)+'\\')">'+(code?'تعویض بارکد مخدوش':'ورود دستی بارکد')+'</button><button type="button" class="action purple" onclick="window.pendingBarcodeAssignProductId=\\''+escapeHTML(productId)+'\\';window.pendingBarcodeAssignUnitId=\\''+escapeHTML(u.id)+'\\';window.pendingBarcodeReplaceUnit='+ (code?'true':'false') +';startFieldBarcodeScan(\\'barcodeAssignScanInput\\')">📷 '+(code?'اسکن و تعویض بارکد':'اسکن و اختصاص بارکد')+'</button></div>':'')+
+    (u.status==='available'?'<div class="row" style="gap:6px;flex-wrap:wrap"><button type="button" class="action '+(code?'orange':'green')+'" onclick="promptManualBarcodeForUnit(\\''+escapeHTML(productId)+'\\',\\''+escapeHTML(u.id)+'\\')">'+(code?'تعویض بارکد مخدوش':'ورود دستی بارکد')+'</button><button type="button" class="action purple" data-product-id="'+escapeHTML(productId)+'" data-unit-id="'+escapeHTML(u.id)+'" data-replace="'+(code?'true':'false')+'" onclick="startUnitBarcodeCamera(this)">📷 '+(code?'اسکن و تعویض بارکد':'اسکن و اختصاص بارکد')+'</button></div>':'')+
     (history.length?'<div class="muted">سابقه تخصیص بارکد: '+history.length+' بار</div>':'')+
    '</div>';
   }).join(''):'<div class="muted">برای این جنس هنوز واحدی ثبت نشده است.</div>');
