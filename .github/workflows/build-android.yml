@@ -77,13 +77,39 @@ jobs:
           p.write_text(updated)
           app_gradle = Path("android/app/build.gradle")
           app_text = app_gradle.read_text()
-          app_text, code_count = re.subn(r"(versionCode\s+)11", r"\g<1>10", app_text, count=1)
+          app_text, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>11", app_text, count=1)
           app_text, name_count = re.subn(r"(versionName\s+['\"])[^'\"]+(['\"])", r"\g<1>1.0.10\2", app_text, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not set Android versionCode/versionName for the update.")
           app_gradle.write_text(app_text)
           print("Android minSdk=23, versionCode=11, versionName=1.0.10.")
           PY
+
+      - name: Apply Arzan Poosh launcher icon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          RES="android/app/src/main/res"
+          mkdir -p "$RES/drawable-nodpi" "$RES/values" "$RES/mipmap-anydpi-v26"
+          rsvg-convert -w 512 -h 512 assets/arzanpoosh-icon.svg -o "$RES/drawable-nodpi/ic_launcher_foreground.png"
+          for spec in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
+            dir="${spec%%:*}"
+            size="${spec##*:}"
+            mkdir -p "$RES/$dir"
+            rsvg-convert -w "$size" -h "$size" assets/arzanpoosh-icon.svg -o "$RES/$dir/ic_launcher.png"
+            cp "$RES/$dir/ic_launcher.png" "$RES/$dir/ic_launcher_round.png"
+          done
+          cat > "$RES/values/ic_launcher_colors.xml" <<'XML'
+          <resources><color name="ic_launcher_background">#103D2B</color></resources>
+          XML
+          for name in ic_launcher ic_launcher_round; do
+            cat > "$RES/mipmap-anydpi-v26/$name.xml" <<XML
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/ic_launcher_background"/>
+            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          XML
+          done
 
       - name: Install native Google Drive authorization plugin
         run: |
