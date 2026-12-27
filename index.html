@@ -59,7 +59,7 @@ th{background:#eff6ff}
 hr{border:0;border-top:1px solid #e2e8f0;margin:15px 0}
 #camera{width:100%;max-height:280px;background:#111;border-radius:10px}
 .suggest{max-height:220px;overflow:auto}
-.autocomplete-pop{position:fixed;z-index:25000;max-height:116px;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid #c7d2fe;border-radius:9px;box-shadow:0 5px 16px #17255420;padding:3px;direction:rtl}
+.autocomplete-pop{position:fixed;z-index:25000;max-height:116px;overflow-y:auto;overscroll-behavior:contain;background-color:#fff!important;opacity:1;isolation:isolate;border:1px solid #c7d2fe;border-radius:9px;box-shadow:0 5px 16px #17255420;padding:3px;direction:rtl}
 .autocomplete-option{display:block;width:100%;border:0;border-radius:6px;background:#fff;color:#1e293b;text-align:right;padding:5px 8px;font:12px Tahoma;min-height:30px;line-height:1.35}
 .autocomplete-option[aria-selected="true"],.autocomplete-option:active{background:#eef2ff;color:#312e81}
 .suggest .item{cursor:pointer}
@@ -718,7 +718,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <input type="hidden" id="pId">
 <input type="hidden" id="pModelId">
 <label>نام مدل کالا</label>
-<input id="pName" list="productNameOptions" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن"><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("pName");if(n)n.addEventListener("input",()=>{const host=document.getElementById("singleVariantRows");if(!host)return;const shouldUseChildGrid=typeof isChildClothingSizeGrid==="function"&&isChildClothingSizeGrid();const isChildGrid=host.dataset.layout==="child-grid";if(shouldUseChildGrid!==isChildGrid)renderSingleEntryLayout();});});</script>
+<input id="pName" data-autocomplete-list="productNameOptions" autocomplete="off" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن"><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("pName");if(n)n.addEventListener("input",()=>{const host=document.getElementById("singleVariantRows");if(!host)return;const shouldUseChildGrid=typeof isChildClothingSizeGrid==="function"&&isChildClothingSizeGrid();const isChildGrid=host.dataset.layout==="child-grid";if(shouldUseChildGrid!==isChildGrid)renderSingleEntryLayout();});});</script>
 <div id="pantsFitWrap" style="margin:10px 0">
 <label for="pFit">مدل شلوار (برای شلوار لی و شلوار)</label>
 <input id="pFit" list="pFitOptions" placeholder="مدل شلوار را بنویس یا از پیشنهادها انتخاب کن" autocomplete="off">
@@ -826,7 +826,7 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 <p class="muted">هر ترکیب رنگ و سایز یک تنوع مستقل دارد. بارکد دستی یا بانکی را می‌توان از پنل بارکدهای انبار به هر واحد اختصاص داد؛ بارکد مخدوش نیز با ثبت بارکد جدید بازنشسته می‌شود.</p>
 </details>
 
-<div class="card" id="legacyStockRegisterCard" style="border:1px solid #c7d2fe;background:#f8faff"><h3>ثبت سریع اجناس قدیمی</h3><p class="muted">فقط مدل و تعداد کل را وارد کن؛ برنامه برای هر لباس یک واحد مستقل می‌سازد تا بارکد جداگانه بگیرد. سایز و رنگ ثبت نمی‌شود.</p><div class="grid"><div><label>نام مدل کالا</label><input id="legacyName" list="legacyModelSuggestions" autocomplete="off" placeholder="انتخاب یا تایپ نام مدل"><datalist id="legacyModelSuggestions"></datalist></div><div><label>چاپ / مشخصه</label><input id="legacyPrint" list="legacyPrintSuggestions" autocomplete="off" placeholder="مثلاً چاپ هدفون"><datalist id="legacyPrintSuggestions"></datalist></div><div><label>دسته‌بندی</label><select id="legacyCategory"><option value="بچگانه">بچگانه</option><option value="زنانه">زنانه</option><option value="مردانه">مردانه</option><option value="سایر">سایر</option></select></div><div><label>برند / تولیدی</label><input id="legacyBrand"></div><div><label>قیمت خرید</label><input id="legacyBuy" type="number" min="0" value="0"></div><div><label>قیمت فروش</label><input id="legacyPrice" type="number" min="0" value="0"></div><div><label>تعداد کل</label><input id="legacyQty" type="number" min="1" value="1"></div><div><label>حد هشدار</label><input id="legacyMin" type="number" min="0" value="2"></div></div><div class="product-register-actions"><button class="action green" type="button" onclick="saveLegacyStock()">ثبت مدل و ساخت واحدهای بارکد</button><button class="action gray" type="button" onclick="clearLegacyStockForm()">پاک‌کردن فرم</button></div><small class="muted">موجودی فقط به‌صورت تعداد کل مدیریت می‌شود؛ هنگام فروش با اسکن هر بارکد، یک عدد کم می‌شود.</small></div>
+<div class="card" id="legacyStockRegisterCard" style="border:1px solid #c7d2fe;background:#f8faff"><h3>ثبت سریع اجناس قدیمی</h3><p class="muted">فقط مدل و تعداد کل را وارد کن؛ برنامه برای هر لباس یک واحد مستقل می‌سازد تا بارکد جداگانه بگیرد. سایز و رنگ ثبت نمی‌شود.</p><div class="grid"><div><label>نام مدل کالا</label><input id="legacyName" data-autocomplete-list="legacyModelSuggestions" autocomplete="off" placeholder="انتخاب یا تایپ نام مدل"><datalist id="legacyModelSuggestions"></datalist></div><div><label>چاپ / مشخصه</label><input id="legacyPrint" list="legacyPrintSuggestions" autocomplete="off" placeholder="مثلاً چاپ هدفون"><datalist id="legacyPrintSuggestions"></datalist></div><div><label>دسته‌بندی</label><select id="legacyCategory"><option value="بچگانه">بچگانه</option><option value="زنانه">زنانه</option><option value="مردانه">مردانه</option><option value="سایر">سایر</option></select></div><div><label>برند / تولیدی</label><input id="legacyBrand"></div><div><label>قیمت خرید</label><input id="legacyBuy" type="number" min="0" value="0"></div><div><label>قیمت فروش</label><input id="legacyPrice" type="number" min="0" value="0"></div><div><label>تعداد کل</label><input id="legacyQty" type="number" min="1" value="1"></div><div><label>حد هشدار</label><input id="legacyMin" type="number" min="0" value="2"></div></div><div class="product-register-actions"><button class="action green" type="button" onclick="saveLegacyStock()">ثبت مدل و ساخت واحدهای بارکد</button><button class="action gray" type="button" onclick="clearLegacyStockForm()">پاک‌کردن فرم</button></div><small class="muted">موجودی فقط به‌صورت تعداد کل مدیریت می‌شود؛ هنگام فروش با اسکن هر بارکد، یک عدد کم می‌شود.</small></div>
 <div class="card stock-overview-card" id="stockOverviewCard">
 <details class="stock-overview-disclosure">
  <summary class="stock-overview-summary">
@@ -2520,10 +2520,10 @@ function positionAutocomplete(){
 }
 function isBulkMultiInput(input){return !!input&&/^bulkGroup[123](?:Colors|Sizes)$/.test(input.id);}
 function showAutocomplete(input){
- if(!input||!input.matches('input[list]')||input.id==='voiceManualCommand'){closeAutocomplete();return;}
+ if(!input||!input.matches('input[list],input[data-autocomplete-list]')||input.id==='voiceManualCommand'){closeAutocomplete();return;}
  const multiValue=isBulkMultiInput(input),raw=String(input.value||''),query=autocompleteNormalize(multiValue?raw.split(/[\u060c,;؛\n]/).pop():raw);
  if(!query&&!multiValue){closeAutocomplete();return;}
- const list=input.getAttribute('list')?$(input.getAttribute('list')):null,products=(db?.products||[]).filter(p=>p.active!==false);
+ const listId=input.getAttribute('list')||input.getAttribute('data-autocomplete-list'),list=listId?$(listId):null,products=(db?.products||[]).filter(p=>p.active!==false);
  const productValues=products.flatMap(p=>[p.name,p.barcode,p.color,p.size,p.brand,p.category,p.fit,p.print,p.fabric,p.detail]);
  const searchSources={pName:products.map(p=>p.name),legacyName:products.map(p=>p.name),legacyPrint:products.map(p=>p.print),pSearch:productValues,inventoryOverviewSearch:productValues,inventoryMovementSearch:productValues,productCardexSearch:productValues,adjustSearch:productValues,sellSearch:productValues,saleCustomer:(db?.customers||[]).map(c=>c.name),buySupplier:(db?.suppliers||[]).map(x=>x.name),recycleBarcode:products.map(p=>p.barcode),returnSearch:[...(db?.sales||[]).flatMap(x=>[x.invoiceNo,x.number,x.id]),...products.map(p=>p.barcode)]};
  const values=[...new Set([...(list?[...list.querySelectorAll('option')].map(o=>String(o.value||o.textContent||'').trim()):[]),...(searchSources[input.id]||[]),...(input.id.match(/^bulkGroup[123]Colors$/)?products.map(p=>p.color):[])].filter(Boolean).map(v=>String(v).trim()))];
@@ -2545,8 +2545,8 @@ function chooseAutocomplete(index){
  }
  input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));closeAutocomplete();input.focus();
 }
-document.addEventListener('focusin',event=>{if(event.target&&event.target.matches('input[list]'))showAutocomplete(event.target);});
-document.addEventListener('input',event=>{if(event.target&&event.target.matches('input[list]'))showAutocomplete(event.target);});
+document.addEventListener('focusin',event=>{if(event.target&&event.target.matches('input[list],input[data-autocomplete-list]'))showAutocomplete(event.target);});
+document.addEventListener('input',event=>{if(event.target&&event.target.matches('input[list],input[data-autocomplete-list]'))showAutocomplete(event.target);});
 document.addEventListener('keydown',event=>{
  if(!activeAutocompleteInput||event.target!==activeAutocompleteInput)return;
  const options=[...autocompletePopup.querySelectorAll('.autocomplete-option')];
