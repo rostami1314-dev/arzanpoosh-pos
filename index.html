@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
  <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#28236f">
+<meta name="theme-color" content="#123b2a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>ارزان‌پوش | مدیریت فروشگاه</title>
@@ -585,11 +585,42 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
  .stock-type-meta{font-size:11px}
 }
 </style>
+
+<style id="arzanpoosh-green-gold-theme">
+:root{
+ --brand:#17613f;--brand-deep:#103d2b;--accent:#d6a93a;
+ --line:#e6eadf;--app-bg:#f5f7f1;--surface:#fff;--ink:#1d2b22;
+}
+body{background:var(--app-bg);color:var(--ink)}
+header{background:linear-gradient(125deg,#103d2b 0%,#17613f 62%,#24734a 100%)!important;color:#fff}
+header small{color:#e8f1e7!important}
+#liveClock,#liveClock .clock-date,#liveClock .clock-zone{color:#f4e4b7!important}
+nav button.active{background:#edf5ed!important;color:#145333!important;border-color:#e3d4a7!important;box-shadow:inset 0 -3px 0 #d6a93a!important}
+h3,.voice-head{color:#145333!important}
+.action{background:linear-gradient(135deg,#24734a,#12452f)!important;box-shadow:0 3px 9px rgba(18,69,47,.16)!important}
+.action:focus-visible,nav button:focus-visible{outline:2px solid #d6a93a!important;outline-offset:2px}
+.green{background:linear-gradient(135deg,#258451,#17613f)!important}
+.orange{background:linear-gradient(135deg,#e5bd58,#bd8d20)!important;color:#2d2818!important}
+.card{border-color:#e9ecdf}
+input:focus,select:focus,textarea:focus{border-color:#b99535!important;box-shadow:0 0 0 3px rgba(214,169,58,.16)!important}
+.stat{background:linear-gradient(145deg,#f3f7ef,#fff9e9)!important;border:1px solid #eee4c9!important}
+.stat b{color:#17613f!important}
+th{background:#edf4e9!important;color:#17452e!important}
+.total{color:#17613f!important}
+.notice{background:#fff9e8!important;border-color:#ead69b!important;color:#624b16!important}
+.good,.voice-state{color:#17613f!important}
+.clockbox{background:linear-gradient(135deg,#103d2b,#24734a)!important;border-bottom:3px solid #d6a93a}
+.stock-overview-summary{background:linear-gradient(110deg,#f0f6ed,#fff9e9)!important}
+.stock-overview-title b{color:#145333!important}
+.stock-overview-toggle{color:#17613f!important;border-color:#e4d4a4!important}
+.autocomplete-option[aria-selected="true"],.autocomplete-option:active{background:#f5efd9!important;color:#17452e!important}
+</style>
+
 </head>
 <body>
 
 <header>
-<span id="appVersionTag" aria-label="نسخه برنامه">نسخه ۱.۰.۷</span>
+<span id="appVersionTag" aria-label="نسخه برنامه">نسخه ۱.۰.۸</span>
 <h2>ارزان‌پوش</h2>
 <small>سیستم یکپارچه مدیریت فروشگاه پوشاک</small>
 <div id="liveClock">در حال بارگذاری ساعت...</div>
