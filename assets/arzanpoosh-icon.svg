@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0b2f20"/><stop offset=".48" stop-color="#07502d"/><stop offset="1" stop-color="#087b43"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff3a0"/><stop offset=".28" stop-color="#ffd84d"/><stop offset=".68" stop-color="#e6a900"/><stop offset="1" stop-color="#fff0a0"/></linearGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffffff" stop-opacity=".2"/><stop offset=".45" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".18"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<rect x="34" y="34" width="956" height="956" rx="190" fill="#001b10" opacity=".38" filter="url(#shadow)"/>
+<rect x="45" y="35" width="934" height="934" rx="180" fill="url(#green)" stroke="#d7ad36" stroke-width="10"/>
+<path d="M75 310 Q170 55 490 60 H810 Q930 65 965 190 V355 Q790 255 580 300 Q290 355 75 550Z" fill="url(#shine)"/>
+<path d="M340 400 L420 225 Q438 185 482 185 H655 Q700 185 718 225 L780 390 L695 420 L650 285 H488 L425 420Z" fill="url(#gold)" stroke="#fff1a0" stroke-width="9" stroke-linejoin="round"/>
+<path d="M475 200 V160 Q475 95 540 95 Q605 95 605 160 V200" fill="none" stroke="#092d1d" stroke-width="38" stroke-linecap="round"/>
+<path d="M475 200 V160 Q475 95 540 95 Q605 95 605 160 V200" fill="none" stroke="url(#gold)" stroke-width="24" stroke-linecap="round"/>
+<path d="M225 585 C340 420 710 385 845 480 C930 540 880 670 750 735 C590 815 350 760 240 685" fill="none" stroke="#062718" stroke-width="100" stroke-linecap="round"/>
+<path d="M225 565 C340 400 710 365 845 460 C930 520 880 650 750 715 C590 795 350 740 240 665" fill="none" stroke="url(#gold)" stroke-width="76" stroke-linecap="round"/>
+<path d="M230 565 C350 410 700 385 835 470" fill="none" stroke="#fff5bb" stroke-width="8" opacity=".8"/>
+<text x="512" y="585" text-anchor="middle" fill="#ffdf58" stroke="#9c6500" stroke-width="3" paint-order="stroke" font-family="Arial, sans-serif" font-size="116" font-weight="800" font-style="italic">Arzan</text>
+<text x="512" y="705" text-anchor="middle" fill="#ffdf58" stroke="#9c6500" stroke-width="3" paint-order="stroke" font-family="Arial, sans-serif" font-size="116" font-weight="800" font-style="italic">Poosh</text>
+<path d="M70 820 Q512 920 954 820 V820 Q930 950 800 950 H225 Q100 950 70 820Z" fill="#052719" opacity=".45"/>
+</svg>
