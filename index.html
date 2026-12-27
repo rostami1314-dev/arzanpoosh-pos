@@ -1750,6 +1750,21 @@ async function importBarcodeBank(){
   alert('ورود بارکدها انجام نشد و اطلاعات قبلی حفظ شد: '+(e.message||'خطای نامشخص'));
  }
 }
+function refreshBarcodePanelInPlace(productId,message){
+ const y=Number.isFinite(window.scrollY)?window.scrollY:0;
+ window.keepBarcodePanelProductId=productId;
+ window.keepBarcodePanelScrollY=y;
+ refresh();
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  window.scrollTo({top:y,left:0,behavior:'instant'});
+  const panel=$('unitBarcodes_'+productId);
+  if(panel&&message){
+   let note=panel.querySelector('[data-barcode-assignment-notice]');
+   if(!note){note=document.createElement('div');note.className='notice';note.setAttribute('data-barcode-assignment-notice','');panel.insertBefore(note,panel.firstChild);}
+   note.textContent=message;
+  }
+ }));
+}
 async function assignScannedBarcodeToProduct(productId,rawCode,unitId=null){
  const p=db.products.find(x=>x.id===productId&&x.active!==false);
  if(!p)return alert('کالا پیدا نشد.');
@@ -1768,8 +1783,7 @@ async function assignScannedBarcodeToProduct(productId,rawCode,unitId=null){
   p.barcode=availableUnits(productId).find(u=>normalizeBarcode(u.barcode))?.barcode||code;p.updatedAt=Date.now();
   if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
   if(!await commitCriticalMutation(snapshot,'اتصال بارکد اسکن‌شده'))return;
-  window.keepBarcodePanelProductId=productId;
-  refresh();alert(entry?'بارکد بانک به واحد انتخاب‌شده متصل شد.':'بارکد دستی خارج از بانک به واحد انتخاب‌شده متصل شد.');
+  refreshBarcodePanelInPlace(productId,entry?'بارکد بانک اختصاص یافت. می‌توانی واحد بعدی را ادامه بدهی.':'بارکد دستی اختصاص یافت. می‌توانی واحد بعدی را ادامه بدهی.');
  }catch(e){db=JSON.parse(snapshot);normalizeDB();refresh();alert('اتصال بارکد انجام نشد و اطلاعات قبلی حفظ شد: '+(e.message||'خطای نامشخص'));}
 }
 async function assignNextBarcodeToUnit(productId,unitId){
@@ -1787,8 +1801,7 @@ async function assignNextBarcodeToUnit(productId,unitId){
   p.barcode=availableUnits(productId).find(u=>normalizeBarcode(u.barcode))?.barcode||entry.barcode;p.updatedAt=Date.now();
   if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
   if(!await commitCriticalMutation(snapshot,'تخصیص دستی بارکد از بانک'))return;
-  window.keepBarcodePanelProductId=productId;
-  refresh();alert('بارکد انتخاب‌شده به این واحد اختصاص یافت.');
+  refreshBarcodePanelInPlace(productId,'بارکد انتخاب‌شده اختصاص یافت. می‌توانی واحد بعدی را ادامه بدهی.');
  }catch(e){db=JSON.parse(snapshot);normalizeDB();refresh();alert('تخصیص انجام نشد و اطلاعات قبلی حفظ شد: '+(e.message||'خطای نامشخص'));}
 }
 function currentBarcodeAssignment(unitId){return (db.barcodeAssignments||[]).find(a=>a.unitId===unitId&&!a.releasedAt);}
@@ -1830,8 +1843,7 @@ async function replaceUnitBarcode(productId,unitId,rawCode){
   p.updatedAt=Date.now();
   if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
   if(!await commitCriticalMutation(snapshot,'تعویض بارکد مخدوش کالا'))return;
-  window.keepBarcodePanelProductId=productId;refresh();
-  alert('بارکد قبلی از رده خارج شد و بارکد جدید با موفقیت به کالا اختصاص یافت.');
+  refreshBarcodePanelInPlace(productId,'بارکد جدید اختصاص یافت. می‌توانی واحد بعدی را ادامه بدهی.');
  }catch(e){db=JSON.parse(snapshot);normalizeDB();refresh();alert('تعویض بارکد انجام نشد و اطلاعات قبلی حفظ شد: '+(e.message||'خطای نامشخص'));}
 }
 function promptManualBarcodeForUnit(productId,unitId){
@@ -2740,7 +2752,7 @@ function renderProducts(){
   return '<details class="stock-type-group stock-category-group" data-stock-group="'+groupKey+'"'+((q||openedStockGroups.has(groupKey))?' open':'')+'><summary><span>'+escapeHTML(category)+'</span><span class="stock-type-meta">'+models.length+' مدل · '+allItems.length+' تنوع · موجودی '+money(qty)+'</span></summary><div class="stock-type-rows">'+inner+'</div></details>';
  }).join('')||'<div class="muted">کالایی پیدا نشد</div>';
  const reopenBarcodeProductId=window.keepBarcodePanelProductId;
- if(reopenBarcodeProductId){const barcodePanel=$('unitBarcodes_'+reopenBarcodeProductId);if(barcodePanel){window.keepBarcodePanelProductId=null;toggleProductBarcodeList(reopenBarcodeProductId);}}
+ if(reopenBarcodeProductId){const barcodePanel=$('unitBarcodes_'+reopenBarcodeProductId);if(barcodePanel){window.keepBarcodePanelProductId=null;toggleProductBarcodeList(reopenBarcodeProductId);const restoreY=Number(window.keepBarcodePanelScrollY);window.keepBarcodePanelScrollY=null;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(Number.isFinite(restoreY))window.scrollTo({top:restoreY,left:0,behavior:'instant'});}));}}
  refreshVoiceSuggestions();
  refreshLegacyStockSuggestions();
  $('productOptions').innerHTML=db.products.filter(p=>p.active!==false).map(p=>'<option value="'+escapeHTML(p.barcode)+'">'+escapeHTML(p.name)+' '+escapeHTML(p.color)+' '+escapeHTML(p.size)+'</option>').join('');
