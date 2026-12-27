@@ -82,7 +82,7 @@ jobs:
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not set Android versionCode/versionName for the update.")
           app_gradle.write_text(app_text)
-          print("Android minSdk=23, versionCode=11, versionName=1.0.10.")
+          print("Android minSdk=23, versionCode=12, versionName=1.0.11.")
           PY
 
       - name: Apply Arzan Poosh launcher icon
@@ -100,7 +100,7 @@ jobs:
             cp "$RES/$dir/ic_launcher.png" "$RES/$dir/ic_launcher_round.png"
           done
           cat > "$RES/values/ic_launcher_colors.xml" <<'XML'
-          <resources><color name="ic_launcher_background">#103D2B</color></resources>
+          <resources><color name="arzan_icon_background">#103D2B</color></resources>
           XML
           for name in ic_launcher ic_launcher_round; do
             cat > "$RES/mipmap-anydpi-v26/$name.xml" <<XML
