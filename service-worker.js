@@ -1,9 +1,10 @@
-const CACHE_NAME = "arzanpoosh-offline-v124";
+const CACHE_NAME = "arzanpoosh-offline-v125";
 
 const APP_FILES = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./assets/arzanpoosh-icon.svg",
   "./src/sync-journal.js",
   "./src/google-drive-sync.js",
   "./src/sync-review.js",
