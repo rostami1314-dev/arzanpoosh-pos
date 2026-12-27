@@ -2666,11 +2666,11 @@ function renderProducts(){
     const colors=new Map();sizeItems.forEach(p=>{const color=String(p.color||'').trim()||(p.legacyStock?'موجودی کلی':'بدون رنگ');if(!colors.has(color))colors.set(color,[]);colors.get(color).push(p);});
     const colorHtml=[...colors.entries()].sort((a,b)=>a[0].localeCompare(b[0],'fa')).map(([color,colorItems])=>{
      const colorQty=colorItems.reduce((n,p)=>n+(Number(p.stock)||0),0);
-     return '<details class="stock-type-group stock-color-level" data-stock-group="'+sizeKey+':color:'+encodeURIComponent(color)+'"><summary><span>'+escapeHTML(color)+'</span><span class="stock-type-meta">'+money(colorQty)+' عدد</span></summary><div class="stock-type-rows">'+colorItems.map(renderVariant).join('')+'</div></details>';
+     const colorGroupKey=sizeKey+':color:'+encodeURIComponent(color);return '<details class="stock-type-group stock-color-level" data-stock-group="'+colorGroupKey+'"'+((q||openedStockGroups.has(colorGroupKey))?' open':'')+'><summary><span>'+escapeHTML(color)+'</span><span class="stock-type-meta">'+money(colorQty)+' عدد</span></summary><div class="stock-type-rows">'+colorItems.map(renderVariant).join('')+'</div></details>';
     }).join('');
-    return '<details class="stock-type-group stock-size-level" data-stock-group="'+sizeKey+'"><summary><span>سایز '+escapeHTML(size)+'</span><span class="stock-type-meta">'+money(sizeQty)+' عدد</span></summary><div class="stock-type-rows">'+colorHtml+'</div></details>';
+    return '<details class="stock-type-group stock-size-level" data-stock-group="'+sizeKey+'"'+((q||openedStockGroups.has(sizeKey))?' open':'')+'><summary><span>سایز '+escapeHTML(size)+'</span><span class="stock-type-meta">'+money(sizeQty)+' عدد</span></summary><div class="stock-type-rows">'+colorHtml+'</div></details>';
    }).join('');
-   return '<details class="stock-type-group stock-print-level" data-stock-group="'+printKey+'"><summary><span>'+escapeHTML(print)+'</span><span class="stock-type-meta">'+money(printQty)+' عدد</span></summary><div class="stock-type-rows">'+sizeHtml+'</div></details>';
+   return '<details class="stock-type-group stock-print-level" data-stock-group="'+printKey+'"'+((q||openedStockGroups.has(printKey))?' open':'')+'><summary><span>'+escapeHTML(print)+'</span><span class="stock-type-meta">'+money(printQty)+' عدد</span></summary><div class="stock-type-rows">'+sizeHtml+'</div></details>';
   };
   const printHtml=[...printGroups.entries()].sort((a,b)=>a[0].localeCompare(b[0],'fa')).map(([print,printItems])=>renderPrint(print,printItems)).join('');
   return '<details class="stock-model-disclosure" data-stock-group="'+modelGroupKey+'"><summary><span>'+escapeHTML(first.name)+'</span><span class="stock-type-meta">'+items.length+' تنوع · موجودی '+money(stock)+'</span></summary><div class="card stock-model-card" style="border:1px solid #dbeafe;margin:9px 0;padding:10px">'+
