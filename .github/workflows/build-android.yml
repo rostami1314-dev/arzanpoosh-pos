@@ -100,12 +100,12 @@ jobs:
             cp "$RES/$dir/ic_launcher.png" "$RES/$dir/ic_launcher_round.png"
           done
           cat > "$RES/values/ic_launcher_colors.xml" <<'XML'
-          <resources><color name="ic_launcher_background">#103D2B</color></resources>
+          <resources><color name="arzanpoosh_launcher_bg">#103D2B</color></resources>
           XML
           for name in ic_launcher ic_launcher_round; do
             cat > "$RES/mipmap-anydpi-v26/$name.xml" <<XML
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-            <background android:drawable="@color/ic_launcher_background"/>
+            <background android:drawable="@color/arzanpoosh_launcher_bg"/>
             <foreground android:drawable="@drawable/ic_launcher_foreground"/>
           </adaptive-icon>
           XML
