@@ -2347,6 +2347,12 @@ async function saveBulkVariants(){
  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}if(!await commitCriticalMutation(snapshot,'ثبت گروهی کالا'))return;clearProduct();refresh();alert(created.length+' تنوع جدید ثبت شد؛ تعداد و قیمت هر ترکیب جداگانه ذخیره شد. بعداً از انبار می‌توانی بارکد اختصاص بدهی.');
 }
 
+function editInventoryProduct(id){
+ const p=db.products.find(x=>x.id===id&&x.active!==false);
+ if(!p)return alert('کالا پیدا نشد.');
+ if(p.legacyStock===true)return editLegacyStockProduct(id);
+ return editProduct(id);
+}
 function editProduct(id){
  const p=db.products.find(x=>x.id===id);if(!p)return;
  $('pId').value=p.id;$('pModelId').value=p.modelId||'';$('pName').value=p.name||'';
@@ -2616,7 +2622,7 @@ function toggleProductDetails(productId,hostId='productDetails_'+productId){
  ];
  host.innerHTML='<b>مشخصات کامل کالا</b><div class="muted" style="margin:5px 0 8px">اطلاعات همین تنوع کالا</div>'+
   rows.map(([label,value])=>'<div class="row" style="justify-content:space-between;border-bottom:1px solid #e5e7eb;padding:5px 0;gap:12px"><span class="muted">'+escapeHTML(label)+'</span><b style="text-align:left;overflow-wrap:anywhere">'+escapeHTML(value??'—')+'</b></div>').join('')+
-  '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px"><button type="button" class="action purple" onclick="editProduct(\''+productId+'\')">ویرایش مشخصات کالا</button><button type="button" class="action gray" onclick="toggleProductBarcodeList(\''+productId+'\')">مشاهده بارکد تک‌تک واحدها</button></div>';
+  '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px"><button type="button" class="action gray" onclick="toggleProductBarcodeList(\''+productId+'\')">مشاهده بارکد تک‌تک واحدها</button></div>';
  host.style.display='block';
 }
 function renderInventoryOverview(){
@@ -2732,7 +2738,7 @@ function renderProducts(){
    '<div class="muted">بارکد اصلی: '+escapeHTML(p.barcode||'اختصاص از واحدها')+'</div>'+
    '<div class="row"><button class="action small-btn" type="button" onclick="toggleProductDetails(\''+p.id+'\')">مشخصات</button><button class="action small-btn" type="button" onclick="toggleProductBarcodeList(\''+p.id+'\')">مدیریت بارکد</button></div>'+
    '<div id="productDetails_'+p.id+'" class="card" style="display:none;margin:6px 0;background:#f8fafc"></div><div id="unitBarcodes_'+p.id+'" class="card" style="display:none;margin:6px 0;background:#f8fafc"></div>'+
-   '<div class="row"><button class="action purple small-btn" type="button" onclick="'+(p.legacyStock?'editLegacyStockProduct':'editProduct')+'(\''+p.id+'\')">ویرایش</button><button class="action red small-btn" type="button" onclick="deleteProduct(\''+p.id+'\')">غیرفعال‌سازی</button></div></div>';
+   '<div class="row"><button class="action purple small-btn" type="button" onclick="editInventoryProduct(\''+p.id+'\')">ویرایش</button><button class="action red small-btn" type="button" onclick="deleteProduct(\''+p.id+'\')">غیرفعال‌سازی</button></div></div>';
   const renderPrint=(print,printItems)=>{
    const printKey='print:'+encodeURIComponent(String(first.modelId||first.id))+':'+encodeURIComponent(print);
    const sizes=new Map();
