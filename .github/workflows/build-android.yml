@@ -77,12 +77,12 @@ jobs:
           p.write_text(updated)
           app_gradle = Path("android/app/build.gradle")
           app_text = app_gradle.read_text()
-          app_text, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>11", app_text, count=1)
-          app_text, name_count = re.subn(r"(versionName\s+['\"])[^'\"]+(['\"])", r"\g<1>1.0.10\2", app_text, count=1)
+          app_text, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>12", app_text, count=1)
+          app_text, name_count = re.subn(r"(versionName\s+['\"])[^'\"]+(['\"])", r"\g<1>1.0.12\2", app_text, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not set Android versionCode/versionName for the update.")
           app_gradle.write_text(app_text)
-          print("Android minSdk=23, versionCode=12, versionName=1.0.11.")
+          print("Android minSdk=23, versionCode=12, versionName=1.0.12.")
           PY
 
       - name: Apply Arzan Poosh launcher icon
@@ -100,7 +100,7 @@ jobs:
             cp "$RES/$dir/ic_launcher.png" "$RES/$dir/ic_launcher_round.png"
           done
           cat > "$RES/values/ic_launcher_colors.xml" <<'XML'
-          <resources><color name="arzan_icon_background">#103D2B</color></resources>
+          <resources><color name="ic_launcher_background">#103D2B</color></resources>
           XML
           for name in ic_launcher ic_launcher_round; do
             cat > "$RES/mipmap-anydpi-v26/$name.xml" <<XML
@@ -110,6 +110,24 @@ jobs:
           </adaptive-icon>
           XML
           done
+
+      - name: Enforce Arzan Poosh launcher icon in Android manifest
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(path)
+          app = tree.getroot().find("application")
+          if app is None:
+              raise SystemExit("Android application node missing")
+          ns = "{http://schemas.android.com/apk/res/android}"
+          app.set(ns + "icon", "@mipmap/ic_launcher")
+          app.set(ns + "roundIcon", "@mipmap/ic_launcher_round")
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          print("Android manifest explicitly points to the Arzan Poosh launcher icons.")
+          PY
 
       - name: Install native Google Drive authorization plugin
         run: |
