@@ -5023,7 +5023,7 @@ async function createLocalBackup(force=false){
   d.close();
   backupReady=true;
   const status=$('backupAutoStatus');
-  if(status)status.textContent='آخرین پشتیبان خودکار: '+dateText(new Date())+'؛ حداکثر ۲۸ نسخه (حدود ۷ روز) در حافظه دستگاه نگهداری می‌شود.';
+  if(status)status.textContent='آخرین پشتیبان خودکار: '+dateText(new Date())+'، ساعت '+timeText(new Date())+'؛ حداکثر ۲۸ نسخه (حدود ۷ روز) در حافظه دستگاه نگهداری می‌شود.';
   return record;
  })().catch(e=>{
   const status=$('backupAutoStatus');
@@ -5050,7 +5050,7 @@ async function initializeDailyBackup(){
   const rows=await backupRecords();
   const latest=rows.reduce((best,row)=>!best||String(row.createdAt||'')>String(best.createdAt||'')?row:best,null);
   const status=$('backupAutoStatus');
-  if(status)status.textContent=latest?'آخرین نسخه پشتیبان خودکار: '+dateText(new Date(latest.createdAt))+'؛ تعداد نسخه‌ها: '+rows.length:'هنوز نسخه پشتیبان خودکار وجود ندارد.';
+  if(status)status.textContent=latest?'آخرین نسخه پشتیبان خودکار: '+dateText(new Date(latest.createdAt))+'، ساعت '+timeText(new Date(latest.createdAt))+'؛ تعداد نسخه‌ها: '+rows.length:'هنوز نسخه پشتیبان خودکار وجود ندارد.';
   if(!latest||Date.now()-new Date(latest.createdAt).getTime()>=6*60*60*1000)await createLocalBackup();
  }catch(e){
   const status=$('backupAutoStatus');
@@ -5300,7 +5300,7 @@ async function driveUploadWithToken(token,enableAuto=true){
  if(enableAuto)localStorage.setItem('arzanpoosh_drive_backup_enabled_v1','1');
  localStorage.setItem('arzanpoosh_drive_backup_day_v1',today());
  localStorage.setItem('arzanpoosh_drive_backup_time_v1',String(Date.now()));
- driveStatus('پشتیبان‌گیری Google Drive موفق بود. آخرین ذخیره: '+dateText(new Date())+'، فایل: '+DRIVE_BACKUP_FILENAME);
+ driveStatus('پشتیبان‌گیری Google Drive موفق بود. آخرین ذخیره: '+dateText(new Date())+'، ساعت '+timeText(new Date())+'، فایل: '+DRIVE_BACKUP_FILENAME);
  return saved;
 }
 async function connectAndBackupDrive(){
