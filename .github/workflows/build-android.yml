@@ -82,7 +82,7 @@ jobs:
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not set Android versionCode/versionName for the update.")
           app_gradle.write_text(app_text)
-          print("Android minSdk=23, versionCode=13, versionName=1.0.12.")
+          print("Android minSdk=23, versionCode=14, versionName=1.0.14.")
           PY
 
       - name: Apply Arzan Poosh launcher icon
