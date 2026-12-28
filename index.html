@@ -897,7 +897,7 @@ th{background:#edf4e9!important;color:#17452e!important}
 <div class="card" id="stockSearchCard">
 <h3>جستجوی کالا و انبار</h3>
 <div class="row"><input id="pSearch" placeholder="نام، بارکد، رنگ، سایز..." oninput="renderProducts()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pSearch')">📷</button></div>
-<div class="card" style="background:#f8fafc;margin:10px 0;padding:12px"><b>بانک بارکد ارزان‌پوش</b><div id="barcodeBankSummary" class="muted" style="margin:7px 0">در حال محاسبه...</div><small class="muted">بانک داخلی ارزان‌پوش با ۵۰۰۰ شناسه فروشگاهی آماده است. این شناسه‌ها برای استفاده داخلی همین فروشگاه‌اند و GTIN جهانی یا بارکد اختصاصی سازنده نیستند. برای هر واحد کالا یک بارکد آزاد انتخاب کن.</small><label for="barcodeBankImport" class="muted">فهرست بارکدها (هر بارکد در یک خط یا جداشده با فاصله، ویرگول یا نقطه‌ویرگول)</label><textarea id="barcodeBankImport" rows="4" placeholder="6260000000000&#10;6260000000001"></textarea><button class="action purple" type="button" onclick="importBarcodeBank()">ورود بارکدهای آماده به بانک</button></div><input id="barcodeAssignScanInput" type="text" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px" aria-hidden="true"><div id="pList"></div>
+<div class="card" style="background:#f8fafc;margin:10px 0;padding:12px"><b>بانک بارکد ارزان‌پوش</b><div id="barcodeBankSummary" class="muted" style="margin:7px 0">در حال محاسبه...</div><small class="muted">بانک داخلی ارزان‌پوش با ۵۰۰۰ شناسه فروشگاهی آماده است. این شناسه‌ها برای استفاده داخلی همین فروشگاه‌اند و GTIN جهانی یا بارکد اختصاصی سازنده نیستند. برای هر واحد کالا یک بارکد آزاد انتخاب کن.</small><label for="barcodeBankImport" class="muted">فهرست بارکدها (هر بارکد در یک خط یا جداشده با فاصله، ویرگول یا نقطه‌ویرگول)</label><textarea id="barcodeBankImport" rows="4" placeholder="6260000000000&#10;6260000000001"></textarea><button class="action purple" type="button" onclick="importBarcodeBank()">ورود بارکدهای آماده به بانک</button></div><input id="barcodeAssignScanInput" type="text" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px" aria-hidden="true"><details class="card" id="unbarcodedUnitsCard" style="margin:10px 0;background:#fffdf5;border:1px solid #f3e2b3"><summary style="cursor:pointer;font-weight:800;color:#7c4a03">کالاهای موجود بدون بارکد <span id="unbarcodedUnitsCount" class="muted" style="font-weight:600">در حال بررسی...</span></summary><div id="unbarcodedUnitsList" style="margin-top:10px"></div></details><div id="pList"></div>
 </div>
 
 <div class="card" id="stockAdjustCard">
@@ -2786,9 +2786,23 @@ function renderProducts(){
  }).join('')||'<div class="muted">کالایی پیدا نشد</div>';
  const reopenBarcodeProductId=window.keepBarcodePanelProductId;
  if(reopenBarcodeProductId){const barcodePanel=$('unitBarcodes_'+reopenBarcodeProductId);if(barcodePanel){window.keepBarcodePanelProductId=null;toggleProductBarcodeList(reopenBarcodeProductId);const restoreY=Number(window.keepBarcodePanelScrollY);window.keepBarcodePanelScrollY=null;requestAnimationFrame(()=>requestAnimationFrame(()=>{if(Number.isFinite(restoreY))window.scrollTo({top:restoreY,left:0,behavior:'instant'});}));}}
+ renderUnbarcodedUnits();
  refreshVoiceSuggestions();
  refreshLegacyStockSuggestions();
  $('productOptions').innerHTML=db.products.filter(p=>p.active!==false).map(p=>'<option value="'+escapeHTML(p.barcode)+'">'+escapeHTML(p.name)+' '+escapeHTML(p.color)+' '+escapeHTML(p.size)+'</option>').join('');
+}
+
+function renderUnbarcodedUnits(){
+ const host=$('unbarcodedUnitsList'),count=$('unbarcodedUnitsCount');if(!host||!count)return;
+ const rows=[];
+ (db.products||[]).filter(p=>p.active!==false&&Math.max(0,Number(p.stock)||0)>0).forEach(p=>{
+  const missing=availableUnits(p.id).filter(u=>!normalizeBarcode(u.barcode));
+  if(missing.length)rows.push({p,missing});
+ });
+ const total=rows.reduce((n,x)=>n+x.missing.length,0);
+ count.textContent='('+money(total)+' واحد از '+money(rows.length)+' تنوع کالا)';
+ if(!total){host.innerHTML='<div class="good" style="padding:8px 2px">عالی! هیچ واحد موجودیِ بدون بارکدی پیدا نشد.</div>';return;}
+ host.innerHTML='<div class="notice" style="margin-bottom:9px">فقط واحدهایی نمایش داده می‌شوند که هنوز موجود هستند و بارکد ندارند. با ثبت بارکد، این فهرست خودکار به‌روز می‌شود.</div>'+rows.map(({p,missing})=>'<div class="item" style="padding:10px 2px"><b>'+escapeHTML(p.name||'بدون نام')+'</b><div class="muted">'+escapeHTML(p.category||'')+' | رنگ: '+escapeHTML(p.color||'بدون رنگ')+' | سایز: '+escapeHTML(p.size||'بدون سایز')+' | طرح: '+escapeHTML(p.print||'—')+'</div><div class="muted bad">'+money(missing.length)+' واحد موجود بدون بارکد</div>'+missing.map((u,i)=>'<div class="row" style="gap:7px;align-items:center;margin-top:6px;padding:5px 0;border-top:1px solid #f1e8d5"><span class="muted">واحد '+money(i+1)+'</span><button type="button" class="action green small-btn" data-product-id="'+escapeHTML(p.id)+'" data-unit-id="'+escapeHTML(u.id)+'" onclick="startUnitBarcodeManual(this)">اختصاص بارکد</button><button type="button" class="action purple small-btn" data-product-id="'+escapeHTML(p.id)+'" data-unit-id="'+escapeHTML(u.id)+'" onclick="startUnitBarcodeCamera(this)">اسکن بارکد</button></div>').join('')+'</div>').join('');
 }
 function refreshLegacyStockSuggestions(){
  const active=(db?.products||[]).filter(p=>p.active!==false);
