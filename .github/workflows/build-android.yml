@@ -77,56 +77,12 @@ jobs:
           p.write_text(updated)
           app_gradle = Path("android/app/build.gradle")
           app_text = app_gradle.read_text()
-          app_text, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>14", app_text, count=1)
-          app_text, name_count = re.subn(r"(versionName\s+['\"])[^'\"]+(['\"])", r"\g<1>1.0.14\2", app_text, count=1)
+          app_text, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>15", app_text, count=1)
+          app_text, name_count = re.subn(r"(versionName\s+['\"])[^'\"]+(['\"])", r"\g<1>1.0.15\2", app_text, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not set Android versionCode/versionName for the update.")
           app_gradle.write_text(app_text)
           print("Android minSdk=23, versionCode=14, versionName=1.0.14.")
-          PY
-
-      - name: Apply Arzan Poosh launcher icon
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y librsvg2-bin
-          RES="android/app/src/main/res"
-          mkdir -p "$RES/drawable-nodpi" "$RES/values" "$RES/mipmap-anydpi-v26"
-          rsvg-convert -w 512 -h 512 assets/arzanpoosh-icon.svg -o "$RES/drawable-nodpi/ic_launcher_foreground.png"
-          for spec in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
-            dir="${spec%%:*}"
-            size="${spec##*:}"
-            mkdir -p "$RES/$dir"
-            rsvg-convert -w "$size" -h "$size" assets/arzanpoosh-icon.svg -o "$RES/$dir/ic_launcher.png"
-            cp "$RES/$dir/ic_launcher.png" "$RES/$dir/ic_launcher_round.png"
-          done
-          cat > "$RES/values/ic_launcher_colors.xml" <<'XML'
-          <resources><color name="arzanpoosh_launcher_bg">#103D2B</color></resources>
-          XML
-          for name in ic_launcher ic_launcher_round; do
-            cat > "$RES/mipmap-anydpi-v26/$name.xml" <<XML
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-            <background android:drawable="@color/arzanpoosh_launcher_bg"/>
-            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-          </adaptive-icon>
-          XML
-          done
-
-      - name: Enforce Arzan Poosh launcher icon in Android manifest
-        run: |
-          python3 - <<'PY'
-          import xml.etree.ElementTree as ET
-          from pathlib import Path
-          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
-          path = Path("android/app/src/main/AndroidManifest.xml")
-          tree = ET.parse(path)
-          app = tree.getroot().find("application")
-          if app is None:
-              raise SystemExit("Android application node missing")
-          ns = "{http://schemas.android.com/apk/res/android}"
-          app.set(ns + "icon", "@mipmap/ic_launcher")
-          app.set(ns + "roundIcon", "@mipmap/ic_launcher_round")
-          tree.write(path, encoding="utf-8", xml_declaration=True)
-          print("Android manifest explicitly points to the Arzan Poosh launcher icons.")
           PY
 
       - name: Install native Google Drive authorization plugin
@@ -188,6 +144,50 @@ jobs:
       - name: Sync Android project
         run: npx cap sync android
 
+
+      - name: Apply Arzan Poosh launcher icon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          RES="android/app/src/main/res"
+          mkdir -p "$RES/drawable-nodpi" "$RES/values" "$RES/mipmap-anydpi-v26"
+          rsvg-convert -w 512 -h 512 assets/arzanpoosh-icon.svg -o "$RES/drawable-nodpi/ic_launcher_foreground.png"
+          for spec in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
+            dir="${spec%%:*}"
+            size="${spec##*:}"
+            mkdir -p "$RES/$dir"
+            rsvg-convert -w "$size" -h "$size" assets/arzanpoosh-icon.svg -o "$RES/$dir/ic_launcher.png"
+            cp "$RES/$dir/ic_launcher.png" "$RES/$dir/ic_launcher_round.png"
+          done
+          cat > "$RES/values/ic_launcher_colors.xml" <<'XML'
+          <resources><color name="arzanpoosh_launcher_bg">#103D2B</color></resources>
+          XML
+          for name in ic_launcher ic_launcher_round; do
+            cat > "$RES/mipmap-anydpi-v26/$name.xml" <<XML
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@color/arzanpoosh_launcher_bg"/>
+            <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          XML
+          done
+
+      - name: Enforce Arzan Poosh launcher icon in Android manifest
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
+          path = Path("android/app/src/main/AndroidManifest.xml")
+          tree = ET.parse(path)
+          app = tree.getroot().find("application")
+          if app is None:
+              raise SystemExit("Android application node missing")
+          ns = "{http://schemas.android.com/apk/res/android}"
+          app.set(ns + "icon", "@mipmap/ic_launcher")
+          app.set(ns + "roundIcon", "@mipmap/ic_launcher_round")
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          print("Android manifest explicitly points to the Arzan Poosh launcher icons.")
+          PY
       - name: Configure release signing when GitHub secrets are available
         if: ${{ env.ANDROID_KEYSTORE_BASE64 != '' && env.ANDROID_KEYSTORE_PASSWORD != '' && env.ANDROID_KEY_ALIAS != '' && env.ANDROID_KEY_PASSWORD != '' }}
         run: |
