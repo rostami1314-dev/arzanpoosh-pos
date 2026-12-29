@@ -95,8 +95,15 @@ public class BackgroundBackupPlugin extends Plugin {
                     output.write(json.getBytes(StandardCharsets.UTF_8));
                     output.getFD().sync();
                 }
-                if (target.exists() && !target.delete()) throw new IllegalStateException("پاک‌کردن snapshot قبلی ناموفق بود.");
-                if (!temp.renameTo(target)) throw new IllegalStateException("ثبت snapshot جدید ناموفق بود.");
+                File previous = new File(getContext().getFilesDir(), "arzanpoosh-backup-latest.previous");
+                if (previous.exists() && !previous.delete()) throw new IllegalStateException("پاک‌کردن نسخه موقت قبلی ناموفق بود.");
+                boolean hadTarget = target.exists();
+                if (hadTarget && !target.renameTo(previous)) throw new IllegalStateException("آماده‌سازی جایگزینی snapshot قبلی ناموفق بود.");
+                if (!temp.renameTo(target)) {
+                    if (hadTarget) previous.renameTo(target);
+                    throw new IllegalStateException("ثبت snapshot جدید ناموفق بود؛ نسخه قبلی حفظ شد.");
+                }
+                if (previous.exists()) previous.delete();
                 call.resolve();
             } catch (Exception error) {
                 call.reject("ذخیره نسخه آماده پشتیبان ناموفق بود: " + error.getMessage(), error);
