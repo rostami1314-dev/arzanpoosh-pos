@@ -74,7 +74,7 @@ test('Windows and cross-device sync surfaces are absent', () => {
 
 test('app version is visible and matches the Android release version', () => {
   assert.equal(pkg.version, '1.0.25');
-  assert.match(html, /نسخه برنامه: 1\\.0\\.25/);
+  assert.ok(html.includes('نسخه برنامه: 1.0.25'));
   assert.ok(workflow.includes('versionCode\\s+') && workflow.includes('1.0.25'));
 });
 
