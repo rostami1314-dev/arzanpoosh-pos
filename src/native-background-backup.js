@@ -11,5 +11,8 @@ window.ArzanPooshBackgroundBackup = {
   },
   getLatestBackup() {
     return BackgroundBackup.getLatestBackup();
+  },
+  exportLatestBackup() {
+    return BackgroundBackup.exportLatestBackup();
   }
 };

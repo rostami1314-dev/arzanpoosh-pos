@@ -17,19 +17,36 @@ test('local IndexedDB persistence remains independent of sync journal', () => {
   assert.match(html, /await primaryPut\(serialized\)/);
 });
 
-test('internal backups are timestamped every six hours and retain seven days', () => {
+test('internal backup archive runs every 30 minutes and retains 28 versions', () => {
   assert.match(html, /let backupReady=false/);
   assert.match(html, /window\.backupRunPromise=window\.backupRunPromise\|\|null/);
-  assert.match(html, /if\(window\.backupRunPromise\)return window\.backupRunPromise/);
   assert.match(html, /indexedDB\.open\(window\.BACKUP_DB_NAME,2\)/);
   assert.match(html, /objectStoreNames\.contains\(window\.BACKUP_STORE\)/);
   assert.match(html, /createObjectStore\(window\.BACKUP_STORE,\{keyPath:'day'\}\)/);
-  assert.match(html, /createObjectStore\('scheduledBackups',\{keyPath:'id'\}\)/);
-  assert.match(html, /6\*60\*60\*1000/);
-  assert.match(html, /rows\.slice\(28\)/);
-  assert.match(html, /setInterval\(\(\)=>\{if\(!document\.hidden&&backupReady\)autoBackupAfterSave\(\);\},15\*60\*1000\)/);
-  assert.match(fs.readFileSync('src/android/BackgroundBackupPlugin.java', 'utf8'), /LocalBackupWorker\.class, 6, TimeUnit\.HOURS/);
-  assert.match(fs.readFileSync('src/android/LocalBackupWorker.java', 'utf8'), /for \(int i = 28; i < backups\.length; i\+\+\)/);
+  const plugin = fs.readFileSync('src/android/BackgroundBackupPlugin.java', 'utf8');
+  const worker = fs.readFileSync('src/android/LocalBackupWorker.java', 'utf8');
+  assert.match(plugin, /LocalBackupWorker\.class, 30, TimeUnit\.MINUTES/);
+  assert.match(plugin, /ExistingPeriodicWorkPolicy\.UPDATE/);
+  assert.match(plugin, /recoverSnapshotFiles\(getContext\(\)\)/);
+  assert.match(plugin, /isValidSnapshot\(File file\)/);
+  assert.match(worker, /new JSONObject\(/);
+  assert.match(worker, /for \(int i = 28; i < backups\.length; i\+\+\)/);
+});
+
+test('Google Drive backup is queued after every successful local save', () => {
+  assert.match(html, /scheduleDriveAutoBackup\(serialized\)/);
+  assert.match(html, /driveUploadSnapshotWithToken\(token,serialized,true\)/);
+  assert.match(html, /arzanpoosh_drive_backup_pending_v1/);
+  assert.match(html, /arzanpoosh_drive_backup_local_checksum_v1/);
+  assert.match(html, /driveAutoStartupChecked/);
+  assert.match(html, /addEventListener\('online'/);
+});
+
+test('duplicate barcode warnings include both records for manual review', () => {
+  assert.match(html, /function findDuplicateStockBarcodes\(\)/);
+  assert.match(html, /function describeDuplicateStockBarcodes\(groups\)/);
+  assert.match(html, /بارکد تکراری در انبار پیدا شد/);
+  assert.match(html, /کنترل سراسری پس از همگام‌سازی همه محصولات/);
 });
 
 test('Android Google Drive backup and restore remain available', () => {
@@ -55,6 +72,33 @@ test('Windows and cross-device sync surfaces are absent', () => {
   assert.equal(Object.keys(pkg.scripts).some(key => key.startsWith('windows:')), false);
 });
 
+test('app version is visible below the Arzan Poosh heading and matches the Android release version', () => {
+  assert.equal(pkg.version, '1.0.28');
+  assert.ok(html.includes('نسخه برنامه: 1.0.28'));
+  assert.ok(html.includes('نسخه ۱.۰.۲۸'));
+  const brandStart = html.indexOf('<div class="app-brand-heading">');
+  const titleAt = html.indexOf('<h2>ارزان‌پوش</h2>', brandStart);
+  const versionAt = html.indexOf('<span id="appVersionTag"', titleAt);
+  const taglineAt = html.indexOf('<small>سیستم یکپارچه مدیریت فروشگاه پوشاک</small>', versionAt);
+  assert.ok(brandStart >= 0 && titleAt > brandStart && versionAt > titleAt && taglineAt > versionAt);
+  assert.ok(html.includes('#appVersionTag{position:static'));
+  assert.ok(workflow.includes('versionCode') && workflow.includes('versionName=1.0.28'));
+});
+
+
+test('scheduled Android backup export uses native Downloads storage, not WebView Blob URLs', () => {
+  const plugin = fs.readFileSync('src/android/BackgroundBackupPlugin.java', 'utf8');
+  const nativeBridge = fs.readFileSync('src/native-background-backup.js', 'utf8');
+  assert.match(plugin, /public void exportLatestBackup\(PluginCall call\)/);
+  assert.match(plugin, /MediaStore\.Downloads\.EXTERNAL_CONTENT_URI/);
+  assert.match(plugin, /MediaStore\.Downloads\.RELATIVE_PATH/);
+  assert.match(plugin, /isValidSnapshot\(latest\)/);
+  assert.match(nativeBridge, /exportLatestBackup\(\)/);
+  assert.match(html, /await bridge\.exportLatestBackup\(\)/);
+  assert.match(html, /result\.saved!==true/);
+  assert.doesNotMatch(html, /async function downloadLatestBackgroundBackup\(\)[\s\S]{0,1300}URL\.createObjectURL/);
+});
+
 test('Android build keeps app identity, camera, microphone and Drive authorization', () => {
   const cap = fs.readFileSync('capacitor.config.json', 'utf8');
   assert.match(cap, /"appId": "ir\.arzanpoosh\.store"/);
@@ -62,4 +106,41 @@ test('Android build keeps app identity, camera, microphone and Drive authorizati
   assert.match(workflow, /RECORD_AUDIO/);
   assert.match(workflow, /android:bundle-drive/);
   assert.match(workflow, /assembleDebug/);
+});
+
+
+// Regression coverage for the 1.0.28 inventory refinements.
+test('inventory search supports all requested fields and multi-term queries', () => {
+  for (const value of ['normalizeInventorySearchText','inventoryProductMatchesQuery','product.name','product.modelName','product.model','product.category','product.color','product.size','product.brand','product.barcode','tokens.every(token=>haystack.includes(token))','جست‌وجوی سراسری']) assert.ok(html.includes(value), 'missing: '+value);
+});
+
+test('model/category label and independent model disclosure state are rendered', () => {
+  assert.ok(html.includes('نام مدل کالا'));
+  assert.ok(html.includes('openedStockGroups.has(modelGroupKey)'));
+});
+
+test('unbarcoded inventory has independent searchable product disclosures', () => {
+  for (const value of ['stock-unbarcoded-product','unbarcoded:','inventoryProductMatchesQuery(p,q,productUnits.map(u=>u.barcode||\'\'))','openedGroups.has(groupKey)']) assert.ok(html.includes(value), 'missing: '+value);
+});
+
+test('stock accordion summaries use dark high-contrast palettes', () => {
+  for (const value of ['arzanpoosh-stock-accordion-contrast','#173f32','#29365d','#70452c','color:#fff!important']) assert.ok(html.includes(value), 'missing: '+value);
+});
+
+
+test('invoice print uses clearer bordered sections and a reliable Android return fallback', () => {
+  for (const value of [
+    'border:1px solid #222;border-radius:4px;background:#fff',
+    '.receipt-title{text-align:center',
+    '.meta{display:grid',
+    '.receipt-item{padding:5px;margin:4px 0;border:1px solid #bbb;border-radius:4px',
+    '.totals{padding:5px;margin-top:5px;border:1px solid #777;border-radius:4px}',
+    '.payment{padding:5px;margin-top:5px;border:1px solid #777;border-radius:4px}',
+    'onclick="returnToApp()"',
+    'function returnToApp(){',
+    'window.opener.focus();window.close();',
+    'window.location.replace(appReturnUrl)',
+    'window.location.href=appReturnUrl'
+  ]) assert.ok(html.includes(value), 'missing: '+value);
+  assert.match(html, /appReturnUrl=\$\{JSON\.stringify\(window\.location\.href\)\}/);
 });

@@ -13,8 +13,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:#f1f5f9;color:#172033;font-family:Tahoma,Arial;padding-bottom:35px}
 header{background:#172554;color:#fff;padding:15px;text-align:center;position:sticky;top:0;z-index:10}
-#appVersionTag{position:absolute;top:9px;right:10px;z-index:2;display:inline-flex;align-items:center;padding:3px 8px;border:1px solid #ffffff55;border-radius:999px;background:#ffffff18;color:#fff;font-size:10px;font-weight:700;direction:rtl;line-height:1.5;white-space:nowrap}
-@media(max-width:380px){#appVersionTag{top:7px;right:7px;font-size:9px;padding:2px 6px}}
+#appVersionTag{position:static;z-index:auto;display:inline-flex;align-items:center;align-self:center;margin-top:1px;padding:2px 9px;border:1px solid #ffffff55;border-radius:999px;background:#ffffff18;color:#fff;font-size:10px;font-weight:700;direction:rtl;line-height:1.5;white-space:nowrap}
+
 header h2{margin:0 0 7px}
 header small{color:#cbd5e1}
 #liveClock{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:10px;color:#dbeafe;line-height:1.5}
@@ -242,6 +242,8 @@ hr{border-top-color:var(--line)}
 .voice-manual-row button{flex:0 0 auto;min-height:38px;margin:0}
 header{padding:10px 12px 9px}
 header h2{font-size:18px;margin:0}
+ .app-brand-heading{gap:2px}
+ #appVersionTag{font-size:9px;padding:2px 7px}
 #liveClock{margin-top:4px}
 #liveClock .clock-time{font-size:21px}
 nav{top:0;padding:5px 6px;gap:4px;scroll-padding-inline:8px}
@@ -250,7 +252,7 @@ main{padding:8px;max-width:1160px}
 .card{padding:12px;margin:8px 0;border-radius:11px}
 input,select,textarea{min-height:42px;padding:10px;font-size:14px}
 .action,button{touch-action:manipulation}
-@media(max-width:600px){header{padding:8px 10px}header h2{font-size:17px}#liveClock .clock-time{font-size:19px}nav{position:sticky;top:0}nav button{min-height:42px;padding:8px 10px}main{padding:6px}.voice-panel{margin:5px 0;padding:4px 8px}.voice-summary-hint{font-size:9px}.voice-controls .action{flex:1 1 42%;min-height:42px}.voice-manual-row{display:flex}.voice-manual-row input{min-width:0}}
+@media(max-width:600px){header{padding:8px 10px}header h2{font-size:17px}.app-brand-heading{width:100%;order:0}#liveClock .clock-time{font-size:19px}nav{position:sticky;top:0}nav button{min-height:42px;padding:8px 10px}main{padding:6px}.voice-panel{margin:5px 0;padding:4px 8px}.voice-summary-hint{font-size:9px}.voice-controls .action{flex:1 1 42%;min-height:42px}.voice-manual-row{display:flex}.voice-manual-row input{min-width:0}}
 @media(min-width:700px){.voice-panel{margin:8px auto}.voice-details:not([open])>summary{min-height:34px}}
 
 /* بازطراحی یکپارچه و مدرن رابط کاربری ارزان‌پوش */
@@ -269,6 +271,9 @@ header{
 }
 header:after{content:"";position:absolute;z-index:-1;width:230px;height:230px;border:1px solid #ffffff18;border-radius:50%;left:-55px;top:-145px;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff06}
 header h2{font-size:clamp(19px,2.4vw,25px);margin:0;color:#fff;letter-spacing:-.5px}
+.app-brand-heading{display:flex;flex:0 1 auto;min-width:0;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
+.app-brand-heading .app-brand-logo{margin:0 auto 3px!important}
+.app-brand-heading small{margin-top:1px}
 header small{display:block;color:#d9dcff;font-size:11px;margin-top:3px}
 #liveClock{margin:0 0 0 auto;align-items:flex-end;gap:0;color:#e0e7ff}
 #liveClock .clock-time{font-size:clamp(20px,2.5vw,26px);font-weight:800}
@@ -617,14 +622,39 @@ th{background:#edf4e9!important;color:#17452e!important}
 .autocomplete-option[aria-selected="true"],.autocomplete-option:active{background:#f5efd9!important;color:#17452e!important}
 </style>
 
+<style id="arzanpoosh-stock-accordion-contrast">
+/* کشویی‌های انبار: تیره‌تر از زمینه، با متن روشن و کنتراست خوانا */
+#pList .stock-category-group,#unbarcodedUnitsList .stock-unbarcoded-product{background:#e8f0e9!important;border:1px solid #9bb9a2!important}
+#pList .stock-category-group>summary,#unbarcodedUnitsList .stock-unbarcoded-product>summary{background:linear-gradient(110deg,#173f32,#245541)!important;color:#fff!important}
+#pList .stock-child-gender{background:#e7f0f3!important;border-color:#8eafb9!important}
+#pList .stock-child-gender>summary{background:linear-gradient(110deg,#164e63,#236579)!important;color:#fff!important}
+#pList .stock-type-nested{background:#edf0f3!important;border-color:#aab5c2!important}
+#pList .stock-type-nested>summary{background:linear-gradient(110deg,#334155,#475569)!important;color:#fff!important}
+#pList .stock-model-disclosure{background:#e9edf7!important;border:1px solid #a6b5d5!important}
+#pList .stock-model-disclosure>summary{background:linear-gradient(110deg,#29365d,#3d4f79)!important;color:#fff!important}
+#pList .stock-print-level{background:#f0ebf4!important;border-color:#b9a7c7!important}
+#pList .stock-print-level>summary{background:linear-gradient(110deg,#4c3b66,#66527f)!important;color:#fff!important}
+#pList .stock-size-level{background:#e7f0f0!important;border-color:#9bbabd!important}
+#pList .stock-size-level>summary{background:linear-gradient(110deg,#1f5960,#28717a)!important;color:#fff!important}
+#pList .stock-color-level{background:#f2ece6!important;border-color:#c4aa91!important}
+#pList .stock-color-level>summary{background:linear-gradient(110deg,#70452c,#8b5a3b)!important;color:#fff!important}
+#pList .stock-type-group>summary,#unbarcodedUnitsList .stock-unbarcoded-product>summary{color:#fff!important;text-shadow:0 1px 1px #0003}
+#pList .stock-type-group .stock-type-meta,#unbarcodedUnitsList .stock-unbarcoded-product .stock-type-meta{color:#fff!important;opacity:.92!important}
+#pList .stock-type-group>summary:after,#pList .stock-model-disclosure>summary:after{color:#fff!important}
+#pList .stock-type-group[open]>summary,#unbarcodedUnitsList .stock-unbarcoded-product[open]>summary{filter:brightness(.88);box-shadow:inset 4px 0 0 #e6c46a}
+#pList .stock-type-rows,#unbarcodedUnitsList .stock-type-rows{color:#1f2937}
+#pList .stock-model-card{background:#f5f7fc!important;border-color:#c4cfe4!important}
+</style>
 </head>
 <body>
 
 <header>
-<span id="appVersionTag" aria-label="نسخه برنامه">نسخه ۱.۰.۱۹</span>
+<div class="app-brand-heading">
 <img class="app-brand-logo" src="./assets/arzanpoosh-icon.svg" alt="Arzan Poosh" width="72" height="72" style="display:block;width:72px;height:72px;object-fit:contain;margin:0 auto 6px;border-radius:17px;box-shadow:0 4px 14px #061d1238">
 <h2>ارزان‌پوش</h2>
+<span id="appVersionTag" aria-label="نسخه برنامه">نسخه ۱.۰.۲۸</span>
 <small>سیستم یکپارچه مدیریت فروشگاه پوشاک</small>
+</div>
 <div id="liveClock">در حال بارگذاری ساعت...</div>
 </header>
 
@@ -899,7 +929,7 @@ th{background:#edf4e9!important;color:#17452e!important}
 </div>
 <div class="card" id="stockSearchCard">
 <h3>جستجوی کالا و انبار</h3>
-<div class="row"><input id="pSearch" placeholder="نام، بارکد، رنگ، سایز..." oninput="renderProducts()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pSearch')">📷</button></div>
+<div class="row"><input id="pSearch" placeholder="جست‌وجوی سراسری: نام مدل، دسته‌بندی، رنگ، سایز، برند یا بارکد..." oninput="renderProducts()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pSearch')">📷</button></div>
 <div class="card" style="background:#f8fafc;margin:10px 0;padding:12px"><b>بانک بارکد ارزان‌پوش</b><div id="barcodeBankSummary" class="muted" style="margin:7px 0">در حال محاسبه...</div><small class="muted">بانک داخلی ارزان‌پوش با ۵۰۰۰ شناسه فروشگاهی آماده است. این شناسه‌ها برای استفاده داخلی همین فروشگاه‌اند و GTIN جهانی یا بارکد اختصاصی سازنده نیستند. برای هر واحد کالا یک بارکد آزاد انتخاب کن.</small><label for="barcodeBankImport" class="muted">فهرست بارکدها (هر بارکد در یک خط یا جداشده با فاصله، ویرگول یا نقطه‌ویرگول)</label><textarea id="barcodeBankImport" rows="4" placeholder="6260000000000&#10;6260000000001"></textarea><button class="action purple" type="button" onclick="importBarcodeBank()">ورود بارکدهای آماده به بانک</button></div><input id="barcodeAssignScanInput" type="text" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px" aria-hidden="true"><details class="card" id="unbarcodedUnitsCard" style="margin:10px 0;background:#fffdf5;border:1px solid #f3e2b3"><summary style="cursor:pointer;font-weight:800;color:#7c4a03">کالاهای موجود بدون بارکد <span id="unbarcodedUnitsCount" class="muted" style="font-weight:600">در حال بررسی...</span></summary><div id="unbarcodedUnitsList" style="margin-top:10px"></div></details><div id="pList"></div>
 </div>
 
@@ -1199,21 +1229,22 @@ th{background:#edf4e9!important;color:#17452e!important}
 <section id="backup">
 <div class="card backup-main-card">
 <h3>پشتیبان‌گیری و بازیابی</h3>
+<div class="muted">نسخه برنامه: 1.0.28</div>
 <p class="muted">اطلاعات در حافظه محلی دستگاه ذخیره می‌شود. برای اطمینان، نسخه پشتیبان را مرتب نگهداری کنید.</p>
-<div id="backupAutoStatus" class="notice">پشتیبان‌گیری داخلی هر ۶ ساعت: در حال بررسی وضعیت...</div>
-<div id="nativeBackupStatus" class="notice" aria-live="polite">زمان‌بندی پشتیبان محلی هر ۶ ساعت در حال بررسی است...</div>
+<div id="backupAutoStatus" class="notice">پشتیبان‌گیری داخلی هر ۳۰ دقیقه: در حال بررسی وضعیت...</div>
+<div id="nativeBackupStatus" class="notice" aria-live="polite">زمان‌بندی پشتیبان محلی هر ۳۰ دقیقه در حال بررسی است...</div>
 <div class="card backup-drive-card" style="margin-top:12px">
  <h3>پشتیبان ابری Google Drive</h3>
  <div id="driveBackupStatus" class="notice" aria-live="polite">برای نگهداری یک نسخه خارج از گوشی، حساب گوگل را متصل کنید. اطلاعات محلی و حالت آفلاین همچنان فعال می‌ماند.</div>
  <button class="action green" type="button" onclick="connectAndBackupDrive()">اتصال به گوگل و پشتیبان‌گیری همین الان</button>
  <button class="action orange" type="button" onclick="restoreFromDrive()">بازیابی نسخه از Google Drive</button>
- <div class="muted">پس از فعال‌سازی، برنامه در صورت اتصال اینترنت و بازشدن برنامه، هر ۶ ساعت برای به‌روزرسانی نسخه Google Drive تلاش می‌کند. پشتیبان محلی زمان‌بندی‌شده حتی هنگام بسته‌بودن برنامه ادامه دارد.</div>
+ <div class="muted">پس از فعال‌سازی، هر ذخیره موفق به‌صورت خودکار در پس‌زمینه به Google Drive ارسال می‌شود. اگر اینترنت قطع باشد، ارسال در صف می‌ماند و با اتصال دوباره یا بازشدن برنامه تلاش می‌شود. پشتیبان محلی زمان‌بندی‌شده حتی هنگام بسته‌بودن برنامه ادامه دارد.</div>
 </div>
 <div class="backup-quick-actions">
  <button class="action green" type="button" onclick="exportData()">دانلود فایل پشتیبان کامل (JSON)</button>
  <button class="action gray" type="button" onclick="createLocalBackup(true)">تهیه نسخه پشتیبان همین الان</button>
 </div>
-<div class="muted">حداکثر ۲۸ نسخه اخیر (حدود ۷ روز) در حافظه دستگاه نگهداری می‌شود. برای محافظت در صورت خرابی یا گم‌شدن گوشی، هر چند وقت یک‌بار فایل JSON را هم خارج از گوشی نگهداری کنید.</div>
+<div class="muted">حداکثر ۲۸ نسخه اخیر (حدود ۱۴ ساعت با فاصله ۳۰ دقیقه) در حافظه دستگاه نگهداری می‌شود. برای محافظت در صورت خرابی یا گم‌شدن گوشی، هر چند وقت یک‌بار فایل JSON را هم خارج از گوشی نگهداری کنید.</div>
 </div>
 
 <details class="card backup-advanced">
@@ -1530,15 +1561,21 @@ async function commitCriticalMutation(snapshot,context){
 }
 function save(){
  if(!primaryStorageReady||primaryStorageFailed)return false;
- try{(db.products||[]).forEach(syncProductUnits);}catch(error){showPrimaryStorageError(error);return false;}
+ try{
+  assertUniqueStockBarcodes();
+  (db.products||[]).forEach(syncProductUnits);
+  assertUniqueStockBarcodes();
+ }catch(error){showPrimaryStorageError(error);return false;}
  let serialized;
  try{serialized=JSON.stringify(db);}catch(e){showPrimaryStorageError(e);return false;}
  primarySavePending++;
+ try{if(localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')==='1')localStorage.setItem('arzanpoosh_drive_backup_pending_v1','1');}catch(e){}
  primarySaveQueue=primarySaveQueue.catch(()=>{}).then(async()=>{
   await primaryPut(serialized);
  }).then(()=>{
   // فقط آخرین snapshot که واقعاً در IndexedDB ثبت شده به‌عنوان ذخیره‌شده شناخته شود.
   lastSavedDB=serialized;
+  scheduleDriveAutoBackup(serialized);
   if(window.ArzanPooshBackgroundBackup?.saveSnapshot){window.ArzanPooshBackgroundBackup.saveSnapshot(serialized).catch(error=>console.warn("Background backup snapshot was not refreshed:",error));}
  }).catch(e=>{showPrimaryStorageError(e);throw e;}).finally(()=>{primarySavePending=Math.max(0,primarySavePending-1);});
  primarySaveQueue.catch(()=>{});
@@ -1711,35 +1748,32 @@ function normalizeBarcode(value){
  return String(value??'').trim()
   .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
   .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-  .replace(/[\\s\\u200e\\u200f-]/g,'');
+  .replace(/[\s\u200e\u200f-]/g,'');
 }
-
-/* نمایش یکپارچه مشخصات کامل کالا پس از هر اسکن بارکد */
-function showScannedProductDetails(rawCode,targetId){
- const code=normalizeBarcode(rawCode);
- if(!code||!targetId)return null;
- const unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
- const p=unit?db.products.find(x=>x.id===unit.productId):db.products.find(x=>normalizeBarcode(x.barcode)===code);
- if(!p)return null;
- const fields=[
-  ['دسته‌بندی',p.category],['برند',p.brand],['رنگ',p.color],['سایز',p.size],
-  ['چاپ / مشخصه',p.print],['مدل',p.fit],['جنس پارچه',p.fabric],['توضیحات',p.detail],
-  ['بارکد',unit?.barcode||p.barcode],['قیمت خرید',Number(p.buy)>=0?money(p.buy)+' تومان':''],
-  ['قیمت فروش',Number(p.price)>=0?money(p.price)+' تومان':''],['موجودی فعلی',money(p.stock)+' عدد'],
-  ['حد هشدار',p.min==null?'':money(p.min)+' عدد'],['وضعیت قطعه',unit?.status]
- ].filter(([label,value])=>value!==undefined&&value!==null&&String(value).trim()!=='');
- const safeId='scanProductDetails_'+String(targetId).replace(/[^a-zA-Z0-9_-]/g,'_');
- let host=document.getElementById(safeId);
- if(!host){
-  const input=$(targetId);
-  if(!input)return p;
-  host=document.createElement('div');host.id=safeId;host.className='scan-product-details';
-  const anchor=input.closest('.row')||input;
-  anchor.insertAdjacentElement('afterend',host);
- }
- host.innerHTML='<div class="scan-product-details-title">مشخصات کامل کالای اسکن‌شده</div><b>'+escapeHTML(p.name||'بدون نام')+'</b><div class="scan-product-details-grid">'+fields.map(([label,value])=>'<div><small>'+escapeHTML(label)+'</small><span>'+escapeHTML(String(value))+'</span></div>').join('')+'</div>';
- host.style.cssText='margin:8px 0;padding:12px;border:1px solid #b7d9c8;border-radius:12px;background:#f3fbf6;color:#173b2b;direction:rtl';
- return p;
+function findDuplicateStockBarcodes(){
+ const groups=new Map();
+ (db.stockUnits||[]).forEach(u=>{
+  const code=normalizeBarcode(u.barcode||'');
+  if(!code)return;
+  if(!groups.has(code))groups.set(code,[]);
+  const product=(db.products||[]).find(p=>p.id===u.productId);
+  groups.get(code).push({unit:u,product});
+ });
+ return [...groups.entries()].filter(([,items])=>items.length>1).map(([code,items])=>({code,items}));
+}
+function describeDuplicateStockBarcodes(groups){
+ return groups.slice(0,8).map(group=>{
+  const records=group.items.map(({unit,product},index)=>{
+   const productName=product?.name||'کالای نامشخص';
+   const details=[product?.category,product?.brand,product?.color,product?.size].filter(Boolean).join('، ');
+   return (index+1)+') '+productName+(details?' ('+details+')':'')+' | شناسه واحد: '+(unit.id||'نامشخص')+' | وضعیت: '+(unit.status||'نامشخص');
+  });
+  return 'بارکد '+group.code+'؛ '+group.items.length+' رکورد:\n'+records.join('\n');
+ }).join('\n\n')+(groups.length>8?'\n\nو '+(groups.length-8)+' بارکد تکراری دیگر.':'');
+}
+function assertUniqueStockBarcodes(){
+ const duplicates=findDuplicateStockBarcodes();
+ if(duplicates.length)throw Error('بارکد تکراری در انبار پیدا شد. برای اصلاح دستی، این رکوردها را بررسی کنید:\n\n'+describeDuplicateStockBarcodes(duplicates));
 }
 
 function eanCheck(base){
@@ -1976,14 +2010,7 @@ function syncProductUnits(p){
   unit.status='removed';unit.removedAt=Date.now();
  }
  // واحدهای موجودی بدون بارکد می‌مانند تا کاربر شخصاً بارکد واقعی را از بانک انتخاب یا اسکن کند.
- // اینجا فقط یکتایی بارکدهای قبلی کنترل می‌شود؛ هیچ تخصیص خودکاری انجام نمی‌شود.
- const allCodes=new Map();
- (db.stockUnits||[]).forEach(u=>{
-  const code=normalizeBarcode(u.barcode||'');if(!code)return;
-  const previous=allCodes.get(code);
-  if(previous&&previous!==u.id)throw Error('بارکد تکراری در انبار شناسایی شد: '+code+'؛ برای جلوگیری از مغایرت، ذخیره متوقف شد.');
-  allCodes.set(code,u.id);
- });
+ // کنترل سراسری پس از همگام‌سازی همه محصولات انجام می‌شود تا هر دو رکورد گزارش شوند.
  const first=availableUnits(p.id).find(u=>normalizeBarcode(u.barcode));
  p.barcode=first?.barcode||'';
 }
@@ -2755,13 +2782,31 @@ function stockChildGender(product){
  if(/پسرانه|پسرونه|پسر/.test(name))return 'پسرانه';
  return 'جنسیت نامشخص';
 }
+function normalizeInventorySearchText(value){
+ return String(value??'').toLocaleLowerCase('fa')
+  .replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+  .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+  .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+  .replace(/[\u064B-\u065F\u0670]/g,'')
+  .replace(/\s+/g,' ').trim();
+}
+function inventoryProductMatchesQuery(product,query,unitBarcodes=[]){
+ const tokens=normalizeInventorySearchText(query).split(' ').filter(Boolean);
+ if(!tokens.length)return true;
+ const haystack=normalizeInventorySearchText([
+  product.name,product.modelName,product.model,product.modelId,product.category,
+  product.color,product.size,product.brand,product.barcode,product.fit,
+  product.print,product.fabric,product.detail,...unitBarcodes
+ ].filter(value=>value!==undefined&&value!==null).join(' '));
+ return tokens.every(token=>haystack.includes(token));
+}
 function renderProducts(){
- const openedStockGroups=new Set([...document.querySelectorAll('#pList details[data-stock-group]')].filter(el=>el.open).map(el=>el.getAttribute('data-stock-group')));
+ const openedStockGroups=new Set([...document.querySelectorAll('#pList details[data-stock-group],#unbarcodedUnitsList details[data-stock-group]')].filter(el=>el.open).map(el=>el.getAttribute('data-stock-group')));
  updateBarcodeBankSummary();
- const q=($('pSearch').value||'').trim().toLowerCase();
+ const q=normalizeInventorySearchText($('pSearch').value||'');
  const unitBarcodes=new Map();
  (db.stockUnits||[]).forEach(u=>{const code=normalizeBarcode(u.barcode);if(code){if(!unitBarcodes.has(u.productId))unitBarcodes.set(u.productId,[]);unitBarcodes.get(u.productId).push(code);}});
- const arr=db.products.filter(p=>p.active!==false&&[p.name,p.barcode,p.category,p.fit,p.print,p.fabric,p.detail,p.color,p.size,p.brand,...(unitBarcodes.get(p.id)||[])].join(' ').toLowerCase().includes(q)).slice(0,400);
+ const arr=db.products.filter(p=>p.active!==false&&inventoryProductMatchesQuery(p,q,unitBarcodes.get(p.id)||[])).slice(0,400);
  const modelGroups=new Map();
  arr.forEach(p=>{const key=p.modelId||p.id;if(!modelGroups.has(key))modelGroups.set(key,[]);modelGroups.get(key).push(p);});
  const renderModel=items=>{
@@ -2793,9 +2838,9 @@ function renderProducts(){
    return '<details class="stock-type-group stock-print-level" data-stock-group="'+printKey+'"'+((q||openedStockGroups.has(printKey))?' open':'')+'><summary><span>'+escapeHTML(print)+'</span><span class="stock-type-meta">'+money(printQty)+' عدد</span></summary><div class="stock-type-rows">'+sizeHtml+'</div></details>';
   };
   const printHtml=[...printGroups.entries()].sort((a,b)=>a[0].localeCompare(b[0],'fa')).map(([print,printItems])=>renderPrint(print,printItems)).join('');
-  return '<details class="stock-model-disclosure" data-stock-group="'+modelGroupKey+'"><summary><span>'+escapeHTML(first.name)+'</span><span class="stock-type-meta">'+items.length+' تنوع · موجودی '+money(stock)+'</span></summary><div class="card stock-model-card" style="border:1px solid #dbeafe;margin:9px 0;padding:10px">'+
+  return '<details class="stock-model-disclosure" data-stock-group="'+modelGroupKey+'"'+(openedStockGroups.has(modelGroupKey)?' open':'')+'><summary><span>'+escapeHTML(first.name)+'</span><span class="stock-type-meta">'+items.length+' تنوع · موجودی '+money(stock)+'</span></summary><div class="card stock-model-card" style="border:1px solid #dbeafe;margin:9px 0;padding:10px">'+
    '<div class="row"><b>'+escapeHTML(first.name)+'</b><span class="muted">'+items.length+' تنوع | مجموع موجودی '+money(stock)+'</span></div>'+
-   '<div class="muted">'+escapeHTML(first.category||'')+' | '+escapeHTML(first.brand||'')+'</div>'+printHtml+'</div></details>';
+   '<div class="muted"><b>دسته‌بندی:</b> '+escapeHTML(first.category||'بدون دسته')+' | <b>نام مدل کالا:</b> '+escapeHTML(first.name||'—')+(first.brand?' | <b>برند:</b> '+escapeHTML(first.brand):'')+'</div>'+printHtml+'</div></details>';
  };
  const categoryOrder=['بچگانه','زنانه','مردانه','سایر','بدون دسته'],categoryMap=new Map();
  for(const [modelId,items] of modelGroups){const category=String(items[0].category||'بدون دسته').trim()||'بدون دسته';if(!categoryMap.has(category))categoryMap.set(category,[]);categoryMap.get(category).push({modelId,items});}
@@ -2837,15 +2882,22 @@ function renderProducts(){
 
 function renderUnbarcodedUnits(){
  const host=$('unbarcodedUnitsList'),count=$('unbarcodedUnitsCount');if(!host||!count)return;
+ const q=normalizeInventorySearchText($('pSearch')?.value||'');
+ const openedGroups=new Set([...host.querySelectorAll('details[data-stock-group]')].filter(el=>el.open).map(el=>el.getAttribute('data-stock-group')));
  const rows=[];
  (db.products||[]).filter(p=>p.active!==false&&Math.max(0,Number(p.stock)||0)>0).forEach(p=>{
+  const productUnits=(db.stockUnits||[]).filter(u=>u.productId===p.id);
+  if(!inventoryProductMatchesQuery(p,q,productUnits.map(u=>u.barcode||'')))return;
   const missing=availableUnits(p.id).filter(u=>!normalizeBarcode(u.barcode));
   if(missing.length)rows.push({p,missing});
  });
  const total=rows.reduce((n,x)=>n+x.missing.length,0);
  count.textContent='('+money(total)+' واحد از '+money(rows.length)+' تنوع کالا)';
- if(!total){host.innerHTML='<div class="good" style="padding:8px 2px">عالی! هیچ واحد موجودیِ بدون بارکدی پیدا نشد.</div>';return;}
- host.innerHTML='<div class="notice" style="margin-bottom:9px">فقط واحدهایی نمایش داده می‌شوند که هنوز موجود هستند و بارکد ندارند. با ثبت بارکد، این فهرست خودکار به‌روز می‌شود.</div>'+rows.map(({p,missing})=>'<div class="item" style="padding:10px 2px"><b>'+escapeHTML(p.name||'بدون نام')+'</b><div class="muted">'+escapeHTML(p.category||'')+' | رنگ: '+escapeHTML(p.color||'بدون رنگ')+' | سایز: '+escapeHTML(p.size||'بدون سایز')+' | طرح: '+escapeHTML(p.print||'—')+'</div><div class="muted bad">'+money(missing.length)+' واحد موجود بدون بارکد</div>'+missing.map((u,i)=>'<div class="row" style="gap:7px;align-items:center;margin-top:6px;padding:5px 0;border-top:1px solid #f1e8d5"><span class="muted">واحد '+money(i+1)+'</span><button type="button" class="action green small-btn" data-product-id="'+escapeHTML(p.id)+'" data-unit-id="'+escapeHTML(u.id)+'" onclick="startUnitBarcodeManual(this)">اختصاص بارکد</button><button type="button" class="action purple small-btn" data-product-id="'+escapeHTML(p.id)+'" data-unit-id="'+escapeHTML(u.id)+'" onclick="startUnitBarcodeCamera(this)">اسکن بارکد</button></div>').join('')+'</div>').join('');
+ if(!total){host.innerHTML='<div class="good" style="padding:8px 2px">'+(q?'مورد بدون بارکدی با این جست‌وجو پیدا نشد.':'عالی! هیچ واحد موجودیِ بدون بارکدی پیدا نشد.')+'</div>';return;}
+ host.innerHTML='<div class="notice" style="margin-bottom:9px">فقط واحدهایی نمایش داده می‌شوند که هنوز موجود هستند و بارکد ندارند. با ثبت بارکد، این فهرست خودکار به‌روز می‌شود.</div>'+rows.map(({p,missing})=>{
+  const groupKey='unbarcoded:'+encodeURIComponent(String(p.id));
+  return '<details class="stock-type-group stock-unbarcoded-product" data-stock-group="'+groupKey+'"'+(openedGroups.has(groupKey)?' open':'')+'><summary><span>'+escapeHTML(p.name||'بدون نام')+'</span><span class="stock-type-meta">'+escapeHTML(p.category||'بدون دسته')+' · '+money(missing.length)+' واحد بدون بارکد</span></summary><div class="stock-type-rows"><div class="muted"><b>دسته‌بندی:</b> '+escapeHTML(p.category||'بدون دسته')+' | <b>نام مدل کالا:</b> '+escapeHTML(p.name||'—')+' | رنگ: '+escapeHTML(p.color||'بدون رنگ')+' | سایز: '+escapeHTML(p.size||'بدون سایز')+' | طرح: '+escapeHTML(p.print||'—')+' | برند: '+escapeHTML(p.brand||'—')+'</div>'+missing.map((u,i)=>'<div class="row" style="gap:7px;align-items:center;margin-top:6px;padding:5px 0;border-top:1px solid #f1e8d5"><span class="muted">واحد '+money(i+1)+'</span><button type="button" class="action green small-btn" data-product-id="'+escapeHTML(p.id)+'" data-unit-id="'+escapeHTML(u.id)+'" onclick="startUnitBarcodeManual(this)">اختصاص بارکد</button><button type="button" class="action purple small-btn" data-product-id="'+escapeHTML(p.id)+'" data-unit-id="'+escapeHTML(u.id)+'" onclick="startUnitBarcodeCamera(this)">اسکن بارکد</button></div>').join('')+'</div></details>';
+ }).join('');
 }
 function refreshLegacyStockSuggestions(){
  const active=(db?.products||[]).filter(p=>p.active!==false);
@@ -3274,9 +3326,9 @@ function printInvoice(id){
   const product=db.products.find(p=>p.id===item.id);const details=[item.print||product?.print,item.detail||product?.detail,item.color,item.size].filter(Boolean).map(escapeHTML).join(' | ');
   return `<div class="receipt-item"><div class="receipt-item-name">${index+1}. ${escapeHTML(item.name||'کالا')}${details?` <small>(${details})</small>`:''}</div><div class="receipt-item-values"><span>${money(item.qty)} × ${money(item.price)}</span><b>${money(lineTotal)}</b></div>${lineDiscount>0?`<small class="line-discount">تخفیف قلم: ${money(lineDiscount)} تومان</small>`:''}</div>`;
  }).join('');
- const printStyles=`*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;direction:rtl}body{font-family:Tahoma,Arial,sans-serif;color:#172033;background:#fff;font-size:10px;line-height:1.8}.receipt{width:54mm;max-width:54mm;margin:0 auto;padding:2mm 1mm 3mm;border:1px solid #263449;border-radius:3mm}.brand{text-align:center;border:1px solid #263449;border-radius:2mm;padding:5px 3px 6px;margin-bottom:7px;background:#f7f8fb}.brand-name{font-size:20px;font-weight:900;letter-spacing:.2px;color:#172554}.brand-en{font-size:8px;font-weight:700;direction:ltr;letter-spacing:1px;color:#475569}.brand-sub{font-size:8px;color:#475569}.receipt-title{text-align:center;font-size:13px;font-weight:900;margin:6px 0;padding:3px;border-bottom:1px solid #64748b;border-top:1px solid #64748b}.meta{display:grid;grid-template-columns:1fr 1fr;gap:3px 5px;padding:6px 5px;border:1px solid #cbd5e1;border-radius:2mm;background:#f8fafc}.meta div{min-width:0}.meta b{font-weight:800}.customer{padding:6px 5px;margin-top:6px;border:1px solid #cbd5e1;border-radius:2mm}.items-title{font-weight:900;margin:8px 0 4px;padding:3px 5px;background:#e9edf5;border-right:3px solid #334155;border-radius:1mm}.receipt-item{padding:6px 5px;margin:4px 0;border:1px solid #d5dbe5;border-radius:2mm;break-inside:avoid}.receipt-item-name{font-weight:800;overflow-wrap:anywhere}.receipt-item-name small{display:block;font-weight:400;color:#475569}.receipt-item-values{display:flex;justify-content:space-between;gap:5px;margin-top:3px;font-size:10px}.receipt-item-values b{font-weight:900}.line-discount{display:block;color:#475569}.totals{padding:6px;margin-top:7px;border:1px solid #9aa6b5;border-radius:2mm;background:#f8fafc}.total-row{display:flex;justify-content:space-between;gap:6px;padding:3px 0}.grand-total{font-size:13px;font-weight:900;border-top:1px solid #334155;margin-top:4px;padding-top:6px;color:#111827}.payment{padding:6px;margin-top:7px;border:1px solid #cbd5e1;border-radius:2mm}.footer{text-align:center;font-weight:800;margin-top:9px;padding:7px 4px 2px;border-top:1px dashed #64748b}.footer small{display:block;font-weight:400;margin-top:3px;color:#475569}.print-toolbar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 auto 12px}.print-toolbar button{font:700 12px Tahoma;padding:10px 15px;border:0;border-radius:9px;background:#176b49;color:white;min-height:40px}.print-toolbar button:last-child{background:#475569}@page{size:58mm auto;margin:2mm}@media print{.no-print{display:none!important}.receipt{width:54mm;max-width:54mm;margin:0 auto;padding:1mm;border:1px solid #263449;border-radius:2mm}body{width:54mm}}`;
+ const printStyles="*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;direction:rtl}body{font-family:Tahoma,Arial,sans-serif;color:#111;background:#fff;font-size:10px;line-height:1.75}.receipt{width:54mm;max-width:54mm;margin:0 auto;padding:1.5mm;border:1px solid #222;border-radius:4px;background:#fff}.brand{text-align:center;border-bottom:1px dashed #555;padding:0 0 7px;margin-bottom:7px}.brand-name{font-size:19px;font-weight:900;letter-spacing:.2px}.brand-en{font-size:9px;font-weight:700;direction:ltr}.brand-sub{font-size:9px}.receipt-title{text-align:center;font-size:13px;font-weight:800;margin:5px 0;padding:3px;border:1px solid #333;border-radius:4px;background:#f1f1f1}.meta{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:5px;border:1px solid #777;border-radius:4px}.meta div{min-width:0;padding:2px 3px;border:1px solid #d0d0d0;border-radius:3px}.meta b{font-weight:700}.customer{padding:5px;margin-top:5px;border:1px solid #777;border-radius:4px}.items-title{font-weight:800;margin:7px 0 3px;padding-bottom:2px;border-bottom:1px solid #555}.receipt-item{padding:5px;margin:4px 0;border:1px solid #bbb;border-radius:4px;break-inside:avoid}.receipt-item-name{font-weight:700;overflow-wrap:anywhere}.receipt-item-name small{font-weight:400}.receipt-item-values{display:flex;justify-content:space-between;gap:5px;font-size:10px}.line-discount{display:block;color:#333}.totals{padding:5px;margin-top:5px;border:1px solid #777;border-radius:4px}.total-row{display:flex;justify-content:space-between;gap:6px;padding:2px 0}.grand-total{font-size:13px;font-weight:900;border:1px solid #222;border-radius:4px;background:#eee;margin-top:4px;padding:4px}.payment{padding:5px;margin-top:5px;border:1px solid #777;border-radius:4px}.footer{text-align:center;font-weight:700;margin-top:8px;padding-top:5px;border-top:1px dashed #777}.footer small{display:block;font-weight:400;margin-top:3px}.print-toolbar{display:flex;gap:8px;justify-content:center;margin:0 auto 12px}.print-toolbar button{font:12px Tahoma;padding:9px 13px;border:1px solid #14583e;border-radius:8px;background:#176b49;color:white}.print-toolbar button:last-child{background:#475569;border-color:#334155}@page{size:58mm auto;margin:2mm}@media print{.no-print{display:none!important}.receipt{width:54mm;max-width:54mm;margin:0 auto;padding:1.5mm}body{width:54mm}}";
  const paymentParts=[s.cash>0?'نقدی '+money(s.cash):'',s.card>0?'کارت‌خوان '+money(s.card):'',s.transfer>0?'کارت‌به‌کارت '+money(s.transfer):'',s.bank>0?'حواله '+money(s.bank):''].filter(Boolean).join('، ');
- const html=`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>فاکتور ${escapeHTML(s.invoiceNo)}</title><style>${printStyles}</style><script>const appReturnUrl=document.referrer||"./";function returnToApp(){try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();return;}}catch(e){}try{if(appReturnUrl&&new URL(appReturnUrl,location.href).origin===location.origin){location.replace(appReturnUrl);return;}}catch(e){}try{if(history.length>1){history.back();return;}}catch(e){}location.replace("./");}</script></head><body><div class="print-toolbar no-print"><button onclick="window.print()">🖨 چاپ فاکتور</button><button onclick="returnToApp()">بازگشت به برنامه</button></div><main class="receipt"><header class="brand"><div class="brand-name">ارزان‌پوش</div><div class="brand-en">ARZAN POOSH</div><div class="brand-sub">پوشاک زنانه | مردانه | بچگانه</div></header><div class="receipt-title">فاکتور فروش</div><section class="meta"><div>شماره: <b>${escapeHTML(s.invoiceNo||'-')}</b></div><div>تاریخ: <b>${escapeHTML(s.dateText||'-')}</b></div><div>ساعت: <b>${escapeHTML(s.timeText||'-')}</b></div><div>اقلام: <b>${money((s.items||[]).reduce((n,x)=>n+(Number(x.qty)||0),0))}</b></div></section><div class="customer">مشتری: <b>${escapeHTML(s.customer||'مشتری آزاد')}</b></div><div class="items-title">شرح کالاها</div>${receiptItems||'<div>قلمی ثبت نشده است.</div>'}<section class="totals"><div class="total-row"><span>جمع قبل از تخفیف</span><b>${money(s.subtotal??s.total)} تومان</b></div><div class="total-row"><span>تخفیف</span><b>${money(s.discount||0)} تومان</b></div><div class="total-row grand-total"><span>مبلغ نهایی</span><b>${money(s.total)} تومان</b></div></section><section class="payment"><div class="total-row"><span>روش پرداخت</span><b>${escapeHTML(invoicePaymentLabel(s))}</b></div><div class="total-row"><span>دریافتی</span><b>${money(s.paid)} تومان</b></div>${Number(s.debtRemaining??s.debt??0)>0?`<div class="total-row"><span>مانده بدهی</span><b>${money(s.debtRemaining??s.debt)} تومان</b></div>`:''}${paymentParts?`<small>${escapeHTML(paymentParts)}</small>`:''}</section><footer class="footer">از خرید شما سپاسگزاریم ❤️<small>برای تعویض کالا، این فاکتور را همراه داشته باشید.</small><small>سوابق خرید شما در ارزان‌پوش محفوظ است.</small></footer></main></body></html>`;
+ const html=`<!doctype html><html lang="fa" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>فاکتور ${escapeHTML(s.invoiceNo)}</title><style>${printStyles}</style></head><body><div class="print-toolbar no-print"><button onclick="window.print()">🖨 چاپ فاکتور</button><button type="button" onclick="returnToApp()">بازگشت به برنامه</button></div><main class="receipt"><header class="brand"><div class="brand-name">ارزان‌پوش</div><div class="brand-en">ARZAN POOSH</div><div class="brand-sub">پوشاک زنانه | مردانه | بچگانه</div></header><div class="receipt-title">فاکتور فروش</div><section class="meta"><div>شماره: <b>${escapeHTML(s.invoiceNo||'-')}</b></div><div>تاریخ: <b>${escapeHTML(s.dateText||'-')}</b></div><div>ساعت: <b>${escapeHTML(s.timeText||'-')}</b></div><div>اقلام: <b>${money((s.items||[]).reduce((n,x)=>n+(Number(x.qty)||0),0))}</b></div></section><div class="customer">مشتری: <b>${escapeHTML(s.customer||'مشتری آزاد')}</b></div><div class="items-title">شرح کالاها</div>${receiptItems||'<div>قلمی ثبت نشده است.</div>'}<section class="totals"><div class="total-row"><span>جمع قبل از تخفیف</span><b>${money(s.subtotal??s.total)} تومان</b></div><div class="total-row"><span>تخفیف</span><b>${money(s.discount||0)} تومان</b></div><div class="total-row grand-total"><span>مبلغ نهایی</span><b>${money(s.total)} تومان</b></div></section><section class="payment"><div class="total-row"><span>روش پرداخت</span><b>${escapeHTML(invoicePaymentLabel(s))}</b></div><div class="total-row"><span>دریافتی</span><b>${money(s.paid)} تومان</b></div>${Number(s.debtRemaining??s.debt??0)>0?`<div class="total-row"><span>مانده بدهی</span><b>${money(s.debtRemaining??s.debt)} تومان</b></div>`:''}${paymentParts?`<small>${escapeHTML(paymentParts)}</small>`:''}</section><footer class="footer">از خرید شما سپاسگزاریم ❤️<small>برای تعویض کالا، این فاکتور را همراه داشته باشید.</small><small>سوابق خرید شما در ارزان‌پوش محفوظ است.</small></footer></main><script>const appReturnUrl=${JSON.stringify(window.location.href)};function returnToApp(){try{if(window.opener&&!window.opener.closed){window.opener.focus();window.close();}}catch(e){}setTimeout(()=>{if(!window.closed){try{window.location.replace(appReturnUrl);}catch(e){window.location.href=appReturnUrl;}}},250);}<\/script></body></html>`;
  w.document.open();w.document.write(html);w.document.close();w.focus();
 }
 function renderSalesMini(){
@@ -3433,7 +3485,6 @@ function scanReturnBarcode(){
  const input=$('returnBarcodeScan'),raw=input.value.trim();if(!raw)return;
  input.value='';
  const code=normalizeBarcode(raw);
- showScannedProductDetails(code,'returnBarcodeScan');
 
  const unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
  if(unit){
@@ -3555,7 +3606,6 @@ function stopReturnCamera(){
 function inputFocusReturnScanner(){const x=$('returnBarcodeScan');if(x){x.value='';x.focus();}}
 function findReturn(){
  const q=$('returnSearch').value.trim(),code=normalizeBarcode(q);
- showScannedProductDetails(code,'returnSearch');
 
  let sale=db.sales.find(x=>String(x.invoiceNo)===q||x.id===q),preferredUnitId=null;
  if(!sale){
@@ -3801,7 +3851,6 @@ function resolveExchangeProduct(){
 function selectExchangeScannedBarcode(){
  const input=$('exchangeProductSearch'),raw=String(input?.value||'').trim(),code=normalizeBarcode(raw);
  if(!code)return;
- showScannedProductDetails(code,'exchangeProductSearch');
  const unit=(db.stockUnits||[]).find(u=>u.status==='available'&&normalizeBarcode(u.barcode)===code);
  let p=unit?db.products.find(x=>x.id===unit.productId&&x.active!==false):null;
  if(!p){const matches=db.products.filter(x=>x.active!==false&&normalizeBarcode(x.barcode)===code);if(matches.length===1)p=matches[0];}
@@ -3824,7 +3873,6 @@ function loadExchangeInvoice(){
 function selectExchangeReturnedBarcode(){
  const input=$('exchangeReturnBarcode'),raw=String(input?.value||'').trim(),code=normalizeBarcode(raw);
  if(!code)return;
- showScannedProductDetails(code,'exchangeReturnBarcode');
 
  let unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code),sale=null,item=null,unitId=null;
  // شناسه‌های قدیمی فاقد واحد فیزیکی فقط از مسیر سازگاری تاریخی بررسی می‌شوند؛ بارکد واحد جدید دقیقاً به همان قطعه وصل است.
@@ -4305,7 +4353,6 @@ function stopPurchaseReturnCamera(){
 }
 function findPurchaseForReturn(){
  const code=normalizeBarcode($('purchaseReturnBarcode').value||'');if(!code)return;
- showScannedProductDetails(code,'purchaseReturnBarcode');
 
  const unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
  if(unit){
@@ -4952,7 +4999,6 @@ function prepareRecycleBarcode(queueId){
 }
 function findRecycleBarcode(){
  const code=normalizeBarcode($('recycleBarcode')?.value||'');if(!code)return;
- showScannedProductDetails(code,'recycleBarcode');
  updateBarcodeRecycleQueue();
  const q=(db.barcodeRecycleQueue||[]).find(x=>normalizeBarcode(x.barcode)===code&&['waiting','ready'].includes(x.status)),host=$('recycleSourceInfo');
  if(!q){recycleSourceUnitId=null;recycleSourceProductId=null;recycleBarcodeValue='';if(host)host.textContent='بارکد در صف بازیافت معتبر پیدا نشد؛ فقط بارکد داخلیِ فروخته‌شده و مرجوع‌نشده قابل بررسی است.';return;}
@@ -5145,39 +5191,44 @@ async function backupRecords(){
   oldReq.onerror=()=>{d.close();reject(oldReq.error);};newReq.onerror=()=>{d.close();reject(newReq.error);};
  });
 }
-async function createLocalBackup(force=false){
+async function createLocalBackup(force=false,alreadySaved=false){
  if(window.backupRunPromise)return window.backupRunPromise;
- window.backupRunPromise=(async()=>{
-  if(!save())throw Error('ذخیره اطلاعات اصلی ناموفق بود');
+ // اجرای مستقیم async به‌جای زنجیره Promise.resolve().then().catch().finally()
+ // برای سازگاری بیشتر با WebView اندروید و پاک‌سازی قطعی قفل عملیات.
+ const run=(async()=>{
+  if(!alreadySaved&&!save())throw Error('ذخیره اطلاعات اصلی ناموفق بود');
   await flushPrimarySaves();
   const d=await openBackupDB();
-  const createdAt=new Date().toISOString(),backupData=JSON.stringify(db),record={id:createdAt,day:today(),createdAt,data:backupData,checksum:await backupSha256(backupData),checksumAlgorithm:'SHA-256'};
-  await new Promise((resolve,reject)=>{
-   const tx=d.transaction('scheduledBackups','readwrite'),store=tx.objectStore('scheduledBackups');
-   store.put(record);
-   const get=store.getAll();
-   get.onsuccess=()=>{const rows=(get.result||[]).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));rows.slice(28).forEach(x=>store.delete(x.id));};
-   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('ذخیره پشتیبان ناموفق بود'));tx.onabort=()=>reject(tx.error||Error('ذخیره پشتیبان لغو شد'));
-  });
-  d.close();
-  backupReady=true;
-  const status=$('backupAutoStatus');
-  if(status)status.textContent='آخرین پشتیبان خودکار: '+dateText(new Date())+'، ساعت '+timeText(new Date())+'؛ حداکثر ۲۸ نسخه (حدود ۷ روز) در حافظه دستگاه نگهداری می‌شود.';
-  return record;
- })().catch(e=>{
+  try{
+   const createdAt=new Date().toISOString(),backupData=JSON.stringify(db),record={id:createdAt,day:today(),createdAt,data:backupData,checksum:await backupSha256(backupData),checksumAlgorithm:'SHA-256'};
+   await new Promise((resolve,reject)=>{
+    const tx=d.transaction('scheduledBackups','readwrite'),store=tx.objectStore('scheduledBackups');
+    store.put(record);
+    const get=store.getAll();
+    get.onsuccess=()=>{const rows=(get.result||[]).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));rows.slice(28).forEach(x=>store.delete(x.id));};
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('ذخیره پشتیبان ناموفق بود'));tx.onabort=()=>reject(tx.error||Error('ذخیره پشتیبان لغو شد'));
+   });
+   backupReady=true;
+   const status=$('backupAutoStatus');
+   if(status)status.textContent='آخرین پشتیبان خودکار: '+dateText(new Date())+'، ساعت '+timeText(new Date())+'؛ حداکثر ۲۸ نسخه (حدود ۱۴ ساعت با فاصله ۳۰ دقیقه) در حافظه دستگاه نگهداری می‌شود.';
+   return record;
+  }finally{try{d.close();}catch(e){}}
+ })();
+ window.backupRunPromise=run;
+ try{return await run;}
+ catch(e){
   const status=$('backupAutoStatus');
   if(status)status.textContent='پشتیبان‌گیری خودکار انجام نشد: '+(e.message||'خطای ذخیره‌سازی')+'؛ فایل JSON را دانلود کنید.';
   throw e;
- }).finally(()=>{window.backupRunPromise=null;});
- return window.backupRunPromise;
+ }finally{window.backupRunPromise=null;}
 }
 async function autoBackupAfterSave(){
- // اگر از آخرین نسخه بیش از ۶ ساعت گذشته باشد، یک نسخه تازه می‌سازیم.
+ // پس از هر ذخیره موفق، snapshot آماده در فایل خصوصی گوشی به‌روز می‌شود؛ آرشیو مستقل هر ۳۰ دقیقه ساخته می‌شود.
  if(window.backupRunPromise)return;
  try{
   const rows=await backupRecords();
   const latest=rows.reduce((best,row)=>!best||String(row.createdAt||'')>String(best.createdAt||'')?row:best,null);
-  if(!latest||Date.now()-new Date(latest.createdAt).getTime()>=6*60*60*1000)await createLocalBackup();
+  if(!latest||Date.now()-new Date(latest.createdAt).getTime()>=30*60*1000)await createLocalBackup(false,true);
  }catch(e){
   const status=$('backupAutoStatus');
   if(status)status.textContent='پشتیبان خودکار در دسترس نیست؛ فایل JSON را دانلود کنید.';
@@ -5190,14 +5241,14 @@ async function initializeDailyBackup(){
   const latest=rows.reduce((best,row)=>!best||String(row.createdAt||'')>String(best.createdAt||'')?row:best,null);
   const status=$('backupAutoStatus');
   if(status)status.textContent=latest?'آخرین نسخه پشتیبان خودکار: '+dateText(new Date(latest.createdAt))+'، ساعت '+timeText(new Date(latest.createdAt))+'؛ تعداد نسخه‌ها: '+rows.length:'هنوز نسخه پشتیبان خودکار وجود ندارد.';
-  if(!latest||Date.now()-new Date(latest.createdAt).getTime()>=6*60*60*1000)await createLocalBackup();
+  if(!latest||Date.now()-new Date(latest.createdAt).getTime()>=30*60*1000)await createLocalBackup(false,true);
  }catch(e){
   const status=$('backupAutoStatus');
   if(status)status.textContent='فضای پشتیبان خودکار در این مرورگر فعال نشد. از دانلود فایل JSON استفاده کنید.';
  }
 }
 
-setInterval(()=>{if(!document.hidden&&backupReady)autoBackupAfterSave();},15*60*1000);
+setInterval(()=>{if(backupReady)autoBackupAfterSave();},5*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&backupReady)autoBackupAfterSave();});
 
 async function prepareFreshStart(){
@@ -5278,15 +5329,10 @@ async function downloadLatestBackgroundBackup(){
  const bridge=window.ArzanPooshBackgroundBackup;
  if(!bridge||!window.Capacitor?.isNativePlatform?.())return alert('این قابلیت فقط در نسخه Android در دسترس است.');
  try{
-  const result=await bridge.getLatestBackup();
-  if(!result||!result.json)throw Error('نسخه پشتیبان زمان‌بندی‌شده پیدا نشد.');
-  const parsed=JSON.parse(result.json);
-  if(!parsed||!Array.isArray(parsed.products)||!Array.isArray(parsed.sales))throw Error('ساختار نسخه پشتیبان معتبر نیست.');
-  const blob=new Blob([result.json],{type:'application/json'});
-  const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=result.fileName||'arzanpoosh-background-backup.json';
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  if(typeof bridge.exportLatestBackup!=='function')throw Error('امکان ذخیره بومی فایل در این نسخه برنامه وجود ندارد؛ برنامه را به‌روزرسانی کنید.');
+  const result=await bridge.exportLatestBackup();
+  if(!result||result.saved!==true||!result.fileName)throw Error('ذخیره فایل پشتیبان تأیید نشد.');
+  alert('فایل پشتیبان با موفقیت در پوشه دانلودها، بخش ArzanPoosh ذخیره شد. نام فایل: '+result.fileName);
  }catch(error){
   alert('دانلود نسخه پشتیبان زمان‌بندی‌شده انجام نشد: '+(error.message||'خطای نامشخص'));
  }
@@ -5415,15 +5461,15 @@ async function driveFindBackup(token){
  const data=await (await driveApi(url,token)).json();
  return Array.isArray(data.files)?data.files:[];
 }
-async function driveUploadWithToken(token,enableAuto=true){
- if(!save())throw Error('ذخیره اطلاعات محلی کامل نشد.');
- await flushPrimarySaves();
- const backupCopy=JSON.parse(JSON.stringify(db));
+async function driveUploadSnapshotWithToken(token,serialized,enableAuto=true){
+ const backupCopy=JSON.parse(serialized);
  const canonical=JSON.stringify(backupCopy);
  const checksum=await backupSha256(canonical);
  if(!checksum)throw Error('بررسی سلامت پشتیبان در این دستگاه در دسترس نیست.');
  backupCopy._backupIntegrity={algorithm:'SHA-256',checksum,createdAt:new Date().toISOString()};
  const json=JSON.stringify(backupCopy);
+ const localSnapshotChecksum=await backupSha256(serialized);
+ if(!localSnapshotChecksum)throw Error('اثر انگشت نسخه محلی برای کنترل همگام‌بودن قابل محاسبه نیست.');
  const existing=await driveFindBackup(token);
  const boundary='----ArzanPooshDrive'+Date.now().toString(16);
  const metadata={name:DRIVE_BACKUP_FILENAME,mimeType:'application/json'};
@@ -5439,8 +5485,42 @@ async function driveUploadWithToken(token,enableAuto=true){
  if(enableAuto)localStorage.setItem('arzanpoosh_drive_backup_enabled_v1','1');
  localStorage.setItem('arzanpoosh_drive_backup_day_v1',today());
  localStorage.setItem('arzanpoosh_drive_backup_time_v1',String(Date.now()));
- driveStatus('پشتیبان‌گیری Google Drive موفق بود. آخرین ذخیره: '+dateText(new Date())+'، ساعت '+timeText(new Date())+'، فایل: '+DRIVE_BACKUP_FILENAME);
+ localStorage.setItem('arzanpoosh_drive_backup_local_checksum_v1',localSnapshotChecksum);
+ if(lastSavedDB===serialized)localStorage.removeItem('arzanpoosh_drive_backup_pending_v1');
+ driveStatus('پشتیبان Google Drive به‌روز شد. آخرین ذخیره: '+dateText(new Date())+'، ساعت '+timeText(new Date())+'، فایل: '+DRIVE_BACKUP_FILENAME);
  return saved;
+}
+async function driveUploadWithToken(token,enableAuto=true){
+ await flushPrimarySaves();
+ return driveUploadSnapshotWithToken(token,lastSavedDB||JSON.stringify(db),enableAuto);
+}
+let driveAutoPendingSnapshot='';
+let driveAutoTimer=0;
+let driveAutoRunning=false;
+let driveAutoRetryAt=0;
+let driveAutoStartupChecked=false;
+function scheduleDriveAutoBackup(serialized){
+ if(localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1')return;
+ driveAutoPendingSnapshot=serialized;
+ if(driveAutoTimer)clearTimeout(driveAutoTimer);
+ driveAutoTimer=setTimeout(()=>runDriveAutoBackup(),1200);
+}
+async function runDriveAutoBackup(){
+ if(driveAutoRunning||driveBackupBusy||!navigator.onLine||localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1')return;
+ if(Date.now()<driveAutoRetryAt)return;
+ const serialized=driveAutoPendingSnapshot||lastSavedDB;
+ if(!serialized)return;
+ driveAutoRunning=true;driveBackupBusy=true;
+ driveStatus('ذخیره انجام شد؛ در حال ارسال خودکار پشتیبان به Google Drive...');
+ try{
+  const token=await driveGetAccessToken();
+  await driveUploadSnapshotWithToken(token,serialized,true);
+  driveAutoPendingSnapshot=lastSavedDB===serialized?'':lastSavedDB;
+  driveAutoRetryAt=0;
+ }catch(error){
+  driveAutoRetryAt=Date.now()+60000;
+  driveStatus('پشتیبان در صف ارسال ماند؛ پس از اتصال/دریافت مجوز دوباره تلاش می‌شود. '+(error.message||''),true);
+ }finally{driveAutoRunning=false;driveBackupBusy=false;}
 }
 async function connectAndBackupDrive(){
  if(driveBackupBusy)return;
@@ -5475,32 +5555,30 @@ async function restoreFromDrive(){
  }finally{driveBackupBusy=false;}
 }
 async function initializeDriveAutoBackup(){
- if(localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1')return;
- if(!navigator.onLine)return;
- const lastTime=Number(localStorage.getItem('arzanpoosh_drive_backup_time_v1')||0);
- const due=lastTime>0?(Date.now()-lastTime>=6*60*60*1000):(localStorage.getItem('arzanpoosh_drive_backup_day_v1')!==today());
- if(!due)return;
- setTimeout(async()=>{
-  if(driveBackupBusy||!navigator.onLine)return;
-  driveBackupBusy=true;
-  try{
-   const token=await driveGetAccessToken();
-   await driveUploadWithToken(token,true);
-  }catch(error){
-   driveStatus('پشتیبان ابری در تلاش بعدی برنامه دوباره انجام می‌شود. '+(error.message||''),true);
-  }finally{driveBackupBusy=false;}
- },2500);
+ if(localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1'||!navigator.onLine)return;
+ if(!driveAutoStartupChecked){
+  driveAutoStartupChecked=true;
+  const current=lastSavedDB||JSON.stringify(db);
+  const currentChecksum=await backupSha256(current);
+  const uploadedChecksum=localStorage.getItem('arzanpoosh_drive_backup_local_checksum_v1')||'';
+  if(currentChecksum&&currentChecksum!==uploadedChecksum){
+   try{localStorage.setItem('arzanpoosh_drive_backup_pending_v1','1');}catch(e){}
+   driveAutoPendingSnapshot=current;
+  }
+ }
+ if(localStorage.getItem('arzanpoosh_drive_backup_pending_v1')==='1'&&!driveAutoPendingSnapshot)driveAutoPendingSnapshot=lastSavedDB||JSON.stringify(db);
+ if(driveAutoPendingSnapshot||localStorage.getItem('arzanpoosh_drive_backup_pending_v1')==='1')runDriveAutoBackup();
 }
 window.addEventListener('online',()=>initializeDriveAutoBackup());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)initializeDriveAutoBackup();});
-setInterval(()=>{if(!document.hidden)initializeDriveAutoBackup();},15*60*1000);
+setInterval(()=>{if(!document.hidden)initializeDriveAutoBackup();},60000);
 async function initializeNativeBackgroundBackup(){
  const bridge=window.ArzanPooshBackgroundBackup;
  if(!bridge||!window.Capacitor?.isNativePlatform?.())return;
  const status=$('nativeBackupStatus');
  try{
   const result=await bridge.schedule();
-  if(status)status.textContent=result?.scheduled?'پشتیبان محلی پس‌زمینه هر ۶ ساعت زمان‌بندی شده است؛ حداکثر ۲۸ نسخه اخیر در حافظه خصوصی گوشی نگهداری می‌شود.':'زمان‌بندی پشتیبان محلی تأیید نشد.';
+  if(status)status.textContent=result?.scheduled?'پشتیبان محلی پس‌زمینه تقریباً هر ۳۰ دقیقه زمان‌بندی شده است؛ حداکثر ۲۸ نسخه اخیر در حافظه خصوصی گوشی نگهداری می‌شود.':'زمان‌بندی پشتیبان محلی تأیید نشد.';
  }catch(error){
   if(status)status.textContent='زمان‌بندی پشتیبان پس‌زمینه فعال نشد: '+(error.message||'خطای نامشخص');
  }
@@ -5594,7 +5672,6 @@ function handleFieldBarcodeValue(raw){
  stopFieldBarcodeScan();$('fieldBarcodePanel')?.remove();
  const input=$(id);
  if(input){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));}
- showScannedProductDetails(value,id);
  if(id==='sellSearch'){searchSell();}
  else if(id==='returnBarcodeScan')scanReturnBarcode();
  else if(id==='returnSearch')findReturn();
