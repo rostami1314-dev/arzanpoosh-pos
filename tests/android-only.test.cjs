@@ -73,9 +73,23 @@ test('Windows and cross-device sync surfaces are absent', () => {
 });
 
 test('app version is visible and matches the Android release version', () => {
-  assert.equal(pkg.version, '1.0.23');
-  assert.match(html, /نسخه برنامه: 1\.0\.23/);
-  assert.ok(workflow.includes('versionCode\\s+') && workflow.includes('1.0.23'));
+  assert.equal(pkg.version, '1.0.24');
+  assert.match(html, /نسخه برنامه: 1\.0\.24/);
+  assert.ok(workflow.includes('versionCode\\s+') && workflow.includes('1.0.24'));
+});
+
+
+test('scheduled Android backup export uses native Downloads storage, not WebView Blob URLs', () => {
+  const plugin = fs.readFileSync('src/android/BackgroundBackupPlugin.java', 'utf8');
+  const nativeBridge = fs.readFileSync('src/native-background-backup.js', 'utf8');
+  assert.match(plugin, /public void exportLatestBackup\(PluginCall call\)/);
+  assert.match(plugin, /MediaStore\.Downloads\.EXTERNAL_CONTENT_URI/);
+  assert.match(plugin, /MediaStore\.Downloads\.RELATIVE_PATH/);
+  assert.match(plugin, /isValidSnapshot\(latest\)/);
+  assert.match(nativeBridge, /exportLatestBackup\(\)/);
+  assert.match(html, /await bridge\.exportLatestBackup\(\)/);
+  assert.match(html, /result\.saved!==true/);
+  assert.doesNotMatch(html, /async function downloadLatestBackgroundBackup\(\)[\s\S]{0,1300}URL\.createObjectURL/);
 });
 
 test('Android build keeps app identity, camera, microphone and Drive authorization', () => {
