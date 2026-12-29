@@ -5413,6 +5413,8 @@ async function driveUploadSnapshotWithToken(token,serialized,enableAuto=true){
  if(!checksum)throw Error('بررسی سلامت پشتیبان در این دستگاه در دسترس نیست.');
  backupCopy._backupIntegrity={algorithm:'SHA-256',checksum,createdAt:new Date().toISOString()};
  const json=JSON.stringify(backupCopy);
+ const localSnapshotChecksum=await backupSha256(serialized);
+ if(!localSnapshotChecksum)throw Error('اثر انگشت نسخه محلی برای کنترل همگام‌بودن قابل محاسبه نیست.');
  const existing=await driveFindBackup(token);
  const boundary='----ArzanPooshDrive'+Date.now().toString(16);
  const metadata={name:DRIVE_BACKUP_FILENAME,mimeType:'application/json'};
@@ -5428,6 +5430,7 @@ async function driveUploadSnapshotWithToken(token,serialized,enableAuto=true){
  if(enableAuto)localStorage.setItem('arzanpoosh_drive_backup_enabled_v1','1');
  localStorage.setItem('arzanpoosh_drive_backup_day_v1',today());
  localStorage.setItem('arzanpoosh_drive_backup_time_v1',String(Date.now()));
+ localStorage.setItem('arzanpoosh_drive_backup_local_checksum_v1',localSnapshotChecksum);
  if(lastSavedDB===serialized)localStorage.removeItem('arzanpoosh_drive_backup_pending_v1');
  driveStatus('پشتیبان Google Drive به‌روز شد. آخرین ذخیره: '+dateText(new Date())+'، ساعت '+timeText(new Date())+'، فایل: '+DRIVE_BACKUP_FILENAME);
  return saved;
@@ -5440,6 +5443,7 @@ let driveAutoPendingSnapshot='';
 let driveAutoTimer=0;
 let driveAutoRunning=false;
 let driveAutoRetryAt=0;
+let driveAutoStartupChecked=false;
 function scheduleDriveAutoBackup(serialized){
  if(localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1')return;
  driveAutoPendingSnapshot=serialized;
@@ -5497,8 +5501,18 @@ async function restoreFromDrive(){
 }
 async function initializeDriveAutoBackup(){
  if(localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1'||!navigator.onLine)return;
- if(localStorage.getItem('arzanpoosh_drive_backup_pending_v1')==='1')driveAutoPendingSnapshot=lastSavedDB||JSON.stringify(db);
- if(driveAutoPendingSnapshot||!Number(localStorage.getItem('arzanpoosh_drive_backup_time_v1')||0))runDriveAutoBackup();
+ if(!driveAutoStartupChecked){
+  driveAutoStartupChecked=true;
+  const current=lastSavedDB||JSON.stringify(db);
+  const currentChecksum=await backupSha256(current);
+  const uploadedChecksum=localStorage.getItem('arzanpoosh_drive_backup_local_checksum_v1')||'';
+  if(currentChecksum&&currentChecksum!==uploadedChecksum){
+   try{localStorage.setItem('arzanpoosh_drive_backup_pending_v1','1');}catch(e){}
+   driveAutoPendingSnapshot=current;
+  }
+ }
+ if(localStorage.getItem('arzanpoosh_drive_backup_pending_v1')==='1'&&!driveAutoPendingSnapshot)driveAutoPendingSnapshot=lastSavedDB||JSON.stringify(db);
+ if(driveAutoPendingSnapshot||localStorage.getItem('arzanpoosh_drive_backup_pending_v1')==='1')runDriveAutoBackup();
 }
 window.addEventListener('online',()=>initializeDriveAutoBackup());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)initializeDriveAutoBackup();});
