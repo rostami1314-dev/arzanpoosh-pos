@@ -1530,7 +1530,11 @@ async function commitCriticalMutation(snapshot,context){
 }
 function save(){
  if(!primaryStorageReady||primaryStorageFailed)return false;
- try{(db.products||[]).forEach(syncProductUnits);}catch(error){showPrimaryStorageError(error);return false;}
+ try{
+  assertUniqueStockBarcodes();
+  (db.products||[]).forEach(syncProductUnits);
+  assertUniqueStockBarcodes();
+ }catch(error){showPrimaryStorageError(error);return false;}
  let serialized;
  try{serialized=JSON.stringify(db);}catch(e){showPrimaryStorageError(e);return false;}
  primarySavePending++;
@@ -1711,7 +1715,32 @@ function normalizeBarcode(value){
  return String(value??'').trim()
   .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
   .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-  .replace(/[\s\u200e\u200f-]/g,'');
+  .replace(/[\\s\\u200e\\u200f-]/g,'');
+}
+function findDuplicateStockBarcodes(){
+ const groups=new Map();
+ (db.stockUnits||[]).forEach(u=>{
+  const code=normalizeBarcode(u.barcode||'');
+  if(!code)return;
+  if(!groups.has(code))groups.set(code,[]);
+  const product=(db.products||[]).find(p=>p.id===u.productId);
+  groups.get(code).push({unit:u,product});
+ });
+ return [...groups.entries()].filter(([,items])=>items.length>1).map(([code,items])=>({code,items}));
+}
+function describeDuplicateStockBarcodes(groups){
+ return groups.slice(0,8).map(group=>{
+  const records=group.items.map(({unit,product},index)=>{
+   const productName=product?.name||'کالای نامشخص';
+   const details=[product?.category,product?.brand,product?.color,product?.size].filter(Boolean).join('، ');
+   return (index+1)+') '+productName+(details?' ('+details+')':'')+' | شناسه واحد: '+(unit.id||'نامشخص')+' | وضعیت: '+(unit.status||'نامشخص');
+  });
+  return 'بارکد '+group.code+'؛ '+group.items.length+' رکورد:\n'+records.join('\n');
+ }).join('\n\n')+(groups.length>8?'\n\nو '+(groups.length-8)+' بارکد تکراری دیگر.':'');
+}
+function assertUniqueStockBarcodes(){
+ const duplicates=findDuplicateStockBarcodes();
+ if(duplicates.length)throw Error('بارکد تکراری در انبار پیدا شد. برای اصلاح دستی، این رکوردها را بررسی کنید:\n\n'+describeDuplicateStockBarcodes(duplicates));
 }
 
 function eanCheck(base){
@@ -1948,14 +1977,7 @@ function syncProductUnits(p){
   unit.status='removed';unit.removedAt=Date.now();
  }
  // واحدهای موجودی بدون بارکد می‌مانند تا کاربر شخصاً بارکد واقعی را از بانک انتخاب یا اسکن کند.
- // اینجا فقط یکتایی بارکدهای قبلی کنترل می‌شود؛ هیچ تخصیص خودکاری انجام نمی‌شود.
- const allCodes=new Map();
- (db.stockUnits||[]).forEach(u=>{
-  const code=normalizeBarcode(u.barcode||'');if(!code)return;
-  const previous=allCodes.get(code);
-  if(previous&&previous!==u.id)throw Error('بارکد تکراری در انبار شناسایی شد: '+code+'؛ برای جلوگیری از مغایرت، ذخیره متوقف شد.');
-  allCodes.set(code,u.id);
- });
+ // کنترل سراسری پس از همگام‌سازی همه محصولات انجام می‌شود تا هر دو رکورد گزارش شوند.
  const first=availableUnits(p.id).find(u=>normalizeBarcode(u.barcode));
  p.barcode=first?.barcode||'';
 }
@@ -5111,10 +5133,10 @@ async function backupRecords(){
   oldReq.onerror=()=>{d.close();reject(oldReq.error);};newReq.onerror=()=>{d.close();reject(newReq.error);};
  });
 }
-async function createLocalBackup(force=false){
+async function createLocalBackup(force=false,alreadySaved=false){
  if(window.backupRunPromise)return window.backupRunPromise;
- window.backupRunPromise=(async()=>{
-  if(!save())throw Error('ذخیره اطلاعات اصلی ناموفق بود');
+ window.backupRunPromise=Promise.resolve().then(async()=>{
+  if(!alreadySaved&&!save())throw Error('ذخیره اطلاعات اصلی ناموفق بود');
   await flushPrimarySaves();
   const d=await openBackupDB();
   const createdAt=new Date().toISOString(),backupData=JSON.stringify(db),record={id:createdAt,day:today(),createdAt,data:backupData,checksum:await backupSha256(backupData),checksumAlgorithm:'SHA-256'};
@@ -5138,12 +5160,12 @@ async function createLocalBackup(force=false){
  return window.backupRunPromise;
 }
 async function autoBackupAfterSave(){
- // اگر از آخرین نسخه بیش از ۶ ساعت گذشته باشد، یک نسخه تازه می‌سازیم.
+ // پس از هر ذخیره موفق، snapshot آماده در فایل خصوصی گوشی به‌روز می‌شود؛ آرشیو مستقل هر ۳۰ دقیقه ساخته می‌شود.
  if(window.backupRunPromise)return;
  try{
   const rows=await backupRecords();
   const latest=rows.reduce((best,row)=>!best||String(row.createdAt||'')>String(best.createdAt||'')?row:best,null);
-  if(!latest||Date.now()-new Date(latest.createdAt).getTime()>=6*60*60*1000)await createLocalBackup();
+  if(!latest||Date.now()-new Date(latest.createdAt).getTime()>=30*60*1000)await createLocalBackup(false,true);
  }catch(e){
   const status=$('backupAutoStatus');
   if(status)status.textContent='پشتیبان خودکار در دسترس نیست؛ فایل JSON را دانلود کنید.';
@@ -5156,14 +5178,14 @@ async function initializeDailyBackup(){
   const latest=rows.reduce((best,row)=>!best||String(row.createdAt||'')>String(best.createdAt||'')?row:best,null);
   const status=$('backupAutoStatus');
   if(status)status.textContent=latest?'آخرین نسخه پشتیبان خودکار: '+dateText(new Date(latest.createdAt))+'، ساعت '+timeText(new Date(latest.createdAt))+'؛ تعداد نسخه‌ها: '+rows.length:'هنوز نسخه پشتیبان خودکار وجود ندارد.';
-  if(!latest||Date.now()-new Date(latest.createdAt).getTime()>=6*60*60*1000)await createLocalBackup();
+  if(!latest||Date.now()-new Date(latest.createdAt).getTime()>=30*60*1000)await createLocalBackup(false,true);
  }catch(e){
   const status=$('backupAutoStatus');
   if(status)status.textContent='فضای پشتیبان خودکار در این مرورگر فعال نشد. از دانلود فایل JSON استفاده کنید.';
  }
 }
 
-setInterval(()=>{if(!document.hidden&&backupReady)autoBackupAfterSave();},15*60*1000);
+setInterval(()=>{if(backupReady)autoBackupAfterSave();},5*60*1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&backupReady)autoBackupAfterSave();});
 
 async function prepareFreshStart(){
