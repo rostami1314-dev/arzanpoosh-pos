@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
 
 @CapacitorPlugin(name = "BackgroundBackup")
 public class BackgroundBackupPlugin extends Plugin {
-    private static final String WORK_NAME = "arzanpoosh-six-hour-local-backup";
+    private static final String WORK_NAME = "arzanpoosh-30-minute-local-backup";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     @Override
@@ -34,7 +34,7 @@ public class BackgroundBackupPlugin extends Plugin {
             .setRequiresStorageNotLow(true)
             .build();
         PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(
-            LocalBackupWorker.class, 6, TimeUnit.HOURS
+            LocalBackupWorker.class, 30, TimeUnit.MINUTES
         ).setConstraints(constraints).build();
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request
@@ -46,7 +46,7 @@ public class BackgroundBackupPlugin extends Plugin {
         schedule(getContext());
         JSObject result = new JSObject();
         result.put("scheduled", true);
-        result.put("intervalHours", 6);
+        result.put("intervalMinutes", 30);
         call.resolve(result);
     }
 
