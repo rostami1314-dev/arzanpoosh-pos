@@ -13,6 +13,8 @@ import androidx.work.WorkManager;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.FileInputStream;
+import java.io.ByteArrayOutputStream;
+import org.json.JSONObject;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -30,16 +32,30 @@ public class BackgroundBackupPlugin extends Plugin {
         schedule(getContext());
     }
 
+    private static boolean isValidSnapshot(File file) {
+        if (!file.isFile() || file.length() <= 0 || file.length() > Integer.MAX_VALUE) return false;
+        try (FileInputStream input = new FileInputStream(file);
+             ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[32 * 1024];
+            int count;
+            while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+            JSONObject snapshot = new JSONObject(output.toString("UTF-8"));
+            return snapshot.optJSONArray("products") != null && snapshot.optJSONArray("sales") != null;
+        } catch (Exception invalid) {
+            return false;
+        }
+    }
+
     private static void recoverSnapshotFiles(Context context) {
         File target = new File(context.getFilesDir(), "arzanpoosh-backup-latest.json");
         File previous = new File(context.getFilesDir(), "arzanpoosh-backup-latest.previous");
         File temp = new File(context.getFilesDir(), "arzanpoosh-backup-latest.tmp");
-        if ((!target.isFile() || target.length() == 0) && previous.isFile() && previous.length() > 0) {
+        if (!isValidSnapshot(target) && isValidSnapshot(previous)) {
             if (target.exists()) target.delete();
             if (!previous.renameTo(target)) {
                 throw new IllegalStateException("بازیابی snapshot قبلی پس از توقف ناگهانی ناموفق بود.");
             }
-        } else if (target.isFile() && target.length() > 0 && previous.exists()) {
+        } else if (isValidSnapshot(target) && previous.exists()) {
             previous.delete();
         }
         if (temp.exists()) temp.delete();
