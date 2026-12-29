@@ -25,11 +25,18 @@ public class LocalBackupWorker extends Worker {
         File latest = new File(getApplicationContext().getFilesDir(), "arzanpoosh-backup-latest.json");
         if (!latest.isFile() || latest.length() == 0) return Result.retry();
 
-        try (FileInputStream check = new FileInputStream(latest)) {
-            byte[] data = new byte[(int) Math.min(latest.length(), 32L * 1024L * 1024L)];
-            int count = check.read(data);
-            if (count <= 0) return Result.retry();
-            JSONObject snapshot = new JSONObject(new String(data, 0, count, java.nio.charset.StandardCharsets.UTF_8));
+        try {
+            if (latest.length() <= 0 || latest.length() > Integer.MAX_VALUE) return Result.retry();
+            byte[] data = new byte[(int) latest.length()];
+            try (FileInputStream check = new FileInputStream(latest)) {
+                int offset = 0;
+                while (offset < data.length) {
+                    int count = check.read(data, offset, data.length - offset);
+                    if (count < 0) return Result.retry();
+                    offset += count;
+                }
+            }
+            JSONObject snapshot = new JSONObject(new String(data, java.nio.charset.StandardCharsets.UTF_8));
             if (snapshot.optJSONArray("products") == null || snapshot.optJSONArray("sales") == null) return Result.retry();
         } catch (Exception invalidSnapshot) {
             return Result.retry();
