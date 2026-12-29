@@ -621,7 +621,7 @@ th{background:#edf4e9!important;color:#17452e!important}
 <body>
 
 <header>
-<span id="appVersionTag" aria-label="نسخه برنامه">نسخه ۱.۰.۱۸</span>
+<span id="appVersionTag" aria-label="نسخه برنامه">نسخه ۱.۰.۱۹</span>
 <img class="app-brand-logo" src="./assets/arzanpoosh-icon.svg" alt="Arzan Poosh" width="72" height="72" style="display:block;width:72px;height:72px;object-fit:contain;margin:0 auto 6px;border-radius:17px;box-shadow:0 4px 14px #061d1238">
 <h2>ارزان‌پوش</h2>
 <small>سیستم یکپارچه مدیریت فروشگاه پوشاک</small>
@@ -2881,7 +2881,7 @@ function addCart(id,qty=1){
  if(scanned&&qty!==1)return alert('هر بارکد متعلق به یک قطعه لباس است؛ برای هر قطعه یک‌بار جداگانه اسکن کن.');
  if(scanned&&cart.some(x=>(x.unitIds||[]).includes(scanned.id)))return alert('این بارکد قبلاً در همین فاکتور اسکن شده است.');
  if(line){line.qty+=qty;if(scanned){line.unitIds=line.unitIds||[];line.unitIds.push(scanned.id);}}
- else cart.push({id:p.id,name:p.name,category:p.category||'',brand:p.brand||'',barcode:scanned?.barcode||p.barcode,color:p.color,size:p.size,price:Number(p.price)||0,buy:p.buy,qty,unitIds:scanned?[scanned.id]:[]});
+ else cart.push({id:p.id,name:p.name,category:p.category||'',brand:p.brand||'',fit:p.fit||'',print:p.print||'',fabric:p.fabric||'',detail:p.detail||'',barcode:scanned?.barcode||p.barcode,color:p.color,size:p.size,price:Number(p.price)||0,buy:p.buy,qty,unitIds:scanned?[scanned.id]:[]});
  $('sellSearch').value='';$('sellSuggest').innerHTML='';
  if($('saleAddQty'))$('saleAddQty').value='1';
  renderCart();
@@ -3184,12 +3184,14 @@ function invoiceMarkup(s){
   const product=db.products.find(p=>p.id===i.id);
   const category=i.category||product?.category||'ثبت‌نشده در فاکتور قدیمی';
   const brand=i.brand||product?.brand||'-';
+  const print=i.print||product?.print||'';
+  const characteristic=[i.fit||product?.fit,i.detail||product?.detail,i.fabric||product?.fabric].filter(Boolean).join('، ');
   const gross=Number(i.price||0)*Number(i.qty||0);
   const discount=Number(i.discount||0);
   const net=gross-discount;
   const cost=Number(i.costTotal??((i.buy??i.originalCost??0)*Number(i.qty||0)));
   const profit=net-cost;
-  return `<tr><td>${index+1}</td><td>${escapeHTML(i.name||'-')}</td><td>${escapeHTML(category)}</td><td>${escapeHTML(brand)}</td><td>${escapeHTML(i.color||'-')}</td><td>${escapeHTML(i.size||'-')}</td><td>${escapeHTML(i.barcode||'-')}</td><td>${money(i.qty)}</td><td>${money(i.buy??i.originalCost??0)}</td><td>${money(i.price)}</td><td>${money(discount)}</td><td>${money(net)}</td><td class="invoice-profit">${money(profit)}</td></tr>`;
+  return `<tr><td>${index+1}</td><td>${escapeHTML(i.name||'-')}</td><td>${escapeHTML(category)}</td><td>${escapeHTML(brand)}</td><td>${escapeHTML(print||'-')}</td><td>${escapeHTML(characteristic||'-')}</td><td>${escapeHTML(i.color||'-')}</td><td>${escapeHTML(i.size||'-')}</td><td>${escapeHTML(i.barcode||'-')}</td><td>${money(i.qty)}</td><td>${money(i.buy??i.originalCost??0)}</td><td>${money(i.price)}</td><td>${money(discount)}</td><td>${money(net)}</td><td class="invoice-profit">${money(profit)}</td></tr>`;
  }).join('');
  const type=invoicePaymentLabel(s);
  return `<div class="invoice-meta-grid">
@@ -3201,7 +3203,7 @@ function invoiceMarkup(s){
   ${s.exchangeSourceInvoice?`<div class="invoice-meta-cell">فاکتور اولیه تعویض<b>${escapeHTML(s.exchangeSourceInvoice)}</b></div>`:'' }
   <div class="invoice-meta-cell">وضعیت پرداخت<b>${Number(s.debtRemaining??s.debt??0)>0?'دارای مانده بدهی':'تسویه‌شده'}</b></div>
  </div>
- <div class="invoice-table-wrap"><table class="invoice-table"><thead><tr><th>ردیف</th><th>نام کالا</th><th>دسته‌بندی</th><th>برند/تولیدی</th><th>رنگ</th><th>سایز</th><th>بارکد</th><th>تعداد</th><th>خرید واحد</th><th>فروش واحد</th><th>تخفیف</th><th>جمع خالص</th><th>سود کالا</th></tr></thead><tbody>${items||'<tr><td colspan="13">اقلامی برای این فاکتور ثبت نشده است.</td></tr>'}</tbody></table></div>
+ <div class="invoice-table-wrap"><table class="invoice-table"><thead><tr><th>ردیف</th><th>نام کالا</th><th>دسته‌بندی</th><th>برند/تولیدی</th><th>چاپ / مشخصه</th><th>ویژگی کالا</th><th>رنگ</th><th>سایز</th><th>بارکد</th><th>تعداد</th><th>خرید واحد</th><th>فروش واحد</th><th>تخفیف</th><th>جمع خالص</th><th>سود کالا</th></tr></thead><tbody>${items||'<tr><td colspan="15">اقلامی برای این فاکتور ثبت نشده است.</td></tr>'}</tbody></table></div>
  <div class="invoice-summary-grid">
   <div class="invoice-summary-cell">جمع قبل از تخفیف<b>${money(s.subtotal??s.total)} تومان</b></div>
   <div class="invoice-summary-cell">تخفیف کل<b>${money(s.discount||0)} تومان</b></div>
@@ -3232,7 +3234,7 @@ function printInvoice(id){
   const gross=(Number(item.price)||0)*(Number(item.qty)||0);
   const lineDiscount=Number(item.discount)||0;
   const lineTotal=Math.max(0,gross-lineDiscount);
-  const details=[item.color,item.size].filter(Boolean).map(escapeHTML).join(' | ');
+  const product=db.products.find(p=>p.id===item.id);const details=[item.print||product?.print,item.detail||product?.detail,item.color,item.size].filter(Boolean).map(escapeHTML).join(' | ');
   return `<div class="receipt-item"><div class="receipt-item-name">${index+1}. ${escapeHTML(item.name||'کالا')}${details?` <small>(${details})</small>`:''}</div><div class="receipt-item-values"><span>${money(item.qty)} × ${money(item.price)}</span><b>${money(lineTotal)}</b></div>${lineDiscount>0?`<small class="line-discount">تخفیف قلم: ${money(lineDiscount)} تومان</small>`:''}</div>`;
  }).join('');
  const printStyles=`*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;direction:rtl}body{font-family:Tahoma,Arial,sans-serif;color:#111;background:#fff;font-size:10px;line-height:1.75}.receipt{width:54mm;max-width:54mm;margin:0 auto;padding:1mm 0 3mm}.brand{text-align:center;border-bottom:1px dashed #555;padding:0 0 7px;margin-bottom:7px}.brand-name{font-size:19px;font-weight:900;letter-spacing:.2px}.brand-en{font-size:9px;font-weight:700;direction:ltr}.brand-sub{font-size:9px}.receipt-title{text-align:center;font-size:13px;font-weight:800;margin:5px 0}.meta{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px;padding:5px 0;border-bottom:1px dashed #555}.meta div{min-width:0}.meta b{font-weight:700}.customer{padding:5px 0;border-bottom:1px dashed #555}.items-title{font-weight:800;margin:7px 0 3px}.receipt-item{padding:5px 0;border-bottom:1px dotted #999;break-inside:avoid}.receipt-item-name{font-weight:700;overflow-wrap:anywhere}.receipt-item-name small{font-weight:400}.receipt-item-values{display:flex;justify-content:space-between;gap:5px;font-size:10px}.line-discount{display:block;color:#333}.totals{padding:6px 0;border-bottom:1px dashed #555}.total-row{display:flex;justify-content:space-between;gap:6px;padding:2px 0}.grand-total{font-size:13px;font-weight:900;border-top:1px solid #111;margin-top:4px;padding-top:5px}.payment{padding:6px 0;border-bottom:1px dashed #555}.footer{text-align:center;font-weight:700;margin-top:8px}.footer small{display:block;font-weight:400;margin-top:3px}.print-toolbar{display:flex;gap:8px;justify-content:center;margin:0 auto 12px}.print-toolbar button{font:12px Tahoma;padding:9px 13px;border:0;border-radius:7px;background:#176b49;color:white}.print-toolbar button:last-child{background:#475569}@page{size:58mm auto;margin:2mm}@media print{.no-print{display:none!important}.receipt{width:54mm;max-width:54mm;margin:0 auto;padding:0}body{width:54mm}}`;
@@ -6282,7 +6284,7 @@ function voiceAppendPendingItem(command){
   return true;
  }
  if(line)line.qty+=qty;
- else cart.push({id:p.id,name:p.name,category:p.category||'',brand:p.brand||'',barcode:p.barcode,color:p.color,size:p.size,price:unitPrice,buy:unitBuy,qty});
+ else cart.push({id:p.id,name:p.name,category:p.category||'',brand:p.brand||'',fit:p.fit||'',print:p.print||'',fabric:p.fabric||'',detail:p.detail||'',barcode:p.barcode,color:p.color,size:p.size,price:unitPrice,buy:unitBuy,qty});
  let paymentReset=false;
  if($('payType').value==='mixed'){
   $('payType').value='card';$('cashPart').value=0;$('cardPart').value=0;$('cardPart2').value=0;paymentFields();paymentReset=true;
