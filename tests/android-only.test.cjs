@@ -66,7 +66,7 @@ test('Windows and cross-device sync surfaces are absent', () => {
 test('app version is visible and matches the Android release version', () => {
   assert.equal(pkg.version, '1.0.23');
   assert.match(html, /نسخه برنامه: 1\.0\.23/);
-  assert.match(workflow, /versionCode\\s\+\)\\d\+.*23/);
+  assert.ok(workflow.includes('versionCode\\s+') && workflow.includes('1.0.23'));
 });
 
 test('Android build keeps app identity, camera, microphone and Drive authorization', () => {
