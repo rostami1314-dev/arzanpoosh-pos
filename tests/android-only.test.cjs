@@ -73,7 +73,7 @@ test('Windows and cross-device sync surfaces are absent', () => {
 });
 
 test('app version is visible below the Arzan Poosh heading and matches the Android release version', () => {
-  assert.equal(pkg.version, '1.0.29');
+  assert.equal(pkg.version, '1.0.30');
   assert.ok(html.includes('نسخه ۱.۰.۳۰'));
   assert.ok(html.includes('نسخه ۱.۰.۳۰'));
   const brandStart = html.indexOf('<div class="app-brand-heading">');
@@ -121,13 +121,17 @@ test('model/category label and independent model disclosure state are rendered',
   assert.ok(html.includes('رنگ: '));
   assert.ok(html.includes('سایز: '));
   assert.ok(html.includes('مشخصات: '));
-  assert.ok(html.includes('مدل‌ها: '));
+  assert.ok(html.includes('stock-type-model-preview'));
+  assert.ok(html.includes('رنگ: '));
 });
 
 test('mobile header is compact and keeps clock and version visible', () => {
-  assert.ok(html.includes('grid-template-columns:36px minmax(0,1fr)'));
-  assert.ok(html.includes('width:36px!important;height:36px!important'));
-  assert.ok(html.includes('header{padding:6px 9px!important'));
+  assert.ok(html.includes('linear-gradient(112deg,#064b2c 0%,#075b35 48%,#003d25 100%)'));
+  assert.ok(html.includes('border-bottom:5px solid #d9ad3e'));
+  assert.ok(html.includes('grid-template-columns:minmax(0,1fr) clamp(48px,6vw,76px)'));
+  assert.ok(html.includes('border-right:3px solid #d9ad3e'));
+  assert.ok(html.includes('white-space:normal!important;overflow-wrap:normal!important'));
+  assert.ok(html.includes('grid-template-columns:minmax(0,1fr) 43px!important'));
 });
 
 test('unbarcoded inventory has independent searchable product disclosures', () => {
