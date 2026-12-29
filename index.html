@@ -557,6 +557,25 @@ table{width:100%;min-width:0;max-width:100%;table-layout:auto}
 #backup .backup-details-content>h4{margin-top:15px}
 #backup .backup-danger-zone{border:1px solid #fecaca;background:#fffafa;border-radius:12px;padding:12px;margin-top:12px}
 @media(max-width:420px){#backup .backup-quick-actions{display:grid;grid-template-columns:1fr}#backup .backup-summary-hint{max-width:110px;text-align:left}}
+
+/* قفل امن و صفحه ورود مدرن */
+#arzanSecureLock{display:none;position:fixed;inset:0;z-index:2147483000;align-items:center;justify-content:center;padding:22px;background:radial-gradient(ellipse at 50% 0%,#263b70 0%,#111b36 55%,#0b1328 100%);color:#fff;font-family:Tahoma,Arial,sans-serif;overflow:auto;overscroll-behavior:contain}
+#arzanSecureLock.visible{display:flex}
+body.arzan-locked{overflow:hidden!important;touch-action:none}
+.secure-lock-card{width:min(390px,100%);padding:26px 22px 20px;border:1px solid #ffffff20;border-radius:28px;background:linear-gradient(155deg,#ffffff16,#ffffff09);box-shadow:0 24px 80px #0007;backdrop-filter:blur(20px);text-align:center}
+.secure-lock-brand{display:flex;align-items:center;justify-content:center;gap:11px;margin-bottom:23px;text-align:right}
+.secure-lock-mark{width:45px;height:45px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#d9b66d,#a77b32);color:#18233b;font-size:26px;font-weight:900;box-shadow:0 6px 18px #d9b66d40}
+.secure-lock-brand strong{display:block;font-size:19px}.secure-lock-brand small{display:block;color:#d4dced;font-size:10px;margin-top:3px}
+.secure-lock-icon{width:64px;height:64px;margin:0 auto 13px;border:1px solid #e4c47a70;border-radius:22px;display:grid;place-items:center;background:#e4c47a16;color:#f0d18a;font-size:30px}
+.secure-lock-card h2{margin:0;color:#fff;font-size:19px}.secure-lock-subtitle{margin:8px 0 17px;color:#c5d0e3;font-size:11px;line-height:1.9}
+.secure-pin-dots{display:flex;justify-content:center;gap:14px;margin:15px 0 7px;direction:ltr}.secure-pin-dots i{width:12px;height:12px;border:1.5px solid #d9c18c;border-radius:50%;background:transparent}.secure-pin-dots i.filled{background:#e6c77e;box-shadow:0 0 12px #e6c77e80}
+.secure-pin-error{min-height:26px;color:#ffd2a8;font-size:10px;line-height:1.8}
+.secure-pin-pad{width:min(260px,100%);margin:7px auto 12px;display:grid;grid-template-columns:repeat(3,1fr);gap:9px;direction:ltr}
+.secure-pin-pad button{height:51px;border:1px solid #ffffff24;border-radius:15px;background:#ffffff12;color:#fff;font:700 19px Tahoma;box-shadow:inset 0 1px #ffffff12}
+.secure-pin-pad button:active{background:#d9b66d45}.secure-pin-pad button:disabled,.secure-pin-biometric-wide:disabled{opacity:.55}
+.secure-pin-pad .secure-pin-biometric{color:#f2d18a;font-size:25px}.secure-pin-biometric-wide{width:min(260px,100%);min-height:47px;border:1px solid #d9b66d80;border-radius:14px;background:linear-gradient(120deg,#d9b66d,#b78c48);color:#17233c;font:700 12px Tahoma}.secure-pin-biometric-wide span{font-size:19px;vertical-align:middle;margin-left:7px}
+.secure-lock-foot{margin-top:19px;color:#b8c5d9;font-size:9px}.secure-lock-foot span{margin-left:5px;color:#e4c47a}
+@media(max-height:700px){#arzanSecureLock{align-items:flex-start;padding:12px}.secure-lock-card{padding:16px}.secure-lock-brand{margin-bottom:10px}.secure-lock-icon{width:48px;height:48px;margin-bottom:7px}.secure-pin-pad{gap:6px;margin:4px auto 8px}.secure-pin-pad button{height:43px}.secure-lock-foot{margin-top:9px}}
 </style>
 <style>.stock-model-disclosure{border:1px solid #cbd5e1;border-radius:12px;margin:9px 0;padding:8px;background:#fff}.stock-model-disclosure>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px;font-weight:800}
 /* تمایز بصری بخش‌های کشویی؛ قابل تشخیص روی صفحه سفید موبایل */
@@ -5766,51 +5785,110 @@ function syncBiometricToggle(){
  toggle.checked=hasPin&&localStorage.getItem('arzanpoosh_biometric_login_enabled_v1')==='1';
  if(status&&!hasPin)status.textContent='برای فعال‌سازی اثر انگشت ابتدا رمز چهاررقمی ثبت کنید.';
 }
+let appUnlockOverlay=null,appUnlockPromise=null,appIsLocked=false,appAuthReady=false,appBackgroundLockEnabled=true;
+function ensureUnlockOverlay(){
+ if(appUnlockOverlay)return appUnlockOverlay;
+ const overlay=document.createElement('div');
+ overlay.id='arzanSecureLock';
+ overlay.dir='rtl';
+ overlay.innerHTML=`
+  <div class="secure-lock-card">
+   <div class="secure-lock-brand"><div class="secure-lock-mark">ا</div><div><strong>ارزان‌پوش</strong><small>مدیریت هوشمند فروشگاه پوشاک</small></div></div>
+   <div class="secure-lock-icon"><span>◆</span></div>
+   <h2>ورود امن به فروشگاه</h2>
+   <p class="secure-lock-subtitle">برای محافظت از اطلاعات فروشگاه، هویت خود را تأیید کنید.</p>
+   <div class="secure-pin-dots" aria-label="چهار رقم رمز"><i></i><i></i><i></i><i></i></div>
+   <div class="secure-pin-error" role="status"></div>
+   <div class="secure-pin-pad">
+    <button type="button" data-pin="1">۱</button><button type="button" data-pin="2">۲</button><button type="button" data-pin="3">۳</button>
+    <button type="button" data-pin="4">۴</button><button type="button" data-pin="5">۵</button><button type="button" data-pin="6">۶</button>
+    <button type="button" data-pin="7">۷</button><button type="button" data-pin="8">۸</button><button type="button" data-pin="9">۹</button>
+    <button type="button" class="secure-pin-biometric" data-action="biometric" aria-label="ورود با اثر انگشت">◎</button>
+    <button type="button" data-pin="0">۰</button><button type="button" data-action="delete" aria-label="حذف رقم">⌫</button>
+   </div>
+   <button type="button" class="secure-pin-biometric-wide" data-action="biometric"><span>◎</span> ورود با اثر انگشت</button>
+   <div class="secure-lock-foot"><span>🔒</span> اطلاعات فروشگاه شما محافظت می‌شود</div>
+  </div>`;
+ document.body.appendChild(overlay);appUnlockOverlay=overlay;
+ overlay.addEventListener('click',event=>{
+  const button=event.target.closest('button');if(!button||button.disabled)return;
+  if(button.dataset.pin!==undefined){if(appPinEntry.length<4){appPinEntry+=button.dataset.pin;renderPinDots();if(appPinEntry.length===4)submitAppPin();}}
+  else if(button.dataset.action==='delete'){appPinEntry=appPinEntry.slice(0,-1);renderPinDots();}
+  else if(button.dataset.action==='biometric')runBiometricUnlock();
+ });
+ return overlay;
+}
+let appPinEntry='';
+function renderPinDots(){
+ if(!appUnlockOverlay)return;
+ appUnlockOverlay.querySelectorAll('.secure-pin-dots i').forEach((dot,index)=>dot.classList.toggle('filled',index<appPinEntry.length));
+}
+function lockAppScreen(message='برای ادامه، ورود امن را انجام دهید.'){
+ if(!db?.settings?.pinHash&&!db?.settings?.pin)return;
+ appIsLocked=true;appPinEntry='';const overlay=ensureUnlockOverlay();
+ overlay.classList.add('visible');overlay.querySelector('.secure-pin-error').textContent=message;
+ renderPinDots();document.body.classList.add('arzan-locked');
+ const bioButton=overlay.querySelector('.secure-pin-biometric-wide');
+ const enabled=localStorage.getItem('arzanpoosh_biometric_login_enabled_v1')==='1';
+ bioButton.hidden=!enabled;overlay.querySelector('.secure-pin-biometric').hidden=!enabled;
+}
+function unlockAppScreen(){
+ appIsLocked=false;appAuthReady=true;appPinEntry='';
+ if(appUnlockOverlay)appUnlockOverlay.classList.remove('visible');
+ document.body.classList.remove('arzan-locked');
+}
+async function recordPinSuccess(){
+ db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();await flushPrimarySaves();unlockAppScreen();return true;
+}
+async function submitAppPin(){
+ const overlay=ensureUnlockOverlay(),error=overlay.querySelector('.secure-pin-error');
+ const p=normalizeAppPinDigits(appPinEntry);appPinEntry='';renderPinDots();
+ if(p&&await verifyAppPin(p)){await recordPinSuccess();return true;}
+ db.settings.failedPinAttempts=(Number(db.settings.failedPinAttempts)||0)+1;
+ if(db.settings.failedPinAttempts>=5){db.settings.pinLockUntil=Date.now()+60000;db.settings.failedPinAttempts=0;save();await flushPrimarySaves();error.textContent='۵ تلاش ناموفق؛ یک دقیقه دیگر دوباره تلاش کنید.';}
+ else{save();await flushPrimarySaves();error.textContent='رمز واردشده صحیح نیست؛ دوباره تلاش کنید.';}
+ return false;
+}
+async function runBiometricUnlock(){
+ const overlay=ensureUnlockOverlay(),error=overlay.querySelector('.secure-pin-error');
+ const buttons=overlay.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
+ try{
+  const bridge=window.ArzanPooshBiometric;
+  if(!bridge||!await bridge.isAvailable()){error.textContent='اثر انگشت در دسترس نیست؛ رمز چهاررقمی را وارد کنید.';return false;}
+  const result=await bridge.authenticate();
+  if(result?.success===true){await recordPinSuccess();return true;}
+  error.textContent='تأیید اثر انگشت انجام نشد؛ می‌توانید رمز چهاررقمی را وارد کنید.';return false;
+ }catch(e){console.warn('Biometric unlock failed safely:',e);error.textContent='ورود با اثر انگشت ممکن نشد؛ از رمز چهاررقمی استفاده کنید.';return false;}
+ finally{if(appUnlockOverlay&&appIsLocked)appUnlockOverlay.querySelectorAll('button').forEach(b=>b.disabled=false);}
+}
+async function authenticateLockedApp(){
+ if(!appIsLocked||appUnlockPromise)return appUnlockPromise||true;
+ appUnlockPromise=(async()=>{
+  const until=Number(db.settings.pinLockUntil)||0;
+  if(until>Date.now()){lockAppScreen('به دلیل تلاش‌های ناموفق، '+Math.ceil((until-Date.now())/1000)+' ثانیه صبر کنید.');return false;}
+  lockAppScreen();
+  if(localStorage.getItem('arzanpoosh_biometric_login_enabled_v1')==='1')await runBiometricUnlock();
+  return !appIsLocked;
+ })();
+ try{return await appUnlockPromise;}finally{appUnlockPromise=null;}
+}
 async function checkPin(){
  if(!db.settings.pin&&!db.settings.pinHash){syncBiometricToggle();return true;}
  if(db.settings.pin&&!db.settings.pinHash){await storeAppPin(db.settings.pin);save();await flushPrimarySaves();}
- const until=Number(db.settings.pinLockUntil)||0;
- if(until>Date.now()){
-  const seconds=Math.ceil((until-Date.now())/1000);
-  alert('به دلیل چند تلاش ناموفق، لطفاً '+seconds+' ثانیه صبر کنید.');
-  return false;
- }
- if(localStorage.getItem('arzanpoosh_biometric_login_enabled_v1')==='1'){
-  try{
-   for(let i=0;i<20&&!window.ArzanPooshBiometric;i++)await new Promise(resolve=>setTimeout(resolve,100));
-   const bridge=window.ArzanPooshBiometric;
-   if(bridge&&await bridge.isAvailable()){
-    const result=await bridge.authenticate();
-    if(result?.success===true){
-     db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();await flushPrimarySaves();return true;
-    }
-   }
-  }catch(error){console.warn('Biometric login safely fell back to app PIN:',error);}
- }
- while(true){
-  const entered=prompt('رمز ۴ رقمی ارزان‌پوش را وارد کنید');
-  if(entered===null){
-   const boot=document.getElementById('storageBoot');
-   if(boot)boot.textContent='ورود لغو شد؛ اطلاعات برنامه قفل باقی مانده است. برای تلاش دوباره برنامه را باز کنید.';
-   return false;
-  }
-  const p=normalizeAppPinDigits(entered);
-  if(p&&await verifyAppPin(p)){
-   db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();await flushPrimarySaves();return true;
-  }
-  db.settings.failedPinAttempts=(Number(db.settings.failedPinAttempts)||0)+1;
-  if(db.settings.failedPinAttempts>=5){
-   db.settings.pinLockUntil=Date.now()+60000;db.settings.failedPinAttempts=0;
-   save();await flushPrimarySaves();
-   alert('۵ تلاش ناموفق؛ ورود برای یک دقیقه محدود شد.');
-   const boot=document.getElementById('storageBoot');
-   if(boot)boot.textContent='ورود موقتاً محدود شده است. یک دقیقه دیگر دوباره تلاش کنید.';
-   return false;
-  }
-  save();await flushPrimarySaves();
-  alert('رمز ورود صحیح نیست. دوباره تلاش کنید.');
- }
+ lockAppScreen('برای ورود، اثر انگشت یا رمز چهاررقمی را وارد کنید.');
+ return authenticateLockedApp();
 }
+document.addEventListener('visibilitychange',()=>{
+ if(!appAuthReady||!db?.settings?.pinHash&&!db?.settings?.pin)return;
+ if(document.hidden){lockAppScreen('برنامه در پس‌زمینه قرار گرفت؛ برای امنیت دوباره وارد شوید.');}
+ else if(appIsLocked){authenticateLockedApp();}
+});
+window.addEventListener('pagehide',()=>{
+ if(appAuthReady&&(db?.settings?.pinHash||db?.settings?.pin))lockAppScreen('برنامه بسته شد؛ برای ورود دوباره هویت خود را تأیید کنید.');
+});
+window.addEventListener('pageshow',()=>{
+ if(appAuthReady&&appIsLocked&&!document.hidden)authenticateLockedApp();
+});
 
 /* اسکن دوربین فیلدهای کالا، انبار و خرید با همان موتور فروش */
 let fieldBarcodeStream=null,fieldBarcodeDetector=null,fieldBarcodeTimer=null,fieldBarcodeBusy=false,fieldBarcodeTarget='',fieldBarcodeZXingReader=null,fieldBarcodeZXingControls=null;
