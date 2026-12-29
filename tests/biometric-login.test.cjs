@@ -34,13 +34,13 @@ test('PIN remains PBKDF2-protected and mandatory when biometric authentication i
   assert.match(html, /iterations:120000/);
   assert.match(html, /async function verifyAppPin/);
   assert.match(html, /async function checkPin/);
-  assert.match(html, /ورود با رمز چهاررقمی/);
+  assert.match(html, /رمز ۴ رقمی ارزان‌پوش را وارد کنید/);
   assert.match(html, /failedPinAttempts/);
   assert.match(html, /pinLockUntil/);
 });
 
 test('native biometric code and AndroidX dependency are included in Android build', () => {
   assert.match(workflow, /cp src\/android\/BiometricAuthPlugin\.java/);
-  assert.match(workflow, /src\/native-biometric\.js/);
+  assert.match(workflow, /android:bundle-biometric/);
   assert.match(workflow, /androidx\.biometric:biometric:/);
 });
