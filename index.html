@@ -5785,7 +5785,7 @@ function syncBiometricToggle(){
  toggle.checked=hasPin&&localStorage.getItem('arzanpoosh_biometric_login_enabled_v1')==='1';
  if(status&&!hasPin)status.textContent='برای فعال‌سازی اثر انگشت ابتدا رمز چهاررقمی ثبت کنید.';
 }
-let appUnlockOverlay=null,appUnlockPromise=null,appIsLocked=false,appAuthReady=false,appBackgroundLockEnabled=true;
+let appUnlockOverlay=null,appUnlockPromise=null,appUnlockResolve=null,appIsLocked=false,appAuthReady=false,appBackgroundLockEnabled=true;
 function ensureUnlockOverlay(){
  if(appUnlockOverlay)return appUnlockOverlay;
  const overlay=document.createElement('div');
@@ -5838,7 +5838,9 @@ function unlockAppScreen(){
  document.body.classList.remove('arzan-locked');
 }
 async function recordPinSuccess(){
- db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();await flushPrimarySaves();unlockAppScreen();return true;
+ db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();await flushPrimarySaves();unlockAppScreen();
+ if(appUnlockResolve){const resolve=appUnlockResolve;appUnlockResolve=null;resolve(true);}
+ return true;
 }
 async function submitAppPin(){
  const overlay=ensureUnlockOverlay(),error=overlay.querySelector('.secure-pin-error');
@@ -5873,10 +5875,14 @@ async function authenticateLockedApp(){
  try{return await appUnlockPromise;}finally{appUnlockPromise=null;}
 }
 async function checkPin(){
- if(!db.settings.pin&&!db.settings.pinHash){syncBiometricToggle();return true;}
+ if(!db.settings.pin&&!db.settings.pinHash){syncBiometricToggle();appAuthReady=true;return true;}
  if(db.settings.pin&&!db.settings.pinHash){await storeAppPin(db.settings.pin);save();await flushPrimarySaves();}
  lockAppScreen('برای ورود، اثر انگشت یا رمز چهاررقمی را وارد کنید.');
- return authenticateLockedApp();
+ const until=Number(db.settings.pinLockUntil)||0;
+ if(until>Date.now())lockAppScreen('به دلیل تلاش‌های ناموفق، '+Math.ceil((until-Date.now())/1000)+' ثانیه صبر کنید.');
+ const unlocked=new Promise(resolve=>{appUnlockResolve=resolve;});
+ if(localStorage.getItem('arzanpoosh_biometric_login_enabled_v1')==='1')runBiometricUnlock();
+ return unlocked;
 }
 document.addEventListener('visibilitychange',()=>{
  if(!appAuthReady||!db?.settings?.pinHash&&!db?.settings?.pin)return;
