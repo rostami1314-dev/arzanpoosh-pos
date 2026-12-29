@@ -66,11 +66,11 @@ jobs:
         run: |
           mkdir -p www/src
           cp index.html manifest.json service-worker.js sw.js www/
-          cp src/native-biometric.js www/native-biometric.js
           npm run android:bundle-scanner
           npm run android:bundle-voice
           npm run android:bundle-drive
           npm run android:bundle-background-backup
+          npm run android:bundle-biometric
 
       - name: Generate Android project
         run: |
