@@ -37,6 +37,8 @@ test('Google Drive backup is queued after every successful local save', () => {
   assert.match(html, /scheduleDriveAutoBackup\(serialized\)/);
   assert.match(html, /driveUploadSnapshotWithToken\(token,serialized,true\)/);
   assert.match(html, /arzanpoosh_drive_backup_pending_v1/);
+  assert.match(html, /arzanpoosh_drive_backup_local_checksum_v1/);
+  assert.match(html, /driveAutoStartupChecked/);
   assert.match(html, /addEventListener\('online'/);
 });
 
