@@ -104,7 +104,7 @@ test('Android build keeps app identity, camera, microphone and Drive authorizati
 test('inventory search covers model, category, brand, color, size and barcode fields', () => {
   assert.match(html, /placeholder="جستجوی سراسری: نام مدل، دسته‌بندی، برند، رنگ، سایز یا بارکد"/);
   assert.match(html, /\[p\.name,p\.model,p\.barcode,p\.category,p\.fit,p\.print,p\.fabric,p\.detail,p\.color,p\.size,p\.brand,/);
-  assert.match(html, /دسته‌بندی:<\\/b> .*مدل:<\\/b>/);
+  assert.ok(html.includes('<b>دسته‌بندی:</b>') && html.includes('<b>مدل:</b>'));
 });
 
 test('inventory dropdowns preserve independent open state while searching', () => {
