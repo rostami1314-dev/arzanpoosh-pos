@@ -872,8 +872,11 @@ th{background:#edf4e9!important;color:#17452e!important}
    <div class="stat">تنوع‌های ناموجود<b id="invOutCount">۰</b></div>
    <div class="stat">تنوع‌های کم‌موجود<b id="invLowCount">۰</b></div>
    <div class="stat">ارزش خرید موجودی<b id="invCostValue">۰</b></div>
+   <div class="stat">ارزش فروش موجودی<b id="invSaleValue">۰</b></div>
+   <div class="stat">سود بالقوه موجودی<b id="invPotentialProfit">۰</b></div>
+   <div class="stat">درصد سود بالقوه<b id="invPotentialProfitPercent">—</b></div>
   </div>
-  <p class="muted">گزارش بر اساس هر تنوع مستقل کالا (رنگ و سایز) محاسبه می‌شود؛ حد هشدار هر تنوع از مقدار حداقل موجودی همان کالا گرفته می‌شود.</p>
+  <p class="muted">ارزش‌ها بر اساس موجودی فعلی و قیمت‌های خرید و فروش ثبت‌شده برای هر تنوع رنگ و سایز محاسبه می‌شوند. درصد سود بالقوه نسبت به ارزش خرید است؛ در صورت صفر بودن ارزش خرید، درصد نمایش داده نمی‌شود.</p>
   <div id="inventoryChildNamePicker" class="child-name-picker" hidden>
  <div class="child-name-picker-head"><button type="button" class="action gray small-btn" data-inventory-child-name="*all-child*">نمایش همه کالاهای بچگانه</button><b>فیلتر دسته‌ای آمار موجودی بچگانه</b><small>گروه را باز کن تا آمار موجودی همان گروه را ببینی.</small></div>
  <details><summary>بلوز و ست لباس</summary><div class="child-name-options"><button type="button" data-inventory-child-name="بلوز تک دخترانه">بلوز تک دخترانه</button><button type="button" data-inventory-child-name="بلوز تک پسرانه">بلوز تک پسرانه</button><button type="button" data-inventory-child-name="بلوز و شلوار دخترانه">بلوز و شلوار دخترانه</button><button type="button" data-inventory-child-name="بلوز و شلوار پسرانه">بلوز و شلوار پسرانه</button><button type="button" data-inventory-child-name="ست لباس دخترانه">ست لباس دخترانه</button><button type="button" data-inventory-child-name="ست لباس پسرانه">ست لباس پسرانه</button></div></details>
@@ -2634,10 +2637,16 @@ function renderInventoryOverview(){
  const low=active.filter(p=>qty(p)>0&&qty(p)<=min(p));
  const units=active.reduce((n,p)=>n+qty(p),0);
  const cost=active.reduce((n,p)=>n+qty(p)*(Number(p.buy)||0),0);
+ const saleValue=active.reduce((n,p)=>n+qty(p)*(Number(p.price)||0),0);
+ const potentialProfit=saleValue-cost;
+ const potentialProfitPercent=cost>0?(potentialProfit/cost)*100:null;
  $('invTotalUnits').textContent=money(units);
  $('invOutCount').textContent=money(out.length);
  $('invLowCount').textContent=money(low.length);
  $('invCostValue').textContent=money(cost)+' تومان';
+ $('invSaleValue').textContent=money(saleValue)+' تومان';
+ $('invPotentialProfit').textContent=money(potentialProfit)+' تومان';
+ $('invPotentialProfitPercent').textContent=potentialProfitPercent===null?'—':(potentialProfitPercent.toLocaleString('fa-IR',{maximumFractionDigits:1})+'٪');
  const q=($('inventoryOverviewSearch')?.value||'').trim().toLowerCase();
  const filter=$('inventoryOverviewFilter')?.value||'all';
  const childCategoryFilter=$('inventoryChildCategoryFilter')?.value||'all';
