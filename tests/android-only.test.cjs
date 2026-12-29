@@ -73,9 +73,9 @@ test('Windows and cross-device sync surfaces are absent', () => {
 });
 
 test('app version is visible and matches the Android release version', () => {
-  assert.equal(pkg.version, '1.0.25');
-  assert.ok(html.includes('نسخه برنامه: 1.0.25'));
-  assert.ok(workflow.includes('versionCode\\s+') && workflow.includes('1.0.25'));
+  assert.equal(pkg.version, '1.0.26');
+  assert.ok(html.includes('نسخه برنامه: 1.0.26'));
+  assert.ok(workflow.includes('versionCode\\s+') && workflow.includes('1.0.26'));
 });
 
 
@@ -99,4 +99,18 @@ test('Android build keeps app identity, camera, microphone and Drive authorizati
   assert.match(workflow, /RECORD_AUDIO/);
   assert.match(workflow, /android:bundle-drive/);
   assert.match(workflow, /assembleDebug/);
+});
+
+test('inventory search covers model, category, brand, color, size and barcode fields', () => {
+  assert.match(html, /placeholder="جستجوی سراسری: نام مدل، دسته‌بندی، برند، رنگ، سایز یا بارکد"/);
+  assert.match(html, /\[p\.name,p\.model,p\.barcode,p\.category,p\.fit,p\.print,p\.fabric,p\.detail,p\.color,p\.size,p\.brand,/);
+  assert.match(html, /دسته‌بندی:<\\/b> .*مدل:<\\/b>/);
+});
+
+test('inventory dropdowns preserve independent open state while searching', () => {
+  assert.match(html, /openedStockGroups\.has\(modelGroupKey\)/);
+  assert.doesNotMatch(html, /\(q\|\|openedStockGroups\.has\(/);
+  assert.match(html, /data-unbarcoded-group=/);
+  assert.match(html, /opened\.has\(key\)/);
+  assert.match(html, /inventory-dropdown-contrast-1-0-26/);
 });
