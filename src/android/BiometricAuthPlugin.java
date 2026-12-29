@@ -18,7 +18,7 @@ public class BiometricAuthPlugin extends Plugin {
     public void availability(PluginCall call) {
         try {
             int result = BiometricManager.from(getContext()).canAuthenticate(
-                BiometricManager.Authenticators.BIOMETRIC_WEAK
+                BiometricManager.Authenticators.BIOMETRIC_STRONG
             );
             JSObject response = new JSObject();
             response.put("available", result == BiometricManager.BIOMETRIC_SUCCESS);
@@ -40,7 +40,7 @@ public class BiometricAuthPlugin extends Plugin {
         }
         try {
             int availability = BiometricManager.from(getContext()).canAuthenticate(
-                BiometricManager.Authenticators.BIOMETRIC_WEAK
+                BiometricManager.Authenticators.BIOMETRIC_STRONG
             );
             if (availability != BiometricManager.BIOMETRIC_SUCCESS) {
                 JSObject unavailable = new JSObject();
@@ -92,7 +92,7 @@ public class BiometricAuthPlugin extends Plugin {
                         .setTitle("ورود امن به ارزان‌پوش")
                         .setSubtitle("برای ورود، اثر انگشت خود را تأیید کنید")
                         .setNegativeButtonText("ورود با رمز برنامه")
-                        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG)
                         .build();
                     prompt.authenticate(info);
                 } catch (Throwable error) {
