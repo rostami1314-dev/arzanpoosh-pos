@@ -27,6 +27,8 @@ test('biometric bridge always degrades to PIN instead of throwing into app start
   assert.match(html, /ArzanPooshBiometric/);
   assert.match(html, /arzanpoosh_biometric_login_enabled_v1/);
   assert.match(html, /setBiometricLoginEnabled/);
+  assert.match(html, /#arzanSecureLock\.visible/);
+  assert.match(html, /قفل امن و صفحه ورود مدرن/);
 });
 
 test('PIN remains PBKDF2-protected and mandatory when biometric authentication is cancelled or unavailable', () => {
