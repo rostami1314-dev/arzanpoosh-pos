@@ -85,12 +85,12 @@ jobs:
           p.write_text(updated)
           app_gradle = Path("android/app/build.gradle")
           app_text = app_gradle.read_text()
-          app_text, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>27", app_text, count=1)
-          app_text, name_count = re.subn(r"(versionName\s+['\"])[^'\"]+(['\"])", r"\g<1>1.0.27\2", app_text, count=1)
+          app_text, code_count = re.subn(r"(versionCode\s+)\d+", r"\g<1>28", app_text, count=1)
+          app_text, name_count = re.subn(r"(versionName\s+['\"])[^'\"]+(['\"])", r"\g<1>1.0.28\2", app_text, count=1)
           if code_count != 1 or name_count != 1:
               raise SystemExit("Could not set Android versionCode/versionName for the update.")
           app_gradle.write_text(app_text)
-          print("Android minSdk=24, versionCode=27, versionName=1.0.27.")
+          print("Android minSdk=24, versionCode=28, versionName=1.0.28.")
           PY
 
       - name: Install native Google Drive authorization plugin

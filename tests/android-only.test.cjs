@@ -73,15 +73,15 @@ test('Windows and cross-device sync surfaces are absent', () => {
 });
 
 test('app version is visible below the Arzan Poosh heading and matches the Android release version', () => {
-  assert.equal(pkg.version, '1.0.27');
-  assert.ok(html.includes('نسخه برنامه: 1.0.27'));
+  assert.equal(pkg.version, '1.0.28');
+  assert.ok(html.includes('نسخه برنامه: 1.0.28'));
   const brandStart = html.indexOf('<div class="app-brand-heading">');
   const titleAt = html.indexOf('<h2>ارزان‌پوش</h2>', brandStart);
   const versionAt = html.indexOf('<span id="appVersionTag"', titleAt);
   const taglineAt = html.indexOf('<small>سیستم یکپارچه مدیریت فروشگاه پوشاک</small>', versionAt);
   assert.ok(brandStart >= 0 && titleAt > brandStart && versionAt > titleAt && taglineAt > versionAt);
   assert.ok(html.includes('#appVersionTag{position:static'));
-  assert.ok(workflow.includes('versionCode') && workflow.includes('versionName=1.0.27'));
+  assert.ok(workflow.includes('versionCode') && workflow.includes('versionName=1.0.28'));
 });
 
 
@@ -108,7 +108,7 @@ test('Android build keeps app identity, camera, microphone and Drive authorizati
 });
 
 
-// Regression coverage for the 1.0.27 inventory refinements.
+// Regression coverage for the 1.0.28 inventory refinements.
 test('inventory search supports all requested fields and multi-term queries', () => {
   for (const value of ['normalizeInventorySearchText','inventoryProductMatchesQuery','product.name','product.modelName','product.model','product.category','product.color','product.size','product.brand','product.barcode','tokens.every(token=>haystack.includes(token))','جست‌وجوی سراسری']) assert.ok(html.includes(value), 'missing: '+value);
 });
@@ -124,4 +124,22 @@ test('unbarcoded inventory has independent searchable product disclosures', () =
 
 test('stock accordion summaries use dark high-contrast palettes', () => {
   for (const value of ['arzanpoosh-stock-accordion-contrast','#173f32','#29365d','#70452c','color:#fff!important']) assert.ok(html.includes(value), 'missing: '+value);
+});
+
+
+test('invoice print uses clearer bordered sections and a reliable Android return fallback', () => {
+  for (const value of [
+    'border:1px solid #222;border-radius:4px;background:#fff',
+    '.receipt-title{text-align:center',
+    '.meta{display:grid',
+    '.receipt-item{padding:5px;margin:4px 0;border:1px solid #bbb;border-radius:4px',
+    '.totals{padding:5px;margin-top:5px;border:1px solid #777;border-radius:4px}',
+    '.payment{padding:5px;margin-top:5px;border:1px solid #777;border-radius:4px}',
+    'onclick="returnToApp()"',
+    'function returnToApp(){',
+    'window.opener.focus();window.close();',
+    'window.location.replace(appReturnUrl)',
+    'window.location.href=appReturnUrl'
+  ]) assert.ok(html.includes(value), 'missing: '+value);
+  assert.match(html, /appReturnUrl=\$\{JSON\.stringify\(window\.location\.href\)\}/);
 });
