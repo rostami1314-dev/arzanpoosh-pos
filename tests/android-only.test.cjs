@@ -147,7 +147,11 @@ test('invoice print uses clearer bordered sections and a reliable Android return
 
 
 test('v1.0.22 barcode normalization regression stays reverted', () => {
-  assert.ok(html.includes(String.raw`.replace(/[\\s\\u200e\\u200f-]/g,'');`));
-  assert.ok(!html.includes(String.raw`.replace(/[\\\\s\\\\u200e\\\\u200f-]/g,'');`));
+  const slash = String.fromCharCode(92);
+  const start = html.indexOf('function normalizeBarcode(value)');
+  const end = html.indexOf('\n}', start);
+  const normalize = start >= 0 && end >= 0 ? html.slice(start, end) : '';
+  assert.ok(normalize.includes(".replace(/[" + slash + "s" + slash + "u200e" + slash + "u200f-]/g,'');"));
+  assert.ok(!normalize.includes(".replace(/[" + slash + slash + "s" + slash + slash + "u200e" + slash + slash + "u200f-]/g,'' );"));
   assert.doesNotMatch(html, /showScannedProductDetails/);
 });
