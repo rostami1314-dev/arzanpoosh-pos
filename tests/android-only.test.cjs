@@ -72,10 +72,12 @@ test('Windows and cross-device sync surfaces are absent', () => {
   assert.equal(Object.keys(pkg.scripts).some(key => key.startsWith('windows:')), false);
 });
 
-test('app version is visible and matches the Android release version', () => {
-  assert.equal(pkg.version, '1.0.26');
-  assert.ok(html.includes('نسخه برنامه: 1.0.26'));
-  assert.ok(workflow.includes('versionCode\\s+') && workflow.includes('1.0.26'));
+test('app version is visible below the Arzan Poosh heading and matches the Android release version', () => {
+  assert.equal(pkg.version, '1.0.27');
+  assert.ok(html.includes('نسخه برنامه: 1.0.27'));
+  assert.match(html, /<div class="app-brand-heading">[\\s\\S]*?<h2>ارزان‌پوش<\\/h2>[\\s\\S]*?<span id="appVersionTag"[^>]*>نسخه ۱\\.۰\\.۲۷<\\/span>/);
+  assert.match(html, /#appVersionTag\\{position:static/);
+  assert.ok(workflow.includes('versionCode\\s+') && workflow.includes('1.0.27'));
 });
 
 
@@ -102,7 +104,7 @@ test('Android build keeps app identity, camera, microphone and Drive authorizati
 });
 
 
-// Regression coverage for the 1.0.26 inventory refinements.
+// Regression coverage for the 1.0.27 inventory refinements.
 test('inventory search supports all requested fields and multi-term queries', () => {
   for (const value of ['normalizeInventorySearchText','inventoryProductMatchesQuery','product.name','product.modelName','product.model','product.category','product.color','product.size','product.brand','product.barcode','tokens.every(token=>haystack.includes(token))','جست‌وجوی سراسری']) assert.ok(html.includes(value), 'missing: '+value);
 });
