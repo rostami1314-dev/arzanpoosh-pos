@@ -5274,15 +5274,10 @@ async function downloadLatestBackgroundBackup(){
  const bridge=window.ArzanPooshBackgroundBackup;
  if(!bridge||!window.Capacitor?.isNativePlatform?.())return alert('این قابلیت فقط در نسخه Android در دسترس است.');
  try{
-  const result=await bridge.getLatestBackup();
-  if(!result||!result.json)throw Error('نسخه پشتیبان زمان‌بندی‌شده پیدا نشد.');
-  const parsed=JSON.parse(result.json);
-  if(!parsed||!Array.isArray(parsed.products)||!Array.isArray(parsed.sales))throw Error('ساختار نسخه پشتیبان معتبر نیست.');
-  const blob=new Blob([result.json],{type:'application/json'});
-  const url=URL.createObjectURL(blob),a=document.createElement('a');
-  a.href=url;a.download=result.fileName||'arzanpoosh-background-backup.json';
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),2000);
+  if(typeof bridge.exportLatestBackup!=='function')throw Error('امکان ذخیره بومی فایل در این نسخه برنامه وجود ندارد؛ برنامه را به‌روزرسانی کنید.');
+  const result=await bridge.exportLatestBackup();
+  if(!result||result.saved!==true||!result.fileName)throw Error('ذخیره فایل پشتیبان تأیید نشد.');
+  alert('فایل پشتیبان با موفقیت در پوشه دانلودها، بخش ArzanPoosh ذخیره شد. نام فایل: '+result.fileName);
  }catch(error){
   alert('دانلود نسخه پشتیبان زمان‌بندی‌شده انجام نشد: '+(error.message||'خطای نامشخص'));
  }
