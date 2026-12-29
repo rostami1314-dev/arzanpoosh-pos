@@ -1412,7 +1412,9 @@ header:after{
   <input id="newPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="new-password">
   <button class="action" type="button" onclick="setPin()">ثبت / تغییر رمز ۴ رقمی</button>
   <button class="action red" type="button" onclick="removePin()">برداشتن قفل</button>
-  <div class="muted">ورود به برنامه فقط با رمز ۴ رقمی انجام می‌شود.</div>
+  <label style="display:flex;align-items:center;gap:9px;margin:12px 0"><input id="biometricLoginEnabled" type="checkbox" style="width:auto;margin:0" onchange="setBiometricLoginEnabled(this.checked)">فعال‌سازی ورود اختیاری با اثر انگشت</label>
+  <div id="biometricLoginStatus" class="muted">برای فعال‌سازی اثر انگشت ابتدا رمز چهاررقمی ثبت کنید.</div>
+  <div class="muted">در صورت لغو یا خطای اثر انگشت، ورود با رمز چهاررقمی امکان‌پذیر است.</div>
   <hr>
   <h4>گزارش فعالیت‌ها</h4>
   <div id="auditList"></div>
@@ -5730,31 +5732,82 @@ async function setPin(){
  const snapshot=JSON.stringify(db);await storeAppPin(p);
  if(!save()){db=JSON.parse(snapshot);normalizeDB();return;}
  if(!await commitCriticalMutation(snapshot,'ثبت رمز ۴ رقمی برنامه'))return;
- $('newPin').value='';alert('رمز ۴ رقمی ثبت شد.');
+ $('newPin').value='';syncBiometricToggle();alert('رمز ۴ رقمی ثبت شد.');
 }
 async function removePin(){
  if(!db.settings.pin&&!db.settings.pinHash)return alert('رمزی ثبت نشده است.');
  const p=normalizeAppPinDigits(prompt('رمز ۴ رقمی فعلی را وارد کنید')||'');
  if(!p||!await verifyAppPin(p))return alert('رمز اشتباه است.');
  const snapshot=JSON.stringify(db);Object.assign(db.settings,{pin:'',pinSalt:'',pinHash:'',failedPinAttempts:0,pinLockUntil:0});
+ try{localStorage.removeItem('arzanpoosh_biometric_login_enabled_v1');}catch(e){}
  if(!save()){db=JSON.parse(snapshot);normalizeDB();return;}
  if(!await commitCriticalMutation(snapshot,'برداشتن قفل برنامه'))return;
- alert('قفل برداشته شد.');
+ syncBiometricToggle();alert('قفل برداشته شد.');
+}
+async function setBiometricLoginEnabled(enabled){
+ const status=$('biometricLoginStatus'),toggle=$('biometricLoginEnabled');
+ if(!enabled){try{localStorage.removeItem('arzanpoosh_biometric_login_enabled_v1');}catch(e){}if(status)status.textContent='ورود با اثر انگشت غیرفعال است؛ PIN همچنان فعال می‌ماند.';return;}
+ if(!db.settings.pin&&!db.settings.pinHash){if(toggle)toggle.checked=false;if(status)status.textContent='ابتدا یک رمز چهاررقمی ثبت کنید.';return;}
+ try{
+  const bridge=window.ArzanPooshBiometric;
+  const available=!!bridge&&await bridge.isAvailable();
+  if(!available){if(toggle)toggle.checked=false;if(status)status.textContent='اثر انگشت در دسترس نیست؛ ورود با PIN فعال است.';alert('قابلیت اثر انگشت در این دستگاه در دسترس نیست. رمز چهاررقمی همچنان فعال است.');return;}
+  localStorage.setItem('arzanpoosh_biometric_login_enabled_v1','1');
+  if(status)status.textContent='ورود با اثر انگشت فعال شد؛ PIN چهاررقمی روش جایگزین است.';
+ }catch(error){if(toggle)toggle.checked=false;if(status)status.textContent='فعال‌سازی اثر انگشت ممکن نشد؛ PIN فعال است.';console.warn('Biometric enable failed:',error);}
+}
+function syncBiometricToggle(){
+ const toggle=$('biometricLoginEnabled'),status=$('biometricLoginStatus');
+ if(!toggle)return;
+ const hasPin=!!(db.settings.pin||db.settings.pinHash);
+ toggle.disabled=!hasPin;
+ toggle.checked=hasPin&&localStorage.getItem('arzanpoosh_biometric_login_enabled_v1')==='1';
+ if(status&&!hasPin)status.textContent='برای فعال‌سازی اثر انگشت ابتدا رمز چهاررقمی ثبت کنید.';
 }
 async function checkPin(){
- if(!db.settings.pin&&!db.settings.pinHash)return;
+ if(!db.settings.pin&&!db.settings.pinHash){syncBiometricToggle();return true;}
  if(db.settings.pin&&!db.settings.pinHash){await storeAppPin(db.settings.pin);save();await flushPrimarySaves();}
  const until=Number(db.settings.pinLockUntil)||0;
- if(until>Date.now())throw Error('PIN locked: لطفاً پس از پایان زمان محدودیت دوباره تلاش کنید.');
- const p=normalizeAppPinDigits(prompt('رمز ۴ رقمی ارزان‌پوش را وارد کنید')||'');
- if(p&&await verifyAppPin(p)){
-  db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();await flushPrimarySaves();return;
+ if(until>Date.now()){
+  const seconds=Math.ceil((until-Date.now())/1000);
+  alert('به دلیل چند تلاش ناموفق، لطفاً '+seconds+' ثانیه صبر کنید.');
+  return false;
  }
- db.settings.failedPinAttempts=(Number(db.settings.failedPinAttempts)||0)+1;
- if(db.settings.failedPinAttempts>=5){db.settings.pinLockUntil=Date.now()+60000;db.settings.failedPinAttempts=0;}
- save();await flushPrimarySaves();
- document.body.innerHTML='<div style="padding:40px;text-align:center;font-family:Tahoma">رمز ورود صحیح نیست یا ورود لغو شد. برنامه را دوباره باز کنید.</div>';
- throw Error('PIN locked');
+ if(localStorage.getItem('arzanpoosh_biometric_login_enabled_v1')==='1'){
+  try{
+   for(let i=0;i<20&&!window.ArzanPooshBiometric;i++)await new Promise(resolve=>setTimeout(resolve,100));
+   const bridge=window.ArzanPooshBiometric;
+   if(bridge&&await bridge.isAvailable()){
+    const result=await bridge.authenticate();
+    if(result?.success===true){
+     db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();await flushPrimarySaves();return true;
+    }
+   }
+  }catch(error){console.warn('Biometric login safely fell back to app PIN:',error);}
+ }
+ while(true){
+  const entered=prompt('رمز ۴ رقمی ارزان‌پوش را وارد کنید');
+  if(entered===null){
+   const boot=document.getElementById('storageBoot');
+   if(boot)boot.textContent='ورود لغو شد؛ اطلاعات برنامه قفل باقی مانده است. برای تلاش دوباره برنامه را باز کنید.';
+   return false;
+  }
+  const p=normalizeAppPinDigits(entered);
+  if(p&&await verifyAppPin(p)){
+   db.settings.failedPinAttempts=0;db.settings.pinLockUntil=0;save();await flushPrimarySaves();return true;
+  }
+  db.settings.failedPinAttempts=(Number(db.settings.failedPinAttempts)||0)+1;
+  if(db.settings.failedPinAttempts>=5){
+   db.settings.pinLockUntil=Date.now()+60000;db.settings.failedPinAttempts=0;
+   save();await flushPrimarySaves();
+   alert('۵ تلاش ناموفق؛ ورود برای یک دقیقه محدود شد.');
+   const boot=document.getElementById('storageBoot');
+   if(boot)boot.textContent='ورود موقتاً محدود شده است. یک دقیقه دیگر دوباره تلاش کنید.';
+   return false;
+  }
+  save();await flushPrimarySaves();
+  alert('رمز ورود صحیح نیست. دوباره تلاش کنید.');
+ }
 }
 
 /* اسکن دوربین فیلدهای کالا، انبار و خرید با همان موتور فروش */
@@ -6970,8 +7023,10 @@ if(bootWarnings.length){
 (async()=>{
  try{
   const result=await initializePrimaryStorage();
-  await checkPin();
+  const unlocked=await checkPin();
+  if(!unlocked)return;
   save();
+  syncBiometricToggle();
   refresh();paymentFields();
   initializeDailyBackup();updateStorageStatus();verifyStoredBackups();initializeDriveAutoBackup();initializeNativeBackgroundBackup();
   window.addEventListener('focus',updateStorageStatus);
@@ -6998,6 +7053,7 @@ if(bootWarnings.length){
 <script src="./native-scanner.js"></script>
 <script src="./native-drive.js"></script>
 <script src="./native-background-backup.js"></script>
+<script src="./native-biometric.js"></script>
  <script>
 window.addEventListener("load", () => {
   try { updateAssistantConnectivity(); } catch (error) {}
