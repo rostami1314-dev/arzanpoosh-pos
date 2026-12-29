@@ -28,6 +28,7 @@ test('internal backup archive runs every 30 minutes and retains 28 versions', ()
   assert.match(plugin, /LocalBackupWorker\.class, 30, TimeUnit\.MINUTES/);
   assert.match(plugin, /ExistingPeriodicWorkPolicy\.UPDATE/);
   assert.match(plugin, /recoverSnapshotFiles\(getContext\(\)\)/);
+  assert.match(plugin, /isValidSnapshot\(File file\)/);
   assert.match(worker, /new JSONObject\(/);
   assert.match(worker, /for \(int i = 28; i < backups\.length; i\+\+\)/);
 });
