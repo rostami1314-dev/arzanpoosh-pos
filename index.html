@@ -5446,11 +5446,11 @@ function scheduleDriveAutoBackup(serialized){
  driveAutoTimer=setTimeout(()=>runDriveAutoBackup(),1200);
 }
 async function runDriveAutoBackup(){
- if(driveAutoRunning||!navigator.onLine||localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1')return;
+ if(driveAutoRunning||driveBackupBusy||!navigator.onLine||localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1')return;
  if(Date.now()<driveAutoRetryAt)return;
  const serialized=driveAutoPendingSnapshot||lastSavedDB;
  if(!serialized)return;
- driveAutoRunning=true;
+ driveAutoRunning=true;driveBackupBusy=true;
  driveStatus('ذخیره انجام شد؛ در حال ارسال خودکار پشتیبان به Google Drive...');
  try{
   const token=await driveGetAccessToken();
@@ -5460,7 +5460,7 @@ async function runDriveAutoBackup(){
  }catch(error){
   driveAutoRetryAt=Date.now()+60000;
   driveStatus('پشتیبان در صف ارسال ماند؛ پس از اتصال/دریافت مجوز دوباره تلاش می‌شود. '+(error.message||''),true);
- }finally{driveAutoRunning=false;}
+ }finally{driveAutoRunning=false;driveBackupBusy=false;}
 }
 async function connectAndBackupDrive(){
  if(driveBackupBusy)return;
