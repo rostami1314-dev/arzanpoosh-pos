@@ -5150,7 +5150,7 @@ async function createLocalBackup(force=false,alreadySaved=false){
   d.close();
   backupReady=true;
   const status=$('backupAutoStatus');
-  if(status)status.textContent='آخرین پشتیبان خودکار: '+dateText(new Date())+'، ساعت '+timeText(new Date())+'؛ حداکثر ۲۸ نسخه (حدود ۷ روز) در حافظه دستگاه نگهداری می‌شود.';
+  if(status)status.textContent='آخرین پشتیبان خودکار: '+dateText(new Date())+'، ساعت '+timeText(new Date())+'؛ حداکثر ۲۸ نسخه (حدود ۱۴ ساعت با فاصله ۳۰ دقیقه) در حافظه دستگاه نگهداری می‌شود.';
   return record;
  })().catch(e=>{
   const status=$('backupAutoStatus');
