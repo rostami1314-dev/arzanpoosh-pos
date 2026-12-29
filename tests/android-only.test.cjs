@@ -63,6 +63,12 @@ test('Windows and cross-device sync surfaces are absent', () => {
   assert.equal(Object.keys(pkg.scripts).some(key => key.startsWith('windows:')), false);
 });
 
+test('app version is visible and matches the Android release version', () => {
+  assert.equal(pkg.version, '1.0.23');
+  assert.match(html, /نسخه برنامه: 1\.0\.23/);
+  assert.match(workflow, /versionCode\\s\+\)\\d\+.*23/);
+});
+
 test('Android build keeps app identity, camera, microphone and Drive authorization', () => {
   const cap = fs.readFileSync('capacitor.config.json', 'utf8');
   assert.match(cap, /"appId": "ir\.arzanpoosh\.store"/);
