@@ -101,16 +101,20 @@ test('Android build keeps app identity, camera, microphone and Drive authorizati
   assert.match(workflow, /assembleDebug/);
 });
 
-\ntest('inventory search supports all requested fields and multi-term queries', () => {
+
+test('inventory search supports all requested fields and multi-term queries', () => {
   for (const value of ['normalizeInventorySearchText','inventoryProductMatchesQuery','product.name','product.modelName','product.model','product.category','product.color','product.size','product.brand','product.barcode','tokens.every(token=>haystack.includes(token))','جست‌وجوی سراسری']) assert.ok(html.includes(value), 'missing: '+value);
 });
-\ntest('model/category label and independent model disclosure state are rendered', () => {
+
+test('model/category label and independent model disclosure state are rendered', () => {
   assert.ok(html.includes('نام مدل کالا'));
   assert.ok(html.includes('openedStockGroups.has(modelGroupKey)'));
 });
-\ntest('unbarcoded inventory has independent searchable product disclosures', () => {
+
+test('unbarcoded inventory has independent searchable product disclosures', () => {
   for (const value of ['stock-unbarcoded-product','unbarcoded:','inventoryProductMatchesQuery(p,q,productUnits.map(u=>u.barcode||\'\'))','openedGroups.has(groupKey)']) assert.ok(html.includes(value), 'missing: '+value);
 });
-\ntest('stock accordion summaries use dark high-contrast palettes', () => {
+
+test('stock accordion summaries use dark high-contrast palettes', () => {
   for (const value of ['arzanpoosh-stock-accordion-contrast','#173f32','#29365d','#70452c','color:#fff!important']) assert.ok(html.includes(value), 'missing: '+value);
 });
