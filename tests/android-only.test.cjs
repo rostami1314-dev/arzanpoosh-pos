@@ -73,8 +73,8 @@ test('Windows and cross-device sync surfaces are absent', () => {
 });
 
 test('app version is visible below the Arzan Poosh heading and matches the Android release version', () => {
-  assert.equal(pkg.version, '1.0.28');
-  assert.ok(html.includes('نسخه برنامه: 1.0.28'));
+  assert.equal(pkg.version, '1.0.29');
+  assert.ok(html.includes('نسخه برنامه: 1.0.29'));
   assert.ok(html.includes('نسخه ۱.۰.۲۸'));
   const brandStart = html.indexOf('<div class="app-brand-heading">');
   const titleAt = html.indexOf('<h2>ارزان‌پوش</h2>', brandStart);
@@ -82,7 +82,7 @@ test('app version is visible below the Arzan Poosh heading and matches the Andro
   const taglineAt = html.indexOf('<small>سیستم یکپارچه مدیریت فروشگاه پوشاک</small>', versionAt);
   assert.ok(brandStart >= 0 && titleAt > brandStart && versionAt > titleAt && taglineAt > versionAt);
   assert.ok(html.includes('#appVersionTag{position:static'));
-  assert.ok(workflow.includes('versionCode') && workflow.includes('versionName=1.0.28'));
+  assert.ok(workflow.includes('versionCode') && workflow.includes('versionName=1.0.29'));
 });
 
 
@@ -109,7 +109,7 @@ test('Android build keeps app identity, camera, microphone and Drive authorizati
 });
 
 
-// Regression coverage for the 1.0.28 inventory refinements.
+// Regression coverage for the 1.0.29 inventory refinements.
 test('inventory search supports all requested fields and multi-term queries', () => {
   for (const value of ['normalizeInventorySearchText','inventoryProductMatchesQuery','product.name','product.modelName','product.model','product.category','product.color','product.size','product.brand','product.barcode','tokens.every(token=>haystack.includes(token))','جست‌وجوی سراسری']) assert.ok(html.includes(value), 'missing: '+value);
 });
@@ -117,6 +117,14 @@ test('inventory search supports all requested fields and multi-term queries', ()
 test('model/category label and independent model disclosure state are rendered', () => {
   assert.ok(html.includes('نام مدل کالا'));
   assert.ok(html.includes('openedStockGroups.has(modelGroupKey)'));
+  assert.ok(html.includes('stock-type-model-preview'));
+  assert.ok(html.includes('مدل‌ها: '));
+});
+
+test('mobile header is compact and keeps clock and version visible', () => {
+  assert.ok(html.includes('grid-template-columns:36px minmax(0,1fr)'));
+  assert.ok(html.includes('width:36px!important;height:36px!important'));
+  assert.ok(html.includes('header{padding:6px 9px!important'));
 });
 
 test('unbarcoded inventory has independent searchable product disclosures', () => {
@@ -139,8 +147,8 @@ test('invoice print uses clearer bordered sections and a reliable Android return
     'onclick="returnToApp()"',
     'function returnToApp(){',
     'window.opener.focus();window.close();',
-    'window.location.replace(appReturnUrl)',
-    'window.location.href=appReturnUrl'
+    'window.history.back()',
+    "window.addEventListener('afterprint'"
   ]) assert.ok(html.includes(value), 'missing: '+value);
   assert.match(html, /appReturnUrl=\$\{JSON\.stringify\(window\.location\.href\)\}/);
 });
