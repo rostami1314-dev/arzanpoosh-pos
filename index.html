@@ -1201,13 +1201,13 @@ th{background:#edf4e9!important;color:#17452e!important}
 <h3>پشتیبان‌گیری و بازیابی</h3>
 <p class="muted">اطلاعات در حافظه محلی دستگاه ذخیره می‌شود. برای اطمینان، نسخه پشتیبان را مرتب نگهداری کنید.</p>
 <div id="backupAutoStatus" class="notice">پشتیبان‌گیری داخلی هر ۶ ساعت: در حال بررسی وضعیت...</div>
-<div id="nativeBackupStatus" class="notice" aria-live="polite">زمان‌بندی پشتیبان محلی هر ۶ ساعت در حال بررسی است...</div>
+<div id="nativeBackupStatus" class="notice" aria-live="polite">زمان‌بندی پشتیبان محلی هر ۳۰ دقیقه در حال بررسی است...</div>
 <div class="card backup-drive-card" style="margin-top:12px">
  <h3>پشتیبان ابری Google Drive</h3>
  <div id="driveBackupStatus" class="notice" aria-live="polite">برای نگهداری یک نسخه خارج از گوشی، حساب گوگل را متصل کنید. اطلاعات محلی و حالت آفلاین همچنان فعال می‌ماند.</div>
  <button class="action green" type="button" onclick="connectAndBackupDrive()">اتصال به گوگل و پشتیبان‌گیری همین الان</button>
  <button class="action orange" type="button" onclick="restoreFromDrive()">بازیابی نسخه از Google Drive</button>
- <div class="muted">پس از فعال‌سازی، برنامه در صورت اتصال اینترنت و بازشدن برنامه، هر ۶ ساعت برای به‌روزرسانی نسخه Google Drive تلاش می‌کند. پشتیبان محلی زمان‌بندی‌شده حتی هنگام بسته‌بودن برنامه ادامه دارد.</div>
+ <div class="muted">پس از فعال‌سازی، هر ذخیره موفق به‌صورت خودکار در پس‌زمینه به Google Drive ارسال می‌شود. اگر اینترنت قطع باشد، ارسال در صف می‌ماند و با اتصال دوباره یا بازشدن برنامه تلاش می‌شود. پشتیبان محلی زمان‌بندی‌شده حتی هنگام بسته‌بودن برنامه ادامه دارد.</div>
 </div>
 <div class="backup-quick-actions">
  <button class="action green" type="button" onclick="exportData()">دانلود فایل پشتیبان کامل (JSON)</button>
@@ -1538,11 +1538,13 @@ function save(){
  let serialized;
  try{serialized=JSON.stringify(db);}catch(e){showPrimaryStorageError(e);return false;}
  primarySavePending++;
+ try{if(localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')==='1')localStorage.setItem('arzanpoosh_drive_backup_pending_v1','1');}catch(e){}
  primarySaveQueue=primarySaveQueue.catch(()=>{}).then(async()=>{
   await primaryPut(serialized);
  }).then(()=>{
   // فقط آخرین snapshot که واقعاً در IndexedDB ثبت شده به‌عنوان ذخیره‌شده شناخته شود.
   lastSavedDB=serialized;
+  scheduleDriveAutoBackup(serialized);
   if(window.ArzanPooshBackgroundBackup?.saveSnapshot){window.ArzanPooshBackgroundBackup.saveSnapshot(serialized).catch(error=>console.warn("Background backup snapshot was not refreshed:",error));}
  }).catch(e=>{showPrimaryStorageError(e);throw e;}).finally(()=>{primarySavePending=Math.max(0,primarySavePending-1);});
  primarySaveQueue.catch(()=>{});
@@ -1715,7 +1717,7 @@ function normalizeBarcode(value){
  return String(value??'').trim()
   .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
   .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-  .replace(/[\\s\\u200e\\u200f-]/g,'');
+  .replace(/[\s\u200e\u200f-]/g,'');
 }
 function findDuplicateStockBarcodes(){
  const groups=new Map();
@@ -5403,10 +5405,8 @@ async function driveFindBackup(token){
  const data=await (await driveApi(url,token)).json();
  return Array.isArray(data.files)?data.files:[];
 }
-async function driveUploadWithToken(token,enableAuto=true){
- if(!save())throw Error('ذخیره اطلاعات محلی کامل نشد.');
- await flushPrimarySaves();
- const backupCopy=JSON.parse(JSON.stringify(db));
+async function driveUploadSnapshotWithToken(token,serialized,enableAuto=true){
+ const backupCopy=JSON.parse(serialized);
  const canonical=JSON.stringify(backupCopy);
  const checksum=await backupSha256(canonical);
  if(!checksum)throw Error('بررسی سلامت پشتیبان در این دستگاه در دسترس نیست.');
@@ -5427,8 +5427,40 @@ async function driveUploadWithToken(token,enableAuto=true){
  if(enableAuto)localStorage.setItem('arzanpoosh_drive_backup_enabled_v1','1');
  localStorage.setItem('arzanpoosh_drive_backup_day_v1',today());
  localStorage.setItem('arzanpoosh_drive_backup_time_v1',String(Date.now()));
- driveStatus('پشتیبان‌گیری Google Drive موفق بود. آخرین ذخیره: '+dateText(new Date())+'، ساعت '+timeText(new Date())+'، فایل: '+DRIVE_BACKUP_FILENAME);
+ if(lastSavedDB===serialized)localStorage.removeItem('arzanpoosh_drive_backup_pending_v1');
+ driveStatus('پشتیبان Google Drive به‌روز شد. آخرین ذخیره: '+dateText(new Date())+'، ساعت '+timeText(new Date())+'، فایل: '+DRIVE_BACKUP_FILENAME);
  return saved;
+}
+async function driveUploadWithToken(token,enableAuto=true){
+ await flushPrimarySaves();
+ return driveUploadSnapshotWithToken(token,lastSavedDB||JSON.stringify(db),enableAuto);
+}
+let driveAutoPendingSnapshot='';
+let driveAutoTimer=0;
+let driveAutoRunning=false;
+let driveAutoRetryAt=0;
+function scheduleDriveAutoBackup(serialized){
+ if(localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1')return;
+ driveAutoPendingSnapshot=serialized;
+ if(driveAutoTimer)clearTimeout(driveAutoTimer);
+ driveAutoTimer=setTimeout(()=>runDriveAutoBackup(),1200);
+}
+async function runDriveAutoBackup(){
+ if(driveAutoRunning||!navigator.onLine||localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1')return;
+ if(Date.now()<driveAutoRetryAt)return;
+ const serialized=driveAutoPendingSnapshot||lastSavedDB;
+ if(!serialized)return;
+ driveAutoRunning=true;
+ driveStatus('ذخیره انجام شد؛ در حال ارسال خودکار پشتیبان به Google Drive...');
+ try{
+  const token=await driveGetAccessToken();
+  await driveUploadSnapshotWithToken(token,serialized,true);
+  driveAutoPendingSnapshot=lastSavedDB===serialized?'':lastSavedDB;
+  driveAutoRetryAt=0;
+ }catch(error){
+  driveAutoRetryAt=Date.now()+60000;
+  driveStatus('پشتیبان در صف ارسال ماند؛ پس از اتصال/دریافت مجوز دوباره تلاش می‌شود. '+(error.message||''),true);
+ }finally{driveAutoRunning=false;}
 }
 async function connectAndBackupDrive(){
  if(driveBackupBusy)return;
@@ -5463,32 +5495,20 @@ async function restoreFromDrive(){
  }finally{driveBackupBusy=false;}
 }
 async function initializeDriveAutoBackup(){
- if(localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1')return;
- if(!navigator.onLine)return;
- const lastTime=Number(localStorage.getItem('arzanpoosh_drive_backup_time_v1')||0);
- const due=lastTime>0?(Date.now()-lastTime>=6*60*60*1000):(localStorage.getItem('arzanpoosh_drive_backup_day_v1')!==today());
- if(!due)return;
- setTimeout(async()=>{
-  if(driveBackupBusy||!navigator.onLine)return;
-  driveBackupBusy=true;
-  try{
-   const token=await driveGetAccessToken();
-   await driveUploadWithToken(token,true);
-  }catch(error){
-   driveStatus('پشتیبان ابری در تلاش بعدی برنامه دوباره انجام می‌شود. '+(error.message||''),true);
-  }finally{driveBackupBusy=false;}
- },2500);
+ if(localStorage.getItem('arzanpoosh_drive_backup_enabled_v1')!=='1'||!navigator.onLine)return;
+ if(localStorage.getItem('arzanpoosh_drive_backup_pending_v1')==='1')driveAutoPendingSnapshot=lastSavedDB||JSON.stringify(db);
+ if(driveAutoPendingSnapshot||!Number(localStorage.getItem('arzanpoosh_drive_backup_time_v1')||0))runDriveAutoBackup();
 }
 window.addEventListener('online',()=>initializeDriveAutoBackup());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)initializeDriveAutoBackup();});
-setInterval(()=>{if(!document.hidden)initializeDriveAutoBackup();},15*60*1000);
+setInterval(()=>{if(!document.hidden)initializeDriveAutoBackup();},60000);
 async function initializeNativeBackgroundBackup(){
  const bridge=window.ArzanPooshBackgroundBackup;
  if(!bridge||!window.Capacitor?.isNativePlatform?.())return;
  const status=$('nativeBackupStatus');
  try{
   const result=await bridge.schedule();
-  if(status)status.textContent=result?.scheduled?'پشتیبان محلی پس‌زمینه هر ۶ ساعت زمان‌بندی شده است؛ حداکثر ۲۸ نسخه اخیر در حافظه خصوصی گوشی نگهداری می‌شود.':'زمان‌بندی پشتیبان محلی تأیید نشد.';
+  if(status)status.textContent=result?.scheduled?'پشتیبان محلی پس‌زمینه تقریباً هر ۳۰ دقیقه زمان‌بندی شده است؛ حداکثر ۲۸ نسخه اخیر در حافظه خصوصی گوشی نگهداری می‌شود.':'زمان‌بندی پشتیبان محلی تأیید نشد.';
  }catch(error){
   if(status)status.textContent='زمان‌بندی پشتیبان پس‌زمینه فعال نشد: '+(error.message||'خطای نامشخص');
  }
