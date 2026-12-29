@@ -617,6 +617,29 @@ th{background:#edf4e9!important;color:#17452e!important}
 .autocomplete-option[aria-selected="true"],.autocomplete-option:active{background:#f5efd9!important;color:#17452e!important}
 </style>
 
+<style id="arzanpoosh-stock-accordion-contrast">
+/* کشویی‌های انبار: تیره‌تر از زمینه، با متن روشن و کنتراست خوانا */
+#pList .stock-category-group,#unbarcodedUnitsList .stock-unbarcoded-product{background:#e8f0e9!important;border:1px solid #9bb9a2!important}
+#pList .stock-category-group>summary,#unbarcodedUnitsList .stock-unbarcoded-product>summary{background:linear-gradient(110deg,#173f32,#245541)!important;color:#fff!important}
+#pList .stock-child-gender{background:#e7f0f3!important;border-color:#8eafb9!important}
+#pList .stock-child-gender>summary{background:linear-gradient(110deg,#164e63,#236579)!important;color:#fff!important}
+#pList .stock-type-nested{background:#edf0f3!important;border-color:#aab5c2!important}
+#pList .stock-type-nested>summary{background:linear-gradient(110deg,#334155,#475569)!important;color:#fff!important}
+#pList .stock-model-disclosure{background:#e9edf7!important;border:1px solid #a6b5d5!important}
+#pList .stock-model-disclosure>summary{background:linear-gradient(110deg,#29365d,#3d4f79)!important;color:#fff!important}
+#pList .stock-print-level{background:#f0ebf4!important;border-color:#b9a7c7!important}
+#pList .stock-print-level>summary{background:linear-gradient(110deg,#4c3b66,#66527f)!important;color:#fff!important}
+#pList .stock-size-level{background:#e7f0f0!important;border-color:#9bbabd!important}
+#pList .stock-size-level>summary{background:linear-gradient(110deg,#1f5960,#28717a)!important;color:#fff!important}
+#pList .stock-color-level{background:#f2ece6!important;border-color:#c4aa91!important}
+#pList .stock-color-level>summary{background:linear-gradient(110deg,#70452c,#8b5a3b)!important;color:#fff!important}
+#pList .stock-type-group>summary,#unbarcodedUnitsList .stock-unbarcoded-product>summary{color:#fff!important;text-shadow:0 1px 1px #0003}
+#pList .stock-type-group .stock-type-meta,#unbarcodedUnitsList .stock-unbarcoded-product .stock-type-meta{color:#fff!important;opacity:.92!important}
+#pList .stock-type-group>summary:after,#pList .stock-model-disclosure>summary:after{color:#fff!important}
+#pList .stock-type-group[open]>summary,#unbarcodedUnitsList .stock-unbarcoded-product[open]>summary{filter:brightness(.88);box-shadow:inset 4px 0 0 #e6c46a}
+#pList .stock-type-rows,#unbarcodedUnitsList .stock-type-rows{color:#1f2937}
+#pList .stock-model-card{background:#f5f7fc!important;border-color:#c4cfe4!important}
+</style>
 </head>
 <body>
 
@@ -899,7 +922,7 @@ th{background:#edf4e9!important;color:#17452e!important}
 </div>
 <div class="card" id="stockSearchCard">
 <h3>جستجوی کالا و انبار</h3>
-<div class="row"><input id="pSearch" placeholder="نام، بارکد، رنگ، سایز..." oninput="renderProducts()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pSearch')">📷</button></div>
+<div class="row"><input id="pSearch" placeholder="جست‌وجوی سراسری: نام مدل، دسته‌بندی، رنگ، سایز، برند یا بارکد..." oninput="renderProducts()"><button class="action gray" type="button" onclick="startFieldBarcodeScan('pSearch')">📷</button></div>
 <div class="card" style="background:#f8fafc;margin:10px 0;padding:12px"><b>بانک بارکد ارزان‌پوش</b><div id="barcodeBankSummary" class="muted" style="margin:7px 0">در حال محاسبه...</div><small class="muted">بانک داخلی ارزان‌پوش با ۵۰۰۰ شناسه فروشگاهی آماده است. این شناسه‌ها برای استفاده داخلی همین فروشگاه‌اند و GTIN جهانی یا بارکد اختصاصی سازنده نیستند. برای هر واحد کالا یک بارکد آزاد انتخاب کن.</small><label for="barcodeBankImport" class="muted">فهرست بارکدها (هر بارکد در یک خط یا جداشده با فاصله، ویرگول یا نقطه‌ویرگول)</label><textarea id="barcodeBankImport" rows="4" placeholder="6260000000000&#10;6260000000001"></textarea><button class="action purple" type="button" onclick="importBarcodeBank()">ورود بارکدهای آماده به بانک</button></div><input id="barcodeAssignScanInput" type="text" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px" aria-hidden="true"><details class="card" id="unbarcodedUnitsCard" style="margin:10px 0;background:#fffdf5;border:1px solid #f3e2b3"><summary style="cursor:pointer;font-weight:800;color:#7c4a03">کالاهای موجود بدون بارکد <span id="unbarcodedUnitsCount" class="muted" style="font-weight:600">در حال بررسی...</span></summary><div id="unbarcodedUnitsList" style="margin-top:10px"></div></details><div id="pList"></div>
 </div>
 
@@ -2752,13 +2775,31 @@ function stockChildGender(product){
  if(/پسرانه|پسرونه|پسر/.test(name))return 'پسرانه';
  return 'جنسیت نامشخص';
 }
+function normalizeInventorySearchText(value){
+ return String(value??'').toLocaleLowerCase('fa')
+  .replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+  .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+  .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+  .replace(/[\u064B-\u065F\u0670]/g,'')
+  .replace(/\s+/g,' ').trim();
+}
+function inventoryProductMatchesQuery(product,query,unitBarcodes=[]){
+ const tokens=normalizeInventorySearchText(query).split(' ').filter(Boolean);
+ if(!tokens.length)return true;
+ const haystack=normalizeInventorySearchText([
+  product.name,product.modelName,product.model,product.modelId,product.category,
+  product.color,product.size,product.brand,product.barcode,product.fit,
+  product.print,product.fabric,product.detail,...unitBarcodes
+ ].filter(value=>value!==undefined&&value!==null).join(' '));
+ return tokens.every(token=>haystack.includes(token));
+}
 function renderProducts(){
- const openedStockGroups=new Set([...document.querySelectorAll('#pList details[data-stock-group]')].filter(el=>el.open).map(el=>el.getAttribute('data-stock-group')));
+ const openedStockGroups=new Set([...document.querySelectorAll('#pList details[data-stock-group],#unbarcodedUnitsList details[data-stock-group]')].filter(el=>el.open).map(el=>el.getAttribute('data-stock-group')));
  updateBarcodeBankSummary();
- const q=($('pSearch').value||'').trim().toLowerCase();
+ const q=normalizeInventorySearchText($('pSearch').value||'');
  const unitBarcodes=new Map();
  (db.stockUnits||[]).forEach(u=>{const code=normalizeBarcode(u.barcode);if(code){if(!unitBarcodes.has(u.productId))unitBarcodes.set(u.productId,[]);unitBarcodes.get(u.productId).push(code);}});
- const arr=db.products.filter(p=>p.active!==false&&[p.name,p.barcode,p.category,p.fit,p.print,p.fabric,p.detail,p.color,p.size,p.brand,...(unitBarcodes.get(p.id)||[])].join(' ').toLowerCase().includes(q)).slice(0,400);
+ const arr=db.products.filter(p=>p.active!==false&&inventoryProductMatchesQuery(p,q,unitBarcodes.get(p.id)||[])).slice(0,400);
  const modelGroups=new Map();
  arr.forEach(p=>{const key=p.modelId||p.id;if(!modelGroups.has(key))modelGroups.set(key,[]);modelGroups.get(key).push(p);});
  const renderModel=items=>{
@@ -2790,9 +2831,9 @@ function renderProducts(){
    return '<details class="stock-type-group stock-print-level" data-stock-group="'+printKey+'"'+((q||openedStockGroups.has(printKey))?' open':'')+'><summary><span>'+escapeHTML(print)+'</span><span class="stock-type-meta">'+money(printQty)+' عدد</span></summary><div class="stock-type-rows">'+sizeHtml+'</div></details>';
   };
   const printHtml=[...printGroups.entries()].sort((a,b)=>a[0].localeCompare(b[0],'fa')).map(([print,printItems])=>renderPrint(print,printItems)).join('');
-  return '<details class="stock-model-disclosure" data-stock-group="'+modelGroupKey+'"><summary><span>'+escapeHTML(first.name)+'</span><span class="stock-type-meta">'+items.length+' تنوع · موجودی '+money(stock)+'</span></summary><div class="card stock-model-card" style="border:1px solid #dbeafe;margin:9px 0;padding:10px">'+
+  return '<details class="stock-model-disclosure" data-stock-group="'+modelGroupKey+'"'+(openedStockGroups.has(modelGroupKey)?' open':'')+'><summary><span>'+escapeHTML(first.name)+'</span><span class="stock-type-meta">'+items.length+' تنوع · موجودی '+money(stock)+'</span></summary><div class="card stock-model-card" style="border:1px solid #dbeafe;margin:9px 0;padding:10px">'+
    '<div class="row"><b>'+escapeHTML(first.name)+'</b><span class="muted">'+items.length+' تنوع | مجموع موجودی '+money(stock)+'</span></div>'+
-   '<div class="muted">'+escapeHTML(first.category||'')+' | '+escapeHTML(first.brand||'')+'</div>'+printHtml+'</div></details>';
+   '<div class="muted"><b>دسته‌بندی:</b> '+escapeHTML(first.category||'بدون دسته')+' | <b>نام مدل کالا:</b> '+escapeHTML(first.name||'—')+(first.brand?' | <b>برند:</b> '+escapeHTML(first.brand):'')+'</div>'+printHtml+'</div></details>';
  };
  const categoryOrder=['بچگانه','زنانه','مردانه','سایر','بدون دسته'],categoryMap=new Map();
  for(const [modelId,items] of modelGroups){const category=String(items[0].category||'بدون دسته').trim()||'بدون دسته';if(!categoryMap.has(category))categoryMap.set(category,[]);categoryMap.get(category).push({modelId,items});}
@@ -2834,15 +2875,22 @@ function renderProducts(){
 
 function renderUnbarcodedUnits(){
  const host=$('unbarcodedUnitsList'),count=$('unbarcodedUnitsCount');if(!host||!count)return;
+ const q=normalizeInventorySearchText($('pSearch')?.value||'');
+ const openedGroups=new Set([...host.querySelectorAll('details[data-stock-group]')].filter(el=>el.open).map(el=>el.getAttribute('data-stock-group')));
  const rows=[];
  (db.products||[]).filter(p=>p.active!==false&&Math.max(0,Number(p.stock)||0)>0).forEach(p=>{
+  const productUnits=(db.stockUnits||[]).filter(u=>u.productId===p.id);
+  if(!inventoryProductMatchesQuery(p,q,productUnits.map(u=>u.barcode||'')))return;
   const missing=availableUnits(p.id).filter(u=>!normalizeBarcode(u.barcode));
   if(missing.length)rows.push({p,missing});
  });
  const total=rows.reduce((n,x)=>n+x.missing.length,0);
  count.textContent='('+money(total)+' واحد از '+money(rows.length)+' تنوع کالا)';
- if(!total){host.innerHTML='<div class="good" style="padding:8px 2px">عالی! هیچ واحد موجودیِ بدون بارکدی پیدا نشد.</div>';return;}
- host.innerHTML='<div class="notice" style="margin-bottom:9px">فقط واحدهایی نمایش داده می‌شوند که هنوز موجود هستند و بارکد ندارند. با ثبت بارکد، این فهرست خودکار به‌روز می‌شود.</div>'+rows.map(({p,missing})=>'<div class="item" style="padding:10px 2px"><b>'+escapeHTML(p.name||'بدون نام')+'</b><div class="muted">'+escapeHTML(p.category||'')+' | رنگ: '+escapeHTML(p.color||'بدون رنگ')+' | سایز: '+escapeHTML(p.size||'بدون سایز')+' | طرح: '+escapeHTML(p.print||'—')+'</div><div class="muted bad">'+money(missing.length)+' واحد موجود بدون بارکد</div>'+missing.map((u,i)=>'<div class="row" style="gap:7px;align-items:center;margin-top:6px;padding:5px 0;border-top:1px solid #f1e8d5"><span class="muted">واحد '+money(i+1)+'</span><button type="button" class="action green small-btn" data-product-id="'+escapeHTML(p.id)+'" data-unit-id="'+escapeHTML(u.id)+'" onclick="startUnitBarcodeManual(this)">اختصاص بارکد</button><button type="button" class="action purple small-btn" data-product-id="'+escapeHTML(p.id)+'" data-unit-id="'+escapeHTML(u.id)+'" onclick="startUnitBarcodeCamera(this)">اسکن بارکد</button></div>').join('')+'</div>').join('');
+ if(!total){host.innerHTML='<div class="good" style="padding:8px 2px">'+(q?'مورد بدون بارکدی با این جست‌وجو پیدا نشد.':'عالی! هیچ واحد موجودیِ بدون بارکدی پیدا نشد.')+'</div>';return;}
+ host.innerHTML='<div class="notice" style="margin-bottom:9px">فقط واحدهایی نمایش داده می‌شوند که هنوز موجود هستند و بارکد ندارند. با ثبت بارکد، این فهرست خودکار به‌روز می‌شود.</div>'+rows.map(({p,missing})=>{
+  const groupKey='unbarcoded:'+encodeURIComponent(String(p.id));
+  return '<details class="stock-type-group stock-unbarcoded-product" data-stock-group="'+groupKey+'"'+(openedGroups.has(groupKey)?' open':'')+'><summary><span>'+escapeHTML(p.name||'بدون نام')+'</span><span class="stock-type-meta">'+escapeHTML(p.category||'بدون دسته')+' · '+money(missing.length)+' واحد بدون بارکد</span></summary><div class="stock-type-rows"><div class="muted"><b>دسته‌بندی:</b> '+escapeHTML(p.category||'بدون دسته')+' | <b>نام مدل کالا:</b> '+escapeHTML(p.name||'—')+' | رنگ: '+escapeHTML(p.color||'بدون رنگ')+' | سایز: '+escapeHTML(p.size||'بدون سایز')+' | طرح: '+escapeHTML(p.print||'—')+' | برند: '+escapeHTML(p.brand||'—')+'</div>'+missing.map((u,i)=>'<div class="row" style="gap:7px;align-items:center;margin-top:6px;padding:5px 0;border-top:1px solid #f1e8d5"><span class="muted">واحد '+money(i+1)+'</span><button type="button" class="action green small-btn" data-product-id="'+escapeHTML(p.id)+'" data-unit-id="'+escapeHTML(u.id)+'" onclick="startUnitBarcodeManual(this)">اختصاص بارکد</button><button type="button" class="action purple small-btn" data-product-id="'+escapeHTML(p.id)+'" data-unit-id="'+escapeHTML(u.id)+'" onclick="startUnitBarcodeCamera(this)">اسکن بارکد</button></div>').join('')+'</div></details>';
+ }).join('');
 }
 function refreshLegacyStockSuggestions(){
  const active=(db?.products||[]).filter(p=>p.active!==false);
