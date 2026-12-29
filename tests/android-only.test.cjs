@@ -74,15 +74,15 @@ test('Windows and cross-device sync surfaces are absent', () => {
 
 test('app version is visible below the Arzan Poosh heading and matches the Android release version', () => {
   assert.equal(pkg.version, '1.0.29');
-  assert.ok(html.includes('نسخه ۱.۰.۲۹'));
-  assert.ok(html.includes('نسخه ۱.۰.۲۹'));
+  assert.ok(html.includes('نسخه ۱.۰.۳۰'));
+  assert.ok(html.includes('نسخه ۱.۰.۳۰'));
   const brandStart = html.indexOf('<div class="app-brand-heading">');
   const titleAt = html.indexOf('<h2>ارزان‌پوش</h2>', brandStart);
   const versionAt = html.indexOf('<span id="appVersionTag"', titleAt);
   const taglineAt = html.indexOf('<small>سیستم یکپارچه مدیریت فروشگاه پوشاک</small>', versionAt);
   assert.ok(brandStart >= 0 && titleAt > brandStart && versionAt > titleAt && taglineAt > versionAt);
   assert.ok(html.includes('#appVersionTag{position:static'));
-  assert.ok(workflow.includes('versionCode') && workflow.includes('versionName=1.0.29'));
+  assert.ok(workflow.includes('versionCode') && workflow.includes('versionName=1.0.30'));
 });
 
 
@@ -118,6 +118,9 @@ test('model/category label and independent model disclosure state are rendered',
   assert.ok(html.includes('نام مدل کالا'));
   assert.ok(html.includes('openedStockGroups.has(modelGroupKey)'));
   assert.ok(html.includes('stock-type-model-preview'));
+  assert.ok(html.includes('رنگ: '));
+  assert.ok(html.includes('سایز: '));
+  assert.ok(html.includes('مشخصات: '));
   assert.ok(html.includes('مدل‌ها: '));
 });
 
