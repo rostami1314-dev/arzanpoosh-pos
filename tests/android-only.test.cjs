@@ -42,6 +42,13 @@ test('Google Drive backup is queued after every successful local save', () => {
   assert.match(html, /addEventListener\('online'/);
 });
 
+test('duplicate barcode warnings include both records for manual review', () => {
+  assert.match(html, /function findDuplicateStockBarcodes\(\)/);
+  assert.match(html, /function describeDuplicateStockBarcodes\(groups\)/);
+  assert.match(html, /بارکد تکراری در انبار پیدا شد/);
+  assert.match(html, /کنترل سراسری پس از همگام‌سازی همه محصولات/);
+});
+
 test('Android Google Drive backup and restore remain available', () => {
   assert.match(html, /async function connectAndBackupDrive\(/);
   assert.match(html, /async function restoreFromDrive\(/);
