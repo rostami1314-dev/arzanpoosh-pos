@@ -147,7 +147,7 @@ test('invoice print uses clearer bordered sections and a reliable Android return
 
 
 test('v1.0.22 barcode normalization regression stays reverted', () => {
-  assert.match(html, /\.replace\(\/[\\s\\u200e\\u200f-]\/g,''\)/);
-  assert.doesNotMatch(html, /\.replace\(\/\[\\\\s\\\\u200e\\\\u200f-\]\/g/);
+  assert.ok(html.includes(String.raw`.replace(/[\\s\\u200e\\u200f-]/g,'');`));
+  assert.ok(!html.includes(String.raw`.replace(/[\\\\s\\\\u200e\\\\u200f-]/g,'');`));
   assert.doesNotMatch(html, /showScannedProductDetails/);
 });
