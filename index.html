@@ -1711,7 +1711,35 @@ function normalizeBarcode(value){
  return String(value??'').trim()
   .replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
   .replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
-  .replace(/[\s\u200e\u200f-]/g,'');
+  .replace(/[\\s\\u200e\\u200f-]/g,'');
+}
+
+/* نمایش یکپارچه مشخصات کامل کالا پس از هر اسکن بارکد */
+function showScannedProductDetails(rawCode,targetId){
+ const code=normalizeBarcode(rawCode);
+ if(!code||!targetId)return null;
+ const unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
+ const p=unit?db.products.find(x=>x.id===unit.productId):db.products.find(x=>normalizeBarcode(x.barcode)===code);
+ if(!p)return null;
+ const fields=[
+  ['دسته‌بندی',p.category],['برند',p.brand],['رنگ',p.color],['سایز',p.size],
+  ['چاپ / مشخصه',p.print],['مدل',p.fit],['جنس پارچه',p.fabric],['توضیحات',p.detail],
+  ['بارکد',unit?.barcode||p.barcode],['قیمت خرید',Number(p.buy)>=0?money(p.buy)+' تومان':''],
+  ['قیمت فروش',Number(p.price)>=0?money(p.price)+' تومان':''],['موجودی فعلی',money(p.stock)+' عدد'],
+  ['حد هشدار',p.min==null?'':money(p.min)+' عدد'],['وضعیت قطعه',unit?.status]
+ ].filter(([label,value])=>value!==undefined&&value!==null&&String(value).trim()!=='');
+ const safeId='scanProductDetails_'+String(targetId).replace(/[^a-zA-Z0-9_-]/g,'_');
+ let host=document.getElementById(safeId);
+ if(!host){
+  const input=$(targetId);
+  if(!input)return p;
+  host=document.createElement('div');host.id=safeId;host.className='scan-product-details';
+  const anchor=input.closest('.row')||input;
+  anchor.insertAdjacentElement('afterend',host);
+ }
+ host.innerHTML='<div class="scan-product-details-title">مشخصات کامل کالای اسکن‌شده</div><b>'+escapeHTML(p.name||'بدون نام')+'</b><div class="scan-product-details-grid">'+fields.map(([label,value])=>'<div><small>'+escapeHTML(label)+'</small><span>'+escapeHTML(String(value))+'</span></div>').join('')+'</div>';
+ host.style.cssText='margin:8px 0;padding:12px;border:1px solid #b7d9c8;border-radius:12px;background:#f3fbf6;color:#173b2b;direction:rtl';
+ return p;
 }
 
 function eanCheck(base){
@@ -3405,6 +3433,7 @@ function scanReturnBarcode(){
  const input=$('returnBarcodeScan'),raw=input.value.trim();if(!raw)return;
  input.value='';
  const code=normalizeBarcode(raw);
+ showScannedProductDetails(code,'returnBarcodeScan');
 
  const unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
  if(unit){
@@ -3526,6 +3555,7 @@ function stopReturnCamera(){
 function inputFocusReturnScanner(){const x=$('returnBarcodeScan');if(x){x.value='';x.focus();}}
 function findReturn(){
  const q=$('returnSearch').value.trim(),code=normalizeBarcode(q);
+ showScannedProductDetails(code,'returnSearch');
 
  let sale=db.sales.find(x=>String(x.invoiceNo)===q||x.id===q),preferredUnitId=null;
  if(!sale){
@@ -3771,6 +3801,7 @@ function resolveExchangeProduct(){
 function selectExchangeScannedBarcode(){
  const input=$('exchangeProductSearch'),raw=String(input?.value||'').trim(),code=normalizeBarcode(raw);
  if(!code)return;
+ showScannedProductDetails(code,'exchangeProductSearch');
  const unit=(db.stockUnits||[]).find(u=>u.status==='available'&&normalizeBarcode(u.barcode)===code);
  let p=unit?db.products.find(x=>x.id===unit.productId&&x.active!==false):null;
  if(!p){const matches=db.products.filter(x=>x.active!==false&&normalizeBarcode(x.barcode)===code);if(matches.length===1)p=matches[0];}
@@ -3793,6 +3824,7 @@ function loadExchangeInvoice(){
 function selectExchangeReturnedBarcode(){
  const input=$('exchangeReturnBarcode'),raw=String(input?.value||'').trim(),code=normalizeBarcode(raw);
  if(!code)return;
+ showScannedProductDetails(code,'exchangeReturnBarcode');
 
  let unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code),sale=null,item=null,unitId=null;
  // شناسه‌های قدیمی فاقد واحد فیزیکی فقط از مسیر سازگاری تاریخی بررسی می‌شوند؛ بارکد واحد جدید دقیقاً به همان قطعه وصل است.
@@ -4273,6 +4305,7 @@ function stopPurchaseReturnCamera(){
 }
 function findPurchaseForReturn(){
  const code=normalizeBarcode($('purchaseReturnBarcode').value||'');if(!code)return;
+ showScannedProductDetails(code,'purchaseReturnBarcode');
 
  const unit=(db.stockUnits||[]).find(u=>normalizeBarcode(u.barcode)===code);
  if(unit){
@@ -4919,6 +4952,7 @@ function prepareRecycleBarcode(queueId){
 }
 function findRecycleBarcode(){
  const code=normalizeBarcode($('recycleBarcode')?.value||'');if(!code)return;
+ showScannedProductDetails(code,'recycleBarcode');
  updateBarcodeRecycleQueue();
  const q=(db.barcodeRecycleQueue||[]).find(x=>normalizeBarcode(x.barcode)===code&&['waiting','ready'].includes(x.status)),host=$('recycleSourceInfo');
  if(!q){recycleSourceUnitId=null;recycleSourceProductId=null;recycleBarcodeValue='';if(host)host.textContent='بارکد در صف بازیافت معتبر پیدا نشد؛ فقط بارکد داخلیِ فروخته‌شده و مرجوع‌نشده قابل بررسی است.';return;}
@@ -5560,6 +5594,7 @@ function handleFieldBarcodeValue(raw){
  stopFieldBarcodeScan();$('fieldBarcodePanel')?.remove();
  const input=$(id);
  if(input){input.value=value;input.dispatchEvent(new Event('input',{bubbles:true}));}
+ showScannedProductDetails(value,id);
  if(id==='sellSearch'){searchSell();}
  else if(id==='returnBarcodeScan')scanReturnBarcode();
  else if(id==='returnSearch')findReturn();
