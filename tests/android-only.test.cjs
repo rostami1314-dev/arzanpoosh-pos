@@ -102,6 +102,7 @@ test('Android build keeps app identity, camera, microphone and Drive authorizati
 });
 
 
+// Regression coverage for the 1.0.26 inventory refinements.
 test('inventory search supports all requested fields and multi-term queries', () => {
   for (const value of ['normalizeInventorySearchText','inventoryProductMatchesQuery','product.name','product.modelName','product.model','product.category','product.color','product.size','product.brand','product.barcode','tokens.every(token=>haystack.includes(token))','جست‌وجوی سراسری']) assert.ok(html.includes(value), 'missing: '+value);
 });
