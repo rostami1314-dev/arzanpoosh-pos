@@ -52,6 +52,9 @@ jobs:
       - name: Install Capacitor
         run: npm ci
 
+      - name: Run automated Android regression tests
+        run: npm test
+
       - name: Run Arzanpoosh pre-release safety checks
         run: node scripts/release-preflight.mjs
 
