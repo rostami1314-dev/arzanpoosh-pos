@@ -12,7 +12,7 @@ const bridge = fs.readFileSync('src/native-biometric.js', 'utf8');
 test('biometric plugin is registered as an isolated native Capacitor plugin', () => {
   assert.match(activity, /registerPlugin\(BiometricAuthPlugin\.class\)/);
   assert.match(plugin, /@CapacitorPlugin\(name = "ArzanPooshBiometric"\)/);
-  assert.match(plugin, /BiometricManager\.Authenticators\.BIOMETRIC_WEAK/);
+  assert.match(plugin, /BiometricManager\.Authenticators\.BIOMETRIC_STRONG/);
   assert.match(plugin, /BiometricPrompt/);
   assert.match(plugin, /setNegativeButtonText\("ورود با رمز برنامه"\)/);
   assert.match(plugin, /onAuthenticationSucceeded/);
