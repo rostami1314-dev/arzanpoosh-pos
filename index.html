@@ -3245,7 +3245,7 @@ function renderSalesMini(){
  <div class="item">فاکتور ${s.invoiceNo} | ${s.dateText} ${s.timeText||''} | ${money(s.total)} ${s.voided?'| باطل‌شده':''}
  <button class="action" onclick="showInvoice('${s.id}')">جزئیات</button>
  <button class="action gray" onclick="printInvoice('${s.id}')">چاپ</button>
- \${s.voided?'':'<button class="action orange" onclick="editSaleItems(\\''+s.id+'\\')">ویرایش اقلام</button><button class="action red" onclick="voidSale(\\''+s.id+'\\')">ابطال فاکتور</button>'}
+ ${s.voided?'':'<button class="action orange" onclick="editSaleItems(\\''+s.id+'\\')">ویرایش اقلام</button><button class="action red" onclick="voidSale(\\''+s.id+'\\')">ابطال فاکتور</button>'}
  </div>`).join('')||'فروشی ثبت نشده';
 }
 async function editSaleItems(id){
