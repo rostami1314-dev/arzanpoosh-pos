@@ -10,6 +10,7 @@ on:
     branches:
       - main
       - feature/manual-barcode-replacement
+      - restore-v21-backup-hardening
 
 permissions:
   contents: read
