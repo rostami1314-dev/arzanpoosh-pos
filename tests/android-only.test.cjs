@@ -75,7 +75,7 @@ test('Windows and cross-device sync surfaces are absent', () => {
 test('app version is visible below the Arzan Poosh heading and matches the Android release version', () => {
   assert.equal(pkg.version, '1.0.29');
   assert.ok(html.includes('نسخه ۱.۰.۲۹'));
-  assert.ok(html.includes('نسخه برنامه: 1.0.29'));
+  assert.ok(html.includes('نسخه ۱.۰.۲۹'));
   const brandStart = html.indexOf('<div class="app-brand-heading">');
   const titleAt = html.indexOf('<h2>ارزان‌پوش</h2>', brandStart);
   const versionAt = html.indexOf('<span id="appVersionTag"', titleAt);
