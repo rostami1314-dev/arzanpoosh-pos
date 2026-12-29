@@ -1,6 +1,11 @@
 package ir.arzanpoosh.store;
 
 import android.content.Context;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.MediaStore;
+import java.io.OutputStream;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -110,6 +115,55 @@ public class BackgroundBackupPlugin extends Plugin {
         } catch (Exception error) {
             call.reject("خواندن نسخه پشتیبان زمان‌بندی‌شده ناموفق بود: " + error.getMessage(), error);
         }
+    }
+
+
+    @PluginMethod
+    public void exportLatestBackup(PluginCall call) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            call.reject("ذخیره مستقیم در پوشه دانلودها در این نسخه اندروید پشتیبانی نمی‌شود.");
+            return;
+        }
+        IO.execute(() -> {
+            Uri createdUri = null;
+            try {
+                File folder = new File(getContext().getFilesDir(), "arzanpoosh-backups");
+                File[] backups = folder.listFiles((dir, name) -> name.startsWith("arzanpoosh-") && name.endsWith(".json"));
+                if (backups == null || backups.length == 0) throw new IllegalStateException("هنوز نسخه پشتیبان زمان‌بندی‌شده‌ای ساخته نشده است.");
+                File latest = backups[0];
+                for (File candidate : backups) if (candidate.lastModified() > latest.lastModified()) latest = candidate;
+                if (!isValidSnapshot(latest)) throw new IllegalStateException("ساختار آخرین نسخه پشتیبان معتبر نیست.");
+                String fileName = "arzanpoosh-background-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(new java.util.Date()) + ".json";
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, fileName);
+                values.put(MediaStore.Downloads.MIME_TYPE, "application/json");
+                values.put(MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/ArzanPoosh");
+                values.put(MediaStore.Downloads.IS_PENDING, 1);
+                createdUri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (createdUri == null) throw new IllegalStateException("ساخت فایل در پوشه دانلودها ناموفق بود.");
+                try (FileInputStream input = new FileInputStream(latest);
+                     OutputStream output = getContext().getContentResolver().openOutputStream(createdUri, "w")) {
+                    if (output == null) throw new IllegalStateException("امکان نوشتن فایل خروجی وجود ندارد.");
+                    byte[] buffer = new byte[32 * 1024];
+                    int count;
+                    while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
+                    output.flush();
+                }
+                ContentValues complete = new ContentValues();
+                complete.put(MediaStore.Downloads.IS_PENDING, 0);
+                getContext().getContentResolver().update(createdUri, complete, null, null);
+                JSObject result = new JSObject();
+                result.put("saved", true);
+                result.put("fileName", fileName);
+                result.put("location", "Downloads/ArzanPoosh");
+                call.resolve(result);
+            } catch (Exception error) {
+                if (createdUri != null) {
+                    try { getContext().getContentResolver().delete(createdUri, null, null); } catch (Exception ignored) {}
+                }
+                call.reject("ذخیره نسخه پشتیبان در پوشه دانلودها ناموفق بود: " + error.getMessage(), error);
+            }
+        });
     }
 
     @PluginMethod
