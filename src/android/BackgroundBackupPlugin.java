@@ -20,7 +20,7 @@ import java.util.concurrent.TimeUnit;
 
 @CapacitorPlugin(name = "BackgroundBackup")
 public class BackgroundBackupPlugin extends Plugin {
-    private static final String WORK_NAME = "arzanpoosh-30-minute-local-backup";
+    private static final String WORK_NAME = "arzanpoosh-six-hour-local-backup";
     private static final ExecutorService IO = Executors.newSingleThreadExecutor();
 
     @Override
