@@ -3316,7 +3316,7 @@ async function editSaleItems(id){
    const customer=db.customers.find(c=>c.name===sale.customer);
    if(customer)customer.debt=Math.max(0,(Number(customer.debt)||0)+(sale.debt-previousDebt));
   }
-  sale.profit=(sale.items||[]).reduce((sum,x)=>sum+(Number(x.price)||0)*(Number(x.qty)||0)-(Number(x.discount)||0)-Number(x.costTotal??((Number(x.buy)||0)*(Number(x.qty)||0))||0),0);
+  sale.profit=(sale.items||[]).reduce((sum,x)=>sum+(Number(x.price)||0)*(Number(x.qty)||0)-(Number(x.discount)||0)-Number(x.costTotal??((Number(x.buy)||0)*(Number(x.qty)||0))),0);
   sale.lastEditedAt=stamp().date;sale.editHistory=Array.isArray(sale.editHistory)?sale.editHistory:[];
   sale.editHistory.push({type:'remove-items',productId:item.id,productName:item.name,qty:removeQty,returnedUnitIds:removedIds,...stamp()});
   log('اصلاح اقلام فاکتور','فاکتور '+sale.invoiceNo+'؛ بازگشت '+removeQty+' عدد '+item.name+' به انبار');
