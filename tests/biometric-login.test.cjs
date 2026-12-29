@@ -36,7 +36,10 @@ test('PIN remains PBKDF2-protected and mandatory when biometric authentication i
   assert.match(html, /iterations:120000/);
   assert.match(html, /async function verifyAppPin/);
   assert.match(html, /async function checkPin/);
-  assert.match(html, /رمز ۴ رقمی ارزان‌پوش را وارد کنید/);
+  assert.match(html, /function submitAppPin/);
+  assert.match(html, /function lockAppScreen/);
+  assert.match(html, /data-pin=/);
+  assert.doesNotMatch(html, /prompt\('رمز ۴ رقمی ارزان‌پوش را وارد کنید'\)/);
   assert.match(html, /failedPinAttempts/);
   assert.match(html, /pinLockUntil/);
 });
