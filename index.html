@@ -5138,29 +5138,34 @@ async function backupRecords(){
 }
 async function createLocalBackup(force=false,alreadySaved=false){
  if(window.backupRunPromise)return window.backupRunPromise;
- window.backupRunPromise=Promise.resolve().then(async()=>{
+ // اجرای مستقیم async به‌جای زنجیره Promise.resolve().then().catch().finally()
+ // برای سازگاری بیشتر با WebView اندروید و پاک‌سازی قطعی قفل عملیات.
+ const run=(async()=>{
   if(!alreadySaved&&!save())throw Error('ذخیره اطلاعات اصلی ناموفق بود');
   await flushPrimarySaves();
   const d=await openBackupDB();
-  const createdAt=new Date().toISOString(),backupData=JSON.stringify(db),record={id:createdAt,day:today(),createdAt,data:backupData,checksum:await backupSha256(backupData),checksumAlgorithm:'SHA-256'};
-  await new Promise((resolve,reject)=>{
-   const tx=d.transaction('scheduledBackups','readwrite'),store=tx.objectStore('scheduledBackups');
-   store.put(record);
-   const get=store.getAll();
-   get.onsuccess=()=>{const rows=(get.result||[]).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));rows.slice(28).forEach(x=>store.delete(x.id));};
-   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('ذخیره پشتیبان ناموفق بود'));tx.onabort=()=>reject(tx.error||Error('ذخیره پشتیبان لغو شد'));
-  });
-  d.close();
-  backupReady=true;
-  const status=$('backupAutoStatus');
-  if(status)status.textContent='آخرین پشتیبان خودکار: '+dateText(new Date())+'، ساعت '+timeText(new Date())+'؛ حداکثر ۲۸ نسخه (حدود ۱۴ ساعت با فاصله ۳۰ دقیقه) در حافظه دستگاه نگهداری می‌شود.';
-  return record;
- })().catch(e=>{
+  try{
+   const createdAt=new Date().toISOString(),backupData=JSON.stringify(db),record={id:createdAt,day:today(),createdAt,data:backupData,checksum:await backupSha256(backupData),checksumAlgorithm:'SHA-256'};
+   await new Promise((resolve,reject)=>{
+    const tx=d.transaction('scheduledBackups','readwrite'),store=tx.objectStore('scheduledBackups');
+    store.put(record);
+    const get=store.getAll();
+    get.onsuccess=()=>{const rows=(get.result||[]).sort((a,b)=>String(b.createdAt).localeCompare(String(a.createdAt)));rows.slice(28).forEach(x=>store.delete(x.id));};
+    tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||Error('ذخیره پشتیبان ناموفق بود'));tx.onabort=()=>reject(tx.error||Error('ذخیره پشتیبان لغو شد'));
+   });
+   backupReady=true;
+   const status=$('backupAutoStatus');
+   if(status)status.textContent='آخرین پشتیبان خودکار: '+dateText(new Date())+'، ساعت '+timeText(new Date())+'؛ حداکثر ۲۸ نسخه (حدود ۱۴ ساعت با فاصله ۳۰ دقیقه) در حافظه دستگاه نگهداری می‌شود.';
+   return record;
+  }finally{try{d.close();}catch(e){}}
+ })();
+ window.backupRunPromise=run;
+ try{return await run;}
+ catch(e){
   const status=$('backupAutoStatus');
   if(status)status.textContent='پشتیبان‌گیری خودکار انجام نشد: '+(e.message||'خطای ذخیره‌سازی')+'؛ فایل JSON را دانلود کنید.';
   throw e;
- }).finally(()=>{window.backupRunPromise=null;});
- return window.backupRunPromise;
+ }finally{window.backupRunPromise=null;}
 }
 async function autoBackupAfterSave(){
  // پس از هر ذخیره موفق، snapshot آماده در فایل خصوصی گوشی به‌روز می‌شود؛ آرشیو مستقل هر ۳۰ دقیقه ساخته می‌شود.
