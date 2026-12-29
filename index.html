@@ -621,7 +621,7 @@ th{background:#edf4e9!important;color:#17452e!important}
 <body>
 
 <header>
-<span id="appVersionTag" aria-label="نسخه برنامه">نسخه ۱.۰.۱۷</span>
+<span id="appVersionTag" aria-label="نسخه برنامه">نسخه ۱.۰.۱۸</span>
 <img class="app-brand-logo" src="./assets/arzanpoosh-icon.svg" alt="Arzan Poosh" width="72" height="72" style="display:block;width:72px;height:72px;object-fit:contain;margin:0 auto 6px;border-radius:17px;box-shadow:0 4px 14px #061d1238">
 <h2>ارزان‌پوش</h2>
 <small>سیستم یکپارچه مدیریت فروشگاه پوشاک</small>
@@ -3245,8 +3245,89 @@ function renderSalesMini(){
  <div class="item">فاکتور ${s.invoiceNo} | ${s.dateText} ${s.timeText||''} | ${money(s.total)} ${s.voided?'| باطل‌شده':''}
  <button class="action" onclick="showInvoice('${s.id}')">جزئیات</button>
  <button class="action gray" onclick="printInvoice('${s.id}')">چاپ</button>
- ${s.voided?'':'<button class="action red" onclick="voidSale(\''+s.id+'\')">ابطال فاکتور</button>'}
+ \${s.voided?'':'<button class="action orange" onclick="editSaleItems(\\''+s.id+'\\')">ویرایش اقلام</button><button class="action red" onclick="voidSale(\\''+s.id+'\\')">ابطال فاکتور</button>'}
  </div>`).join('')||'فروشی ثبت نشده';
+}
+async function editSaleItems(id){
+ const sale=db.sales.find(x=>x.id===id);
+ if(!sale||sale.voided)return;
+ if(sale.exchangeId)return alert('فاکتور مرتبط با تعویض کالا از این بخش قابل ویرایش نیست.');
+ if((db.returns||[]).some(r=>r.saleId===id))return alert('این فاکتور سابقه مرجوعی دارد؛ برای جلوگیری از مغایرت امکان ویرایش مستقیم وجود ندارد.');
+ if(!Array.isArray(sale.items)||!sale.items.length)return alert('اقلام این فاکتور قابل ویرایش نیستند.');
+ const lines=sale.items.map((item,index)=>(index+1)+' - '+(item.name||'کالا')+' | '+(item.color||'')+' | سایز '+(item.size||'-')+' | تعداد '+(item.qty||0)).join('\n');
+ const selected=prompt('شماره کالای اشتباه را وارد کن تا از فاکتور حذف و به انبار برگردانده شود:\n'+lines,'1');
+ if(selected===null)return;
+ const index=Number(String(selected).trim());
+ if(!Number.isInteger(index)||index<1||index>sale.items.length)return alert('شماره قلم معتبر نیست.');
+ const item=sale.items[index-1],qty=Number(item.qty)||0;
+ if(!Array.isArray(item.unitIds)||item.unitIds.length!==qty)return alert('شناسه واحدهای این قلم کامل نیست؛ برای جلوگیری از مغایرت، ویرایش انجام نشد.');
+ const removeRaw=prompt('چند عدد از این کالا به انبار برگردد؟ (حداکثر '+qty+')',String(qty));
+ if(removeRaw===null)return;
+ const removeQty=Number(String(removeRaw).trim());
+ if(!Number.isInteger(removeQty)||removeQty<1||removeQty>qty)return alert('تعداد واردشده معتبر نیست.');
+ const removedIds=item.unitIds.slice(0,removeQty);
+ const units=removedIds.map(unitId=>(db.stockUnits||[]).find(u=>u.id===unitId));
+ if(units.some(u=>!u||u.status!=='sold'))return alert('وضعیت یکی از بارکدهای فروخته‌شده معتبر نیست؛ هیچ تغییری انجام نشد.');
+ if(!confirm('تأیید می‌کنی '+removeQty+' عدد از «'+item.name+'» از فاکتور '+sale.invoiceNo+' حذف و به موجودی انبار برگردد؟\nمبلغ پرداختی/روش پرداخت تغییر نمی‌کند.'))return;
+ const snapshot=JSON.stringify(db);
+ try{
+  const removedCost=units.reduce((sum,u,j)=>sum+Math.max(0,Number(u.unitCost??(item.unitCosts||[])[j]??item.buy??0)),0);
+  units.forEach((unit,j)=>{
+   cancelBarcodeRecycleForUnits([unit.id],'اصلاح فاکتور '+sale.invoiceNo);
+   const cost=Math.max(0,Number(unit.unitCost??(item.unitCosts||[])[j]??item.buy??0));
+   const lot=(db.inventoryLots||[]).find(x=>x.id===unit.purchaseLotId);
+   if(lot)lot.qty=(Number(lot.qty)||0)+1;
+   else addInventoryLot(db.products.find(p=>p.id===item.id),1,cost,'بازگشت بابت اصلاح فاکتور');
+   unit.status='available';unit.saleId=null;unit.soldAt=null;
+  });
+  const product=db.products.find(p=>p.id===item.id);
+  if(!product)throw Error('کالای اصلی در انبار پیدا نشد.');
+  product.stock=(Number(product.stock)||0)+removeQty;
+  addStockMovement(product,removeQty,'اصلاح فاکتور','بازگشت '+removeQty+' عدد بابت اصلاح فاکتور '+sale.invoiceNo,sale.invoiceNo);
+  const oldQty=qty,oldDiscount=Math.max(0,Number(item.discount)||0);
+  const removedDiscount=removeQty===oldQty?oldDiscount:Math.round(oldDiscount*removeQty/oldQty);
+  const keepQty=oldQty-removeQty;
+  if(keepQty===0)sale.items.splice(index-1,1);
+  else{
+   item.qty=keepQty;
+   item.unitIds=item.unitIds.slice(removeQty);
+   item.unitBarcodes=(item.unitBarcodes||[]).slice(removeQty);
+   item.unitCosts=(item.unitCosts||[]).slice(removeQty);
+   item.discount=Math.max(0,oldDiscount-removedDiscount);
+   const byLot=new Map();
+   item.unitIds.forEach((unitId,j)=>{
+    const u=(db.stockUnits||[]).find(x=>x.id===unitId);
+    const key=u?.purchaseLotId||'fallback';
+    const cost=Math.max(0,Number(u?.unitCost??item.unitCosts[j]??item.buy??0));
+    const prev=byLot.get(key)||{lotId:key,qty:0,unitCost:cost};prev.qty++;byLot.set(key,prev);
+   });
+   item.costAllocations=[...byLot.values()];
+   item.costTotal=item.unitCosts.length?item.unitCosts.reduce((a,v)=>a+(Number(v)||0),0):Math.max(0,Number(item.costTotal)||0)-removedCost;
+   item.buy=item.costTotal/keepQty;item.unitCost=item.buy;
+   item.barcode=item.unitBarcodes[0]||item.barcode;
+  }
+  sale.subtotal=(sale.items||[]).reduce((sum,x)=>sum+(Number(x.price)||0)*(Number(x.qty)||0),0);
+  sale.discount=(sale.items||[]).reduce((sum,x)=>sum+(Number(x.discount)||0),0);
+  sale.total=Math.max(0,sale.subtotal-sale.discount);
+  const previousDebt=Math.max(0,Number(sale.debtRemaining??sale.debt)||0);
+  sale.debt=Math.max(0,sale.total-(Number(sale.paid)||0));
+  sale.debtRemaining=sale.debt;
+  if(sale.customer&&previousDebt!==sale.debt){
+   const customer=db.customers.find(c=>c.name===sale.customer);
+   if(customer)customer.debt=Math.max(0,(Number(customer.debt)||0)+(sale.debt-previousDebt));
+  }
+  sale.profit=(sale.items||[]).reduce((sum,x)=>sum+(Number(x.price)||0)*(Number(x.qty)||0)-(Number(x.discount)||0)-Number(x.costTotal??((Number(x.buy)||0)*(Number(x.qty)||0))||0),0);
+  sale.lastEditedAt=stamp().date;sale.editHistory=Array.isArray(sale.editHistory)?sale.editHistory:[];
+  sale.editHistory.push({type:'remove-items',productId:item.id,productName:item.name,qty:removeQty,returnedUnitIds:removedIds,...stamp()});
+  log('اصلاح اقلام فاکتور','فاکتور '+sale.invoiceNo+'؛ بازگشت '+removeQty+' عدد '+item.name+' به انبار');
+  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
+  if(!await commitCriticalMutation(snapshot,'اصلاح فاکتور'))return;
+  refresh();
+  alert('فاکتور اصلاح شد و '+removeQty+' عدد به موجودی انبار برگشت. مبلغ پرداختی تغییر نکرد.');
+ }catch(error){
+  db=JSON.parse(snapshot);normalizeDB();refresh();
+  alert('اصلاح انجام نشد و اطلاعات قبلی حفظ شد: '+(error?.message||'خطای نامشخص'));
+ }
 }
 async function voidSale(id){
  const sale=db.sales.find(x=>x.id===id);
