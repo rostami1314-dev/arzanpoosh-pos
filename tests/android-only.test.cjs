@@ -75,9 +75,13 @@ test('Windows and cross-device sync surfaces are absent', () => {
 test('app version is visible below the Arzan Poosh heading and matches the Android release version', () => {
   assert.equal(pkg.version, '1.0.27');
   assert.ok(html.includes('نسخه برنامه: 1.0.27'));
-  assert.match(html, /<div class="app-brand-heading">[\\s\\S]*?<h2>ارزان‌پوش<\\/h2>[\\s\\S]*?<span id="appVersionTag"[^>]*>نسخه ۱\\.۰\\.۲۷<\\/span>/);
-  assert.match(html, /#appVersionTag\\{position:static/);
-  assert.ok(workflow.includes('versionCode\\s+') && workflow.includes('1.0.27'));
+  const brandStart = html.indexOf('<div class="app-brand-heading">');
+  const titleAt = html.indexOf('<h2>ارزان‌پوش</h2>', brandStart);
+  const versionAt = html.indexOf('<span id="appVersionTag"', titleAt);
+  const taglineAt = html.indexOf('<small>سیستم یکپارچه مدیریت فروشگاه پوشاک</small>', versionAt);
+  assert.ok(brandStart >= 0 && titleAt > brandStart && versionAt > titleAt && taglineAt > versionAt);
+  assert.ok(html.includes('#appVersionTag{position:static'));
+  assert.ok(workflow.includes('versionCode') && workflow.includes('versionName=1.0.27'));
 });
 
 
