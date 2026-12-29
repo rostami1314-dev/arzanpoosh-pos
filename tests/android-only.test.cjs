@@ -79,7 +79,7 @@ test('app version is visible below the Arzan Poosh heading and matches the Andro
   const brandStart = html.indexOf('<div class="app-brand-heading">');
   const titleAt = html.indexOf('<h2>ارزان‌پوش</h2>', brandStart);
   const versionAt = html.indexOf('<span id="appVersionTag"', titleAt);
-  const taglineAt = html.indexOf('<small>سیستم یکپارچه مدیریت فروشگاه پوشاک</small>', versionAt);
+  const taglineAt = html.indexOf('<small>مدیریت هوشمند فروشگاه پوشاک</small>', versionAt);
   assert.ok(brandStart >= 0 && titleAt > brandStart && versionAt > titleAt && taglineAt > versionAt);
   assert.ok(html.includes('#appVersionTag{position:static'));
   assert.ok(workflow.includes('versionCode') && workflow.includes('versionName=1.0.30'));
