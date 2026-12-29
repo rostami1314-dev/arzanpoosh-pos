@@ -746,6 +746,16 @@ header:after{
  #liveClock .clock-date{font-size:clamp(8px,2.3vw,10px)!important}
  #liveClock .clock-zone{font-size:7px!important}
 }
+/* جلوگیری از فشردگی و روی‌هم‌افتادن نوشته‌های سربرگ در نمایشگرهای باریک */
+.app-brand-heading{min-width:0!important}
+.app-brand-heading h2{max-width:100%;overflow:hidden;text-overflow:clip}
+.app-brand-heading small{max-width:100%;min-width:0;overflow-wrap:break-word;word-break:normal}
+#liveClock{flex-shrink:0;min-width:0}
+@media(max-width:600px){
+ .app-brand-heading{min-width:0!important}
+ .app-brand-heading h2{font-size:clamp(15px,4.5vw,20px)!important}
+ .app-brand-heading small{font-size:clamp(8px,2.2vw,10px)!important;line-height:1.5!important}
+}
 @media(max-width:350px){
  header{padding-inline:7px!important;gap:5px!important}
  .app-brand-heading{grid-template-columns:minmax(0,1fr) 38px!important;column-gap:5px!important}
