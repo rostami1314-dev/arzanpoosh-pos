@@ -26,7 +26,23 @@ public class BackgroundBackupPlugin extends Plugin {
     @Override
     public void load() {
         super.load();
+        recoverSnapshotFiles(getContext());
         schedule(getContext());
+    }
+
+    private static void recoverSnapshotFiles(Context context) {
+        File target = new File(context.getFilesDir(), "arzanpoosh-backup-latest.json");
+        File previous = new File(context.getFilesDir(), "arzanpoosh-backup-latest.previous");
+        File temp = new File(context.getFilesDir(), "arzanpoosh-backup-latest.tmp");
+        if ((!target.isFile() || target.length() == 0) && previous.isFile() && previous.length() > 0) {
+            if (target.exists()) target.delete();
+            if (!previous.renameTo(target)) {
+                throw new IllegalStateException("بازیابی snapshot قبلی پس از توقف ناگهانی ناموفق بود.");
+            }
+        } else if (target.isFile() && target.length() > 0 && previous.exists()) {
+            previous.delete();
+        }
+        if (temp.exists()) temp.delete();
     }
 
     private static void schedule(Context context) {
@@ -89,6 +105,7 @@ public class BackgroundBackupPlugin extends Plugin {
         }
         IO.execute(() -> {
             try {
+                recoverSnapshotFiles(getContext());
                 File target = new File(getContext().getFilesDir(), "arzanpoosh-backup-latest.json");
                 File temp = new File(getContext().getFilesDir(), "arzanpoosh-backup-latest.tmp");
                 try (FileOutputStream output = new FileOutputStream(temp)) {
