@@ -848,7 +848,7 @@ header:after{
  <div id="devicePermissionStatus" class="muted" aria-live="polite">هنوز دسترسی بررسی نشده است.</div>
 </section>
 
-<div id="invoiceOverlay" class="invoice-overlay no-print" role="dialog" aria-modal="true" aria-label="جزئیات فاکتور" style="display:none"><div class="invoice-dialog"><div class="invoice-dialog-head"><strong>جزئیات فاکتور فروش</strong><button class="action gray" type="button" onclick="closeInvoice()">بازگشت به برنامه ✕</button></div><div id="invoiceDetailContent"></div><div class="invoice-dialog-actions"><button class="action green" type="button" onclick="printInvoice(currentInvoiceId)">🖨 چاپ فاکتور</button><button class="action gray" type="button" onclick="closeInvoice()">بازگشت به برنامه</button></div></div></div>
+<div id="priceCalcModal" class="no-print" style="display:none;position:fixed;inset:0;z-index:12000;background:#0f172a99;align-items:center;justify-content:center;padding:16px" role="dialog" aria-modal="true" aria-label="ماشین حساب قیمت"><div style="width:min(360px,100%);background:#fff;border-radius:16px;padding:16px"><h3>ماشین‌حساب قیمت</h3><input id="priceCalcDisplay" type="text" readonly dir="ltr" style="font-size:24px;text-align:left"><div class="grid3"><button type="button" class="action gray" data-price-key="7">7</button><button type="button" class="action gray" data-price-key="8">8</button><button type="button" class="action gray" data-price-key="9">9</button><button type="button" class="action gray" data-price-key="4">4</button><button type="button" class="action gray" data-price-key="5">5</button><button type="button" class="action gray" data-price-key="6">6</button><button type="button" class="action gray" data-price-key="1">1</button><button type="button" class="action gray" data-price-key="2">2</button><button type="button" class="action gray" data-price-key="3">3</button><button type="button" class="action gray" data-price-key="0">0</button><button type="button" class="action gray" data-price-key="00">00</button><button type="button" class="action gray" data-price-key="+">+</button><button type="button" class="action gray" data-price-key="−">−</button><button type="button" class="action gray" data-price-key="×">×</button><button type="button" class="action gray" data-price-key="÷">÷</button><button type="button" class="action gray" data-price-key="⌫">⌫</button><button type="button" class="action gray" data-price-key="C">C</button></div><div class="row"><button type="button" class="action green" id="priceCalcConfirm">تأیید قیمت</button><button type="button" class="action gray" id="priceCalcCancel">انصراف</button></div></div></div><div id="invoiceOverlay" class="invoice-overlay no-print" role="dialog" aria-modal="true" aria-label="جزئیات فاکتور" style="display:none"><div class="invoice-dialog"><div class="invoice-dialog-head"><strong>جزئیات فاکتور فروش</strong><button class="action gray" type="button" onclick="closeInvoice()">بازگشت به برنامه ✕</button></div><div id="invoiceDetailContent"></div><div class="invoice-dialog-actions"><button class="action green" type="button" onclick="printInvoice(currentInvoiceId)">🖨 چاپ فاکتور</button><button class="action gray" type="button" onclick="closeInvoice()">بازگشت به برنامه</button></div></div></div>
 
 <main>
 
@@ -861,7 +861,7 @@ header:after{
 <div class="dash-metrics">
  <div class="dash-metric primary"><span>فروش خالص امروز</span><b id="dSales">۰</b><small>پس از کسر مرجوعی</small></div>
  <div class="dash-metric"><span>دریافتی امروز</span><b id="dPaid">۰</b><small>پرداخت‌های ثبت‌شده</small></div>
- <div class="dash-metric"><span>سود ناخالص</span><b id="dProfit">۰</b><small>قبل از هزینه‌ها</small></div>
+ <div class="dash-metric"><span>سود ناخالص</span><b id="dProfit">۰</b><small id="dProfitPercent">درصد سود: —</small><small>قبل از هزینه‌ها</small></div>
  <div class="dash-metric"><span>سود پس از هزینه</span><b id="dNet">۰</b><small>سود خالص عملیاتی</small></div>
  <div class="dash-metric"><span>تعداد فاکتور</span><b id="dInvoices">۰</b><small>فاکتورهای امروز</small></div>
  <div class="dash-metric"><span>هزینه امروز</span><b id="dExpenses">۰</b><small>هزینه‌های ثبت‌شده</small></div>
@@ -919,7 +919,14 @@ header:after{
 <input type="hidden" id="pId">
 <input type="hidden" id="pModelId">
 <label>نام مدل کالا</label>
-<input id="pName" data-autocomplete-list="productNameOptions" autocomplete="off" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن"><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("pName");if(n)n.addEventListener("input",()=>{const host=document.getElementById("singleVariantRows");if(!host)return;const shouldUseChildGrid=typeof isChildClothingSizeGrid==="function"&&isChildClothingSizeGrid();const isChildGrid=host.dataset.layout==="child-grid";if(shouldUseChildGrid!==isChildGrid)renderSingleEntryLayout();});});</script>
+<input id="pName" data-autocomplete-list="productNameOptions" autocomplete="off" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن"><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("pName");if(n)n.addEventListener("input",()=>{const host=document.getElementById("singleVariantRows");if(!host)return;const shouldUseChildGrid=typeof isChildClothingSizeGrid==="function"&&isChildClothingSizeGrid();const isChildGrid=host.dataset.layout==="child-grid";if(shouldUseChildGrid!==isChildGrid)renderSingleEntryLayout();});});let priceCalcTarget=null,priceCalcExpression='0';
+function priceFieldValue(el){return Number(String(el?.value??'').replace(/[٬,\s]/g,'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))||0;}
+function openPriceCalculator(el){priceCalcTarget=el;priceCalcExpression=String(el.value||'0');$('priceCalcDisplay').value=priceCalcExpression;$('priceCalcModal').style.display='flex';}
+function closePriceCalculator(){$('priceCalcModal').style.display='none';priceCalcTarget=null;}
+document.addEventListener('focusin',event=>{const el=event.target;if(el?.matches?.('#pBuy,#pPrice,#bulkGroup1Buy,#bulkGroup1Sell,#bulkGroup2Buy,#bulkGroup2Sell,#bulkGroup3Buy,#bulkGroup3Sell')){el.setAttribute('inputmode','none');openPriceCalculator(el);}});
+document.addEventListener('click',event=>{const b=event.target.closest?.('[data-price-key]');if(!b)return;const k=b.dataset.priceKey;if(k==='C')priceCalcExpression='0';else if(k==='⌫')priceCalcExpression=priceCalcExpression.length>1?priceCalcExpression.slice(0,-1):'0';else priceCalcExpression=priceCalcExpression==='0'?k:priceCalcExpression+k;$('priceCalcDisplay').value=priceCalcExpression;});
+$('priceCalcCancel')?.addEventListener('click',closePriceCalculator);
+$('priceCalcConfirm')?.addEventListener('click',()=>{try{const e=priceCalcExpression.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');if(!/^[0-9.\s+*/-]+$/.test(e))throw Error();const p=e.match(/[0-9]+(?:\.[0-9]+)?|[+*/-]/g)||[];let v=Number(p[0]);for(let i=1;i<p.length;i+=2){const n=Number(p[i+1]);if(!Number.isFinite(n))throw Error();if(p[i]==='+')v+=n;else if(p[i]==='-')v-=n;else if(p[i]==='*')v*=n;else if(p[i]==='/'){if(!n)throw Error();v/=n;}}if(!Number.isSafeInteger(v)||v<0||!priceCalcTarget)throw Error();priceCalcTarget.value=String(v);priceCalcTarget.dispatchEvent(new Event('input',{bubbles:true}));closePriceCalculator();}catch(e){alert('عبارت معتبر نیست؛ حاصل باید عدد صحیح و غیرمنفی باشد.');}});</script>
 <div id="pantsFitWrap" style="margin:10px 0">
 <label for="pFit">مدل شلوار (برای شلوار لی و شلوار)</label>
 <input id="pFit" list="pFitOptions" placeholder="مدل شلوار را بنویس یا از پیشنهادها انتخاب کن" autocomplete="off">
@@ -1349,7 +1356,7 @@ header:after{
 <div class="stat">فروش خالص<b id="rSales">۰</b></div>
 <div class="stat">دریافتی فروش<b id="rPaid">۰</b></div>
 <div class="stat">بدهی جدید<b id="rDebt">۰</b></div>
-<div class="stat">سود ناخالص<b id="rProfit">۰</b></div>
+<div class="stat">سود ناخالص<b id="rProfit">۰</b><small id="rProfitPercent">درصد سود: —</small></div>
 <div class="stat">هزینه‌ها<b id="rExpense">۰</b></div>
 <div class="stat">سود پس از هزینه<b id="rNet">۰</b></div>
 </div>
@@ -2462,7 +2469,7 @@ async function saveProduct(fromVoice=false){
 
  let stock=num($('pStock').value);
  let minStock=num($('pMin').value);
- let buy=Number($('pBuy').value||0), price=Number($('pPrice').value||0);
+ let buy=priceFieldValue($('pBuy')), price=priceFieldValue($('pPrice'));
  if(!Number.isInteger(stock)||stock<0||!Number.isInteger(minStock)||minStock<0)
   return fromVoice?(voiceSay('موجودی و حد هشدار باید عدد صحیح و غیرمنفی باشند؛ کالا ثبت نشد.'),false):alert('موجودی و حد هشدار باید عدد صحیح و غیرمنفی باشند');
  if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(price)||price<0)
@@ -2606,7 +2613,7 @@ function readBulkSizeGroups(){
   const colors=splitBulkValues($('bulkGroup'+n+'Colors').value);
   if(!sizes.length&&!colors.length)continue;
   if(!sizes.length||!colors.length)throw new Error('برای گروه '+n+' هم سایز و هم رنگ را وارد کن.');
-  const buy=Number($('bulkGroup'+n+'Buy').value),sell=Number($('bulkGroup'+n+'Sell').value),qty=Number($('bulkGroup'+n+'Qty').value);
+  const buy=priceFieldValue($('bulkGroup'+n+'Buy')),sell=priceFieldValue($('bulkGroup'+n+'Sell')),qty=Number($('bulkGroup'+n+'Qty').value);
   if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(sell)||sell<0)throw new Error('قیمت خرید و فروش گروه '+n+' باید عدد صحیح و غیرمنفی باشد.');
   if(!Number.isInteger(qty)||qty<0)throw new Error('تعداد گروه '+n+' باید عدد صحیح و غیرمنفی باشد.');
   groups.push({group:n,sizes,colors,buy,sell,qty});
@@ -3710,7 +3717,7 @@ function invoiceMarkup(s){
   const net=gross-discount;
   const cost=Number(i.costTotal??((i.buy??i.originalCost??0)*Number(i.qty||0)));
   const profit=net-cost;
-  return `<tr><td>${index+1}</td><td>${escapeHTML(i.name||'-')}</td><td>${escapeHTML(category)}</td><td>${escapeHTML(brand)}</td><td>${escapeHTML(print||'-')}</td><td>${escapeHTML(characteristic||'-')}</td><td>${escapeHTML(i.color||'-')}</td><td>${escapeHTML(i.size||'-')}</td><td>${escapeHTML(i.barcode||'-')}</td><td>${money(i.qty)}</td><td>${money(i.buy??i.originalCost??0)}</td><td>${money(i.price)}</td><td>${money(discount)}</td><td>${money(net)}</td><td class="invoice-profit">${money(profit)}</td></tr>`;
+  return `<tr><td>${index+1}</td><td>${escapeHTML(i.name||'-')}</td><td>${escapeHTML(category)}</td><td>${escapeHTML(brand)}</td><td>${escapeHTML(print||'-')}</td><td>${escapeHTML(characteristic||'-')}</td><td>${escapeHTML(i.color||'-')}</td><td>${escapeHTML(i.size||'-')}</td><td>${(Array.isArray(i.unitBarcodes)&&i.unitBarcodes.length?i.unitBarcodes:[i.barcode].filter(Boolean)).map(code=>escapeHTML(code)).join('<br>')||'-'}</td><td>${money(i.qty)}</td><td>${money(i.buy??i.originalCost??0)}</td><td>${money(i.price)}</td><td>${money(discount)}</td><td>${money(net)}</td><td class="invoice-profit">${money(profit)}<small style="display:block">${cost>0?(profit/cost*100).toFixed(1)+'٪':'—'}</small></td></tr>`;
  }).join('');
  const type=invoicePaymentLabel(s);
  return `<div class="invoice-meta-grid">
@@ -5103,6 +5110,8 @@ function renderHome(){
  $('dSales').textContent=money(Math.max(0,sales));
  $('dPaid').textContent=money(Math.max(0,paid));
  $('dProfit').textContent=money(profit);
+  const todayCost=ss.reduce((sum,sale)=>sum+(sale.items||[]).reduce((v,item)=>v+Number(item.costTotal??((item.buy??item.originalCost??0)*(Number(item.qty)||0))),0),0);
+  $('dProfitPercent').textContent='درصد سود: '+(todayCost>0?(profit/todayCost*100).toFixed(1)+'٪':'—');
  $('dInvoices').textContent=money(ss.length);
  $('dDebt').textContent=money(db.customers.reduce((a,c)=>a+(Number(c.debt)||0),0));
  $('dStock').textContent=money(stockItems.reduce((a,p)=>a+(Number(p.stock)||0),0));
@@ -5310,6 +5319,8 @@ function renderReports(){
  const outstanding=arr.reduce((a,s)=>a+(Number.isFinite(s.debtRemaining)?Math.max(0,s.debtRemaining):Math.max(0,(Number(s.debt)||0)-returns.filter(r=>r.saleId===s.id).reduce((v,r)=>v+(Number(r.debtReduction)||0),0))),0);
  $('rDebt').textContent=money(outstanding);
  $('rProfit').textContent=money(profit);
+  const reportCost=arr.reduce((sum,sale)=>sum+(sale.items||[]).reduce((v,item)=>v+Number(item.costTotal??((item.buy??item.originalCost??0)*(Number(item.qty)||0))),0),0);
+  $('rProfitPercent').textContent='درصد سود: '+(reportCost>0?(profit/reportCost*100).toFixed(1)+'٪':'—');
  $('rExpense').textContent=money(expenses);
  $('rNet').textContent=money(profit-expenses);
 
@@ -5330,16 +5341,17 @@ function renderReports(){
  returns.forEach(r=>{const key=r.saleId+'|'+r.productId;const old=returnsByItem.get(key)||{qty:0,profit:0};old.qty+=Number(r.qty)||0;old.profit+=Number(r.profitImpact)||0;returnsByItem.set(key,old);});
  arr.forEach(s=>(s.items||[]).forEach(i=>{
   let k=i.name+' / '+(i.color||'')+' / '+(i.size||'');
-  if(!totals[k])totals[k]={qty:0,profit:0};
+  if(!totals[k])totals[k]={qty:0,profit:0,cost:0};
   const returned=returnsByItem.get(s.id+'|'+i.id)||{qty:0,profit:0};
   totals[k].qty+=Math.max(0,i.qty-returned.qty);
   const gross=(i.price*i.qty)-(i.discount||0)-(i.buy*i.qty);
   totals[k].profit+=gross-returned.profit;
+   totals[k].cost+=Number(i.costTotal??((i.buy??i.originalCost??0)*Number(i.qty||0)));
  }));
 
- $('productProfits').innerHTML='<table><tr><th>کالا / تنوع</th><th>تعداد</th><th>سود تخمینی</th></tr>'+
+ $('productProfits').innerHTML='<table><tr><th>کالا / تنوع</th><th>تعداد</th><th>سود تخمینی</th><th>درصد سود</th></tr>'+
  Object.entries(totals).map(([k,v])=>
- `<tr><td>${escapeHTML(k)}</td><td>${money(v.qty)}</td><td>${money(v.profit)}</td></tr>`
+ `<tr><td>${escapeHTML(k)}</td><td>${money(v.qty)}</td><td>${money(v.profit)}</td><td>${v.cost>0?(v.profit/v.cost*100).toFixed(1)+'٪':'—'}</td></tr>`
  ).join('')+'</table>';
 }
 function renderAudit(){
