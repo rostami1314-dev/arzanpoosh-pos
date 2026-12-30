@@ -2009,41 +2009,24 @@ async function runPosAutomaticDiagnostics(){
  if(!savePosConnectionSettings())return;
  const config=db.settings.posConnection||{};
  if(!config.port)return alert('ابتدا پورت PC-POS را شناسایی و ذخیره کنید.');
- if(String(config.protocol).toUpperCase()!=='SSP1126')return alert('آزمون خودکار کامل مخصوص پروتکل SSP1126 است.');
+ if(String(config.protocol).toUpperCase()!=='SSP1126')return alert('آزمون خودکار مخصوص پروتکل SSP1126 است.');
  const status=$('posConnectionStatus');
  const show=(message,kind='')=>{if(status){status.textContent=message;status.className='notice '+kind;}};
  const report={at:new Date().toISOString(),host:config.host,port:Number(config.port),financial:false};
  try{
-  if(!window.ArzanPooshPos?.testConnection||!window.ArzanPooshPos?.ssp1126ConnectionTest||!window.ArzanPooshPos?.authorizedOperations)throw Error('یکی از ماژول‌های آزمون کارت‌خوان در این نسخه موجود نیست.');
-  show('مرحله ۱ از ۳: بررسی دسترسی شبکه؛ هیچ درخواست مالی ارسال نمی‌شود...');
+  if(!window.ArzanPooshPos?.testConnection||!window.ArzanPooshPos?.authorizedOperations)throw Error('ماژول آزمون شبکه یا استعلام SSP1126 در این نسخه موجود نیست.');
+  show('مرحله ۱ از ۲: بررسی دسترسی شبکه؛ هیچ درخواست مالی ارسال نمی‌شود...');
   report.network=await window.ArzanPooshPos.testConnection({host:config.host,port:Number(config.port)});
   if(report.network?.reachable!==true)throw Error('مرحله شبکه ناموفق است: '+(report.network?.message||'پورت پاسخ نمی‌دهد'));
-  show('مرحله ۲ از ۳: بررسی مکالمه کامل SSP1126؛ هیچ مبلغی برداشت نمی‌شود...');
-  report.protocol=await window.ArzanPooshPos.ssp1126ConnectionTest({host:config.host,port:Number(config.port)});
-  if(report.protocol?.ok!==true){
-   const p=report.protocol||{};
-   const detail='مرحله دقیق: '+(p.stage||'نامشخص')+
-    '؛ آخرین پاسخ خام DE3: '+(p.responseProc||'دریافت نشد')+'؛ آخرین پاسخ خام DE39: '+(p.responseCode||'دریافت نشد')+
-    '؛ پاسخ شروع DE3/DE39: '+(p.initialAckProc||'دریافت نشد')+'/'+(p.initialAckCode||'دریافت نشد')+
-    '؛ پاسخ مرحله دوم DE3/DE39: '+(p.testResultProc||'دریافت نشد')+'/'+(p.testResultCode||'دریافت نشد')+
-    '؛ پاسخ نهایی DE3/DE39: '+(p.finalAckProc||'دریافت نشد')+'/'+(p.finalAckCode||'دریافت نشد')+
-    '؛ پایان انتظار: '+(p.timedOut===true?'مهلت پاسخ تمام شد':'خیر')+'؛ جزئیات: '+(p.message||'پاسخ معتبر دریافت نشد');
-   report.failureDetail=detail;
-   throw Error('مرحله SSP1126 ناموفق است. '+detail);
-  }
-  // The reference implementation uses a short recovery gap after a clean 17/EOT.
-  show('ارتباط موفق بود؛ در حال آماده‌سازی پایانه برای استعلام مجوز...');
-  await new Promise(resolve=>setTimeout(resolve,700));
-  show('مرحله ۳ از ۳: استعلام مجوزهای پایانه با پیام 390000؛ هیچ خریدی انجام نمی‌شود...');
+  show('مرحله ۲ از ۲: استعلام مجوزهای SSP1126 با پیام 390000؛ هیچ خریدی انجام نمی‌شود...');
   report.authorization=await window.ArzanPooshPos.authorizedOperations({host:config.host,port:Number(config.port)});
   if(report.authorization?.ok===true&&report.authorization.authorizationKnown===true){
-   const enabled=report.authorization.purchaseAllowed===true;
    report.ok=true;
-   report.message='هر سه آزمون شبکه، SSP1126 و استعلام مجوز با موفقیت اجرا شدند. '+(enabled?'پرچم خرید POS-starter در DE48 فعال است.':'پرچم خرید POS-starter در DE48 غیرفعال است.')+' این پرچم مجوز خرید PC-starter را تعیین نمی‌کند. DE48: '+(report.authorization.rawFlags||'خالی')+'. هیچ پرداختی انجام نشد.';
-   show(report.message,enabled?'good':'bad');
+   report.message='آزمون شبکه و استعلام مجوز SSP1126 با موفقیت انجام شد. نسخه پایانه: '+(report.authorization.posVersion||'در پاسخ اعلام نشد')+'؛ DE48: '+(report.authorization.rawFlags||'خالی')+'. توجه: پرچم خرید DE48 مربوط به POS-starter است و مجوز خرید با شروع از برنامه (PC-starter) را تعیین نمی‌کند. این آزمون مجوز PC-starter یا موفقیت پرداخت را تأیید نمی‌کند. هیچ پرداختی انجام نشد.';
+   show(report.message,'good');
   }else{
    report.ok=false;
-   report.message='شبکه و مکالمه SSP1126 موفق بودند، اما پاسخ مجوز قابل تفسیر نیست: '+(report.authorization?.message||'خطای نامشخص')+' DE48: '+(report.authorization?.rawFlags||'خالی')+'.';
+   report.message='شبکه در دسترس بود، اما استعلام مجوز SSP1126 موفق یا قابل تفسیر نبود: '+(report.authorization?.message||'خطای نامشخص')+'؛ مرحله: '+(report.authorization?.stage||'نامشخص')+'؛ DE48: '+(report.authorization?.rawFlags||'دریافت نشد')+'.';
    show(report.message,'bad');
   }
  }catch(error){
