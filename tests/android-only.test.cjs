@@ -282,7 +282,14 @@ test('SSP1126 connection diagnostic reports the exact timed-out handshake stage 
   assert.match(handshake, /result\.responseProc = r15\.get\(3\)/);
   assert.match(handshake, /result\.responseProc = r3\.get\(3\)/);
   assert.match(handshake, /result\.responseProc = r17\.get\(3\)/);
-  assert.match(html, /مرحله دقیق:/);
-  assert.match(html, /کد پیام پاسخ:/);
+  assert.match(handshake, /result\.initialAckCode = result\.responseCode/);
+  assert.match(handshake, /result\.testResultCode = result\.responseCode/);
+  assert.match(handshake, /result\.finalAckCode = result\.responseCode/);
+  assert.doesNotMatch(handshake, /result\.ok = true; result\.responseCode = "00"/);
+  assert.match(html, /آخرین پاسخ خام DE3:/);
+  assert.match(html, /آخرین پاسخ خام DE39:/);
+  assert.match(html, /پاسخ شروع DE3\/DE39:/);
+  assert.match(html, /پاسخ مرحله دوم DE3\/DE39:/);
+  assert.match(html, /پاسخ نهایی DE3\/DE39:/);
   assert.match(html, /مهلت پاسخ تمام شد/);
 });
