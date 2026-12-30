@@ -106,29 +106,46 @@ public class PosConnectionPlugin extends Plugin {
     public void purchase(PluginCall call) {
         final String host = call.getString("host", "").trim();
         final Integer port = call.getInt("port");
-        final Long amount = call.getLong("amountRials");
+        final Object rawAmount = call.getData().opt("amountRials");
+        final Long amount = rawAmount instanceof Number
+                ? ((Number) rawAmount).longValue()
+                : (rawAmount == null ? null : parseLongOrNull(String.valueOf(rawAmount)));
         final String reference = call.getString("referenceData", "");
         final String terminalId = call.getString("terminalId", "");
         if (!validHost(host) || port == null || port < 1 || port > 65535) {
-            call.reject("IP یا پورت معتبر نیست."); return;
+            call.resolve(purchaseValidationError("validate_request", "IP یا پورت معتبر نیست."));
+            return;
         }
         if (amount == null || amount < 1 || amount > 999999999999L) {
-            call.reject("مبلغ ریالی برای ارسال به کارت‌خوان معتبر نیست."); return;
+            call.resolve(purchaseValidationError("validate_amount", "مبلغ ریالی برای ارسال به کارت‌خوان معتبر نیست."));
+            return;
         }
         executor.execute(() -> {
             try {
                 TxResult result = runPurchase(host, port, amount, reference, terminalId);
                 call.resolve(result.toJs());
             } catch (Exception e) {
-                JSObject out = new JSObject();
-                out.put("ok", false);
+                JSObject out = purchaseValidationError("plugin_exception", safeMessage(e));
                 out.put("timedOut", e instanceof java.net.SocketTimeoutException);
                 out.put("outcomeUnknown", true);
-                out.put("stage", "native_exception");
-                out.put("message", safeMessage(e));
+                out.put("exceptionType", e.getClass().getSimpleName());
                 call.resolve(out);
             }
         });
+    }
+
+    private static JSObject purchaseValidationError(String stage, String message) {
+        JSObject out = new JSObject();
+        out.put("ok", false);
+        out.put("stage", stage);
+        out.put("requestSent", false);
+        out.put("outcomeUnknown", false);
+        out.put("message", message);
+        return out;
+    }
+
+    private static Long parseLongOrNull(String value) {
+        try { return Long.parseLong(value); } catch (Exception ignored) { return null; }
     }
 
     private static boolean validHost(String host) {
@@ -186,6 +203,7 @@ public class PosConnectionPlugin extends Plugin {
             if (terminalId != null && !terminalId.isEmpty()) request.str(41, terminalId);
             result.stage = "send_purchase_request";
             requestSent = true;
+            result.requestSent = true;
             send(socket, request.packMac());
             result.stage = "wait_initial_ack";
             Iso accepted = receive(socket, 10000);
@@ -202,6 +220,7 @@ public class PosConnectionPlugin extends Plugin {
             Iso financial = receive(socket, 120000);
             result.responseProc = financial.get(3);
             result.responseCode = financial.get(39);
+            result.financialResponseCode = result.responseCode;
             if (!"000008".equals(result.responseProc)) {
                 result.outcomeUnknown = true;
                 throw protocolError("پاسخ مالی کارت‌خوان با قالب مورد انتظار مطابقت ندارد.", financial);
@@ -224,6 +243,7 @@ public class PosConnectionPlugin extends Plugin {
             result.stage = "wait_final_ack";
             Iso done = receive(socket, 10000);
             result.responseProc = done.get(3);
+            result.finalResponseCode = done.get(39);
             if ("17".equals(done.get(39)) && "00".equals(result.responseCode)) {
                 result.ok = true;
                 result.outcomeUnknown = false;
@@ -436,11 +456,16 @@ public class PosConnectionPlugin extends Plugin {
         boolean ok = false;
         boolean outcomeUnknown = false;
         boolean timedOut = false;
+        boolean requestSent = false;
         String stage, responseProc;
-        String responseCode, rrn, traceNumber, approvalCode, cardMask, terminalId, amount, transactionDate, message;
+        String responseCode, financialResponseCode, finalResponseCode, rrn, traceNumber, approvalCode, cardMask, terminalId, amount, transactionDate, message;
         JSObject toJs() {
             JSObject o = new JSObject();
-            o.put("ok", ok); o.put("responseCode", responseCode); o.put("rrn", rrn);
+            o.put("ok", ok); o.put("responseCode", responseCode);
+            o.put("financialResponseCode", financialResponseCode);
+            o.put("finalResponseCode", finalResponseCode);
+            o.put("requestSent", requestSent);
+            o.put("rrn", rrn);
             o.put("traceNumber", traceNumber); o.put("approvalCode", approvalCode);
             o.put("cardMask", cardMask); o.put("terminalId", terminalId);
             o.put("amount", amount); o.put("transactionDate", transactionDate);
