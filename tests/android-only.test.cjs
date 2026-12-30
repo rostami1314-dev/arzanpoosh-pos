@@ -250,13 +250,15 @@ test('SSP1126 authorization flags are validated before reporting purchase permis
   assert.match(posPlugin, /rawFlags/);
 });
 
-test('automatic POS diagnostics runs network, SSP1126, then non-financial authorization inquiry', () => {
+test('automatic POS diagnostics uses only verified non-financial network and 390000 authorization inquiry', () => {
   assert.match(html, /runPosAutomaticDiagnostics/);
   const fn = html.slice(html.indexOf('async function runPosAutomaticDiagnostics'), html.indexOf('function tab(', html.indexOf('async function runPosAutomaticDiagnostics')));
-  assert.ok(fn.indexOf('testConnection') < fn.indexOf('ssp1126ConnectionTest'));
-  assert.ok(fn.indexOf('ssp1126ConnectionTest') < fn.indexOf('authorizedOperations'));
+  assert.ok(fn.indexOf('testConnection') < fn.indexOf('authorizedOperations'));
+  assert.doesNotMatch(fn, /ssp1126ConnectionTest|410000/);
   assert.match(fn, /financial:false/);
-  assert.match(fn, /setTimeout\(resolve,700\)/);
+  assert.match(fn, /PC-starter/);
+  assert.match(fn, /POS-starter/);
+  assert.match(fn, /show\(report\.message,'good'\)/);
 });
 
 test('ordinary SSP1126 PC-starter purchase matches reference and DE48 is labeled POS-starter only', () => {
