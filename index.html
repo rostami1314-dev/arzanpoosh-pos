@@ -1465,6 +1465,11 @@ header:after{
   <button class="action" type="button" onclick="testPosNetworkConnection()">تست پورت ذخیره‌شده</button>
  </div>
  <div id="posConnectionStatus" class="notice" role="status" aria-live="polite">هنوز آزمون اتصال انجام نشده است.</div>
+ <div id="posResolvePendingWrap" class="notice" style="display:none">
+  <strong>تعیین‌تکلیف پرداخت نامشخص</strong>
+  <p>فقط اگر گزارش کارت‌خوان خالی است و مطمئن هستید هیچ مبلغی از حساب مشتری کسر نشده، این گزینه را بزنید. سوابق برای پیگیری نگهداری می‌شوند.</p>
+  <button class="action" type="button" onclick="resolvePosPendingAsNotCharged()">تأیید عدم برداشت و آزادسازی پرداخت جدید</button>
+ </div>
  <div class="muted">یافتن خودکار، پورت‌های متداول را بررسی می‌کند و فقط پاسخ معتبر SSP1126 را قبول می‌کند؛ پورت‌های سفارشی ممکن است نیاز به ورود دستی داشته باشند. تست اتصال مبلغی برداشت نمی‌کند. پرداخت واقعی جداگانه و فقط پس از تأیید نهایی کارت‌خوان ثبت می‌شود.</div>
 </div>
 </section>
@@ -1865,10 +1870,34 @@ function renderPosConnectionSettings(){
  const values={posIpType:s.ipType??'DHCP',posServerIp:s.serverIp??'091.240.180.181',posServerPort:s.serverPort??'5000',posHost:s.host??'192.168.001.101',posNetmask:s.netmask??'255.255.255.0',posGateway:s.gateway??'192.168.1.1',posPort:s.port??'',posDeviceModel:s.deviceModel??'PAX TOSAN S800',posSoftwareVersion:s.softwareVersion??'10.062.00PO',posTerminalId:s.terminalId??'',posConnectionType:s.connectionType??'Network',posProtocol:s.protocol??'SSP1126'};
  Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el&&document.activeElement!==el)el.value=String(value);});
  const status=$('posConnectionStatus');
+ const resolveWrap=$('posResolvePendingWrap');
+ const hasApproved=Array.isArray(pending?.approved)&&pending.approved.length>0;
+ if(resolveWrap)resolveWrap.style.display=pending&&!hasApproved?'block':'none';
  if(status&&pending){
   status.textContent='هشدار مهم: یک پرداخت کارت‌خوان با وضعیت «'+String(pending.status||'نامشخص')+'» هنوز تعیین‌تکلیف نشده است. '+(pending.diagnostic?'مرحله خطا: '+String(pending.diagnostic.stage||'نامشخص')+'؛ کد پاسخ: '+String(pending.diagnostic.responseCode||'ندارد')+'. ':'')+'برای جلوگیری از برداشت تکراری، پرداخت جدید مسدود است. رسید و گزارش کارت‌خوان را بررسی کنید.';
   status.className='notice bad';
  }else if(status&&s.lastTest){status.textContent=s.lastTest;status.className='notice '+(s.lastTestOk?'good':'bad');}
+}
+function resolvePosPendingAsNotCharged(){
+ const pending=db.settings.posPendingTransaction;
+ if(!pending)return alert('تراکنش معلقی برای تعیین‌تکلیف وجود ندارد.');
+ if(Array.isArray(pending.approved)&&pending.approved.length)return alert('برای این پرداخت، حداقل یک کارت تأیید شده است. آزادسازی خودکار مجاز نیست؛ ابتدا فروش و مبالغ تأییدشده باید بررسی شوند.');
+ const accepted=confirm('تأیید می‌کنید گزارش تراکنش‌های کارت‌خوان خالی است و هیچ مبلغی از حساب مشتری کسر نشده است؟ با تأیید، فقط قفل پرداخت آزاد می‌شود و سابقه این وضعیت برای پیگیری نگهداری خواهد شد.');
+ if(!accepted)return;
+ const before=JSON.stringify(db);
+ const history=Array.isArray(db.settings.posTransactionResolutions)?db.settings.posTransactionResolutions:[];
+ history.push({pending, resolution:'user_confirmed_no_charge_and_terminal_report_empty', resolvedAt:Date.now()});
+ db.settings.posTransactionResolutions=history.slice(-20);
+ db.settings.posPendingTransaction=null;
+ if(!save()){
+  db=JSON.parse(before);normalizeDB();
+  alert('ذخیره تعیین‌تکلیف انجام نشد؛ قفل پرداخت همچنان فعال است.');
+  renderPosConnectionSettings();
+  return;
+ }
+ const status=$('posConnectionStatus');
+ if(status){status.textContent='قفل تراکنش قبلی آزاد شد. سابقه آن برای پیگیری نگهداری شد؛ قبل از پرداخت بعدی، آزمون ارتباط را دوباره بررسی کنید.';status.className='notice good';}
+ renderPosConnectionSettings();
 }
 function savePosConnectionSettings(){
  const ipType=$('posIpType')?.value.trim()||'';
