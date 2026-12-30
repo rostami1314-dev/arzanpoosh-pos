@@ -278,6 +278,11 @@ test('SSP1126 connection diagnostic reports the exact timed-out handshake stage 
   for (const stage of ['connect','send_test_request','wait_initial_ack','wait_test_result','send_test_ack','wait_final_ack','completed']) {
     assert.ok(handshake.includes('"'+stage+'"'), 'missing handshake diagnostic stage: '+stage);
   }
+  assert.match(handshake, /Thread\.sleep\(1500L\)/);
+  assert.match(handshake, /receive\(socket, 3000\)/);
+  assert.match(handshake, /retry_initial_ack/);
+  assert.match(handshake, /Thread\.sleep\(500L\)/);
+  assert.match(handshake, /410000 is a non-financial connection/);
   assert.match(handshake, /result\.timedOut = e instanceof java\.net\.SocketTimeoutException/);
   assert.match(handshake, /result\.responseProc = r15\.get\(3\)/);
   assert.match(handshake, /result\.responseProc = r3\.get\(3\)/);
