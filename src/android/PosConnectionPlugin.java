@@ -116,7 +116,7 @@ public class PosConnectionPlugin extends Plugin {
             Iso response = receive(socket, 5000);
             if (!"390001".equals(response.get(3))) return false;
             String flags = response.get(48);
-            String[] parts = flags == null ? new String[0] : flags.split("\\\\*", -1);
+            String[] parts = flags == null ? new String[0] : flags.split("\\*", -1);
             if (parts.length < 9) return false;
             for (int i = 0; i < 9; i++) {
                 if (!"0".equals(parts[i]) && !"1".equals(parts[i])) return false;
