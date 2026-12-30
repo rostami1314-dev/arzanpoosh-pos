@@ -2703,7 +2703,7 @@ function readBulkMatrixRows(groups){
  const host=$('bulkVariantMatrix');let rows=[];try{rows=JSON.parse(host.dataset.rows||'[]')}catch(e){}
  if(!rows.length||host.dataset.signature!==bulkMatrixSignature(groups)){buildBulkVariantMatrix();try{rows=JSON.parse(host.dataset.rows||'[]')}catch(e){}}
  if(!rows.length)return [];
- for(const input of host.querySelectorAll('[data-bulk-field]')){const i=Number(input.dataset.bulkIndex),field=input.dataset.bulkField,value=Number(input.value);if(!rows[i]||!['qty','buy','sell'].includes(field))continue;if(!Number.isSafeInteger(value)||value<0)throw new Error('تعداد و قیمت هر ترکیب باید عدد صحیح و غیرمنفی باشد.');rows[i][field]=value;}
+ for(const input of host.querySelectorAll('[data-bulk-field]')){const i=Number(input.dataset.bulkIndex),field=input.dataset.bulkField,value=field==='qty'?Number(input.value):priceFieldValue(input);if(!rows[i]||!['qty','buy','sell'].includes(field))continue;if(!Number.isSafeInteger(value)||value<0)throw new Error('تعداد و قیمت هر ترکیب باید عدد صحیح و غیرمنفی باشد.');rows[i][field]=value;}
  host.dataset.rows=JSON.stringify(rows);return rows;
 }
 function applyBulkDefaultQuantities(){
@@ -2716,7 +2716,7 @@ function applyBulkDefaultQuantities(){
  });
  host.dataset.rows=JSON.stringify(rows);const target=$('bulkMatrixTotal');if(target)target.textContent=money(rows.reduce((a,x)=>a+(Number(x.qty)||0),0));
 }
-document.addEventListener('input',event=>{const input=event.target;if(!input?.matches?.('[data-bulk-field]'))return;const host=$('bulkVariantMatrix');let rows=[];try{rows=JSON.parse(host.dataset.rows||'[]')}catch(e){}const i=Number(input.dataset.bulkIndex),field=input.dataset.bulkField,value=Number(input.value);if(rows[i]&&['qty','buy','sell'].includes(field)&&Number.isSafeInteger(value)&&value>=0){rows[i][field]=value;host.dataset.rows=JSON.stringify(rows);}if(field==='qty'){const total=[...host.querySelectorAll('[data-bulk-field="qty"]')].reduce((a,x)=>a+Math.max(0,Number(x.value)||0),0),target=$('bulkMatrixTotal');if(target)target.textContent=money(total);}});
+document.addEventListener('input',event=>{const input=event.target;if(!input?.matches?.('[data-bulk-field]'))return;const host=$('bulkVariantMatrix');let rows=[];try{rows=JSON.parse(host.dataset.rows||'[]')}catch(e){}const i=Number(input.dataset.bulkIndex),field=input.dataset.bulkField,value=field==='qty'?Number(input.value):priceFieldValue(input);if(rows[i]&&['qty','buy','sell'].includes(field)&&Number.isSafeInteger(value)&&value>=0){rows[i][field]=value;host.dataset.rows=JSON.stringify(rows);}if(field==='qty'){const total=[...host.querySelectorAll('[data-bulk-field="qty"]')].reduce((a,x)=>a+Math.max(0,Number(x.value)||0),0),target=$('bulkMatrixTotal');if(target)target.textContent=money(total);}});
 
 async function saveEditedVariantFromGroups(){
  const id=$('pId').value,selected=db.products.find(x=>x.id===id);if(!selected)return alert('کالای مورد ویرایش پیدا نشد؛ دوباره از فهرست انبار انتخاب کن.');
