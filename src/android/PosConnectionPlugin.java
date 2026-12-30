@@ -185,8 +185,8 @@ public class PosConnectionPlugin extends Plugin {
             if (reference != null && !reference.isEmpty()) request.str(56, reference);
             if (terminalId != null && !terminalId.isEmpty()) request.str(41, terminalId);
             result.stage = "send_purchase_request";
-            send(socket, request.packMac());
             requestSent = true;
+            send(socket, request.packMac());
             result.stage = "wait_initial_ack";
             Iso accepted = receive(socket, 10000);
             result.responseProc = accepted.get(3);
@@ -240,6 +240,7 @@ public class PosConnectionPlugin extends Plugin {
             }
         } catch (Exception e) {
             if (requestSent && !"initial_ack_rejected".equals(result.stage)) result.outcomeUnknown = true;
+            result.timedOut = e instanceof java.net.SocketTimeoutException;
             result.message = safeMessage(e);
         } finally {
             if (socket != null) {
@@ -434,6 +435,7 @@ public class PosConnectionPlugin extends Plugin {
     private static final class TxResult {
         boolean ok = false;
         boolean outcomeUnknown = false;
+        boolean timedOut = false;
         String stage, responseProc;
         String responseCode, rrn, traceNumber, approvalCode, cardMask, terminalId, amount, transactionDate, message;
         JSObject toJs() {
@@ -445,7 +447,7 @@ public class PosConnectionPlugin extends Plugin {
             o.put("message", message == null ? "" : message);
             o.put("stage", stage == null ? "" : stage);
             o.put("responseProc", responseProc == null ? "" : responseProc);
-            o.put("timedOut", false); o.put("outcomeUnknown", outcomeUnknown);
+            o.put("timedOut", timedOut); o.put("outcomeUnknown", outcomeUnknown);
             return o;
         }
     }
