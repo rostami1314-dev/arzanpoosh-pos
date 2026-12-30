@@ -116,38 +116,71 @@ public class PosConnectionPlugin extends Plugin {
             try {
                 socket = open(host, port, 5000);
                 socket.setSoTimeout(10000);
+                // SSP1126 DoGetAuthorizedOperations: DE3=390000, DE49=364.
                 send(socket, base("390000").str(49, "364").packMac());
                 Iso accepted = receive(socket, 10000);
                 String initial = accepted.get(39);
+                out.put("initialAckCode", initial == null ? "" : initial);
                 if (!"15".equals(initial)) {
-                    out.put("ok", false); out.put("stage", "initial_ack");
+                    out.put("ok", false);
+                    out.put("stage", "initial_ack");
                     out.put("responseCode", initial == null ? "" : initial);
                     out.put("message", responseText(initial));
                 } else {
                     Iso response = receive(socket, 10000);
                     String proc = response.get(3), code = response.get(39);
+                    String flags = response.get(48);
+                    out.put("responseProc", proc == null ? "" : proc);
+                    out.put("responseCode", code == null ? "" : code);
+                    out.put("posVersion", response.get(57) == null ? "" : response.get(57));
+                    out.put("transactionDate", response.get(46) == null ? "" : response.get(46));
+                    out.put("rawFlags", flags == null ? "" : flags);
                     if (!"390001".equals(proc)) {
-                        out.put("ok", false); out.put("stage", "authorized_operations_response");
-                        out.put("responseProc", proc == null ? "" : proc);
-                        out.put("responseCode", code == null ? "" : code);
-                        out.put("message", "پاسخ استعلام مجوز عملیات معتبر نیست.");
+                        out.put("ok", false);
+                        out.put("stage", "authorized_operations_response");
+                        out.put("message", "کد پیام پاسخ استعلام با SSP1126 مطابقت ندارد.");
                     } else {
-                        String flags = response.get(48);
+                        // The reference SSP1126 implementation splits DE48 on '*':
+                        // balance,bill,report,MCI,pin-charge,purchase,top-up,TCI,payment-service.
+                        // Never convert a malformed/missing flag into a false permission.
                         String[] parts = flags == null ? new String[0] : flags.split("\\*", -1);
-                        out.put("ok", true); out.put("stage", "completed");
-                        out.put("responseCode", code == null ? "" : code);
-                        out.put("posVersion", response.get(57) == null ? "" : response.get(57));
-                        out.put("purchaseAllowed", parts.length > 5 && "1".equals(parts[5]));
-                        out.put("rawFlags", flags == null ? "" : flags);
-                        out.put("message", "استعلام مجوز عملیات از کارت‌خوان دریافت شد.");
+                        boolean flagsValid = parts.length >= 9;
+                        for (int i = 0; i < 9 && flagsValid; i++) {
+                            if (!"0".equals(parts[i]) && !"1".equals(parts[i])) flagsValid = false;
+                        }
+                        out.put("flagsValid", flagsValid);
+                        out.put("flagCount", parts.length);
+                        out.put("purchaseFlagPosition", 6);
+                        if (flagsValid) {
+                            StringBuilder normalized = new StringBuilder();
+                            for (int i = 0; i < 9; i++) {
+                                if (i > 0) normalized.append("*");
+                                normalized.append(parts[i]);
+                            }
+                            out.put("parsedFlags", normalized.toString());
+                            out.put("authorizationKnown", true);
+                            out.put("purchaseAllowed", "1".equals(parts[5]));
+                            out.put("ok", true);
+                            out.put("stage", "completed");
+                            out.put("message", "پاسخ استعلام SSP1126 دریافت و ۹ مجوز طبق ترتیب مرجع تحلیل شد.");
+                        } else {
+                            out.put("authorizationKnown", false);
+                            out.put("ok", false);
+                            out.put("stage", "invalid_authorization_flags");
+                            out.put("message", "پاسخ 390001 دریافت شد، اما DE48 ناقص یا با قالب غیرمنتظره است؛ وضعیت مجوز خرید قابل تعیین نیست.");
+                        }
                     }
                 }
             } catch (Exception e) {
-                out.put("ok", false); out.put("stage", "authorized_operations");
+                out.put("ok", false);
+                out.put("authorizationKnown", false);
+                out.put("stage", "authorized_operations");
                 out.put("timedOut", e instanceof java.net.SocketTimeoutException);
                 out.put("message", safeMessage(e));
             } finally {
                 if (socket != null) {
+                    // The SSP1126 reference client sends Dispose and closes after this
+                    // inquiry. It does not wait for a final 17 for processing code 390000.
                     try { send(socket, base("000001").packMac()); } catch (Exception ignored) {}
                     try { socket.close(); } catch (Exception ignored) {}
                 }
