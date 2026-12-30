@@ -955,16 +955,16 @@ header:after{
 <label>نام مدل کالا</label>
 <input id="pName" data-autocomplete-list="productNameOptions" autocomplete="off" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن"><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("pName");if(n)n.addEventListener("input",()=>{const host=document.getElementById("singleVariantRows");if(!host)return;const shouldUseChildGrid=typeof isChildClothingSizeGrid==="function"&&isChildClothingSizeGrid();const isChildGrid=host.dataset.layout==="child-grid";if(shouldUseChildGrid!==isChildGrid)renderSingleEntryLayout();});});let priceCalcTarget=null,priceCalcExpression='0';
 const priceCalcFields='#pBuy,#pPrice,#bulkGroup1Buy,#bulkGroup1Sell,#bulkGroup2Buy,#bulkGroup2Sell,#bulkGroup3Buy,#bulkGroup3Sell,#legacyBuy,#legacyPrice,#buyPriceGroupCost,#buyPriceGroupSell,.sale-price-input,.buy-line-cost,.buy-line-price,[data-bulk-field="buy"],[data-bulk-field="sell"]';
-function priceFieldValue(el){return Number(String(el?.value??'').replace(/[٬,\\s]/g,'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))||0;}
-function priceCalcPretty(expr){return String(expr).replace(/\\d+(?:\\.\\d+)?/g,n=>{const parts=n.split('.');parts[0]=Number(parts[0]).toLocaleString('en-US');return parts.join('.');});}
+function priceFieldValue(el){return Number(String(el?.value??'').replace(/[٬,\s]/g,'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))||0;}
+function priceCalcPretty(expr){return String(expr).replace(/\d+(?:\.\d+)?/g,n=>{const parts=n.split('.');parts[0]=Number(parts[0]).toLocaleString('en-US');return parts.join('.');});}
 function renderPriceCalc(){$('priceCalcDisplay').value=priceCalcPretty(priceCalcExpression);}
-function openPriceCalculator(el){if(!el||el=== $('priceCalcDisplay'))return;priceCalcTarget=el;priceCalcExpression=String(el.value||'0').replace(/[٬,\\s]/g,'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));renderPriceCalc();$('priceCalcModal').style.display='flex';}
+function openPriceCalculator(el){if(!el||el=== $('priceCalcDisplay'))return;priceCalcTarget=el;priceCalcExpression=String(el.value||'0').replace(/[٬,\s]/g,'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));renderPriceCalc();$('priceCalcModal').style.display='flex';}
 function closePriceCalculator(){const target=priceCalcTarget;$('priceCalcModal').style.display='none';priceCalcTarget=null;if(target&&document.activeElement===target)target.blur();}
 function evaluatePriceExpression(expr){
- const tokens=expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').match(/(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[+*/-]/g)||[];
- if(!tokens.length||tokens.join('')!==expr.replace(/\\s/g,''))throw Error('invalid');
+ const tokens=expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').match(/(?:\d+(?:\.\d*)?|\.\d+)|[+*/-]/g)||[];
+ if(!tokens.length||tokens.join('')!==expr.replace(/\s/g,''))throw Error('invalid');
  const values=[],ops=[],prec={'+':1,'-':1,'*':2,'/':2};
- for(const t of tokens){if(/^\\d/.test(t)||/^\\./.test(t)){values.push(Number(t));continue;}
+ for(const t of tokens){if(/^\d/.test(t)||/^\./.test(t)){values.push(Number(t));continue;}
   while(ops.length&&prec[ops[ops.length-1]]>=prec[t]){const op=ops.pop(),b=values.pop(),a=values.pop();if(a===undefined||b===undefined)throw Error('invalid');values.push(op==='+'?a+b:op==='-'?a-b:op==='*'?a*b:(b===0?(()=>{throw Error('zero')})():a/b));}
   ops.push(t);
  }
