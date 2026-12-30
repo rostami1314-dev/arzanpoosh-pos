@@ -49,6 +49,19 @@ test('duplicate barcode warnings include both records for manual review', () => 
   assert.match(html, /کنترل سراسری پس از همگام‌سازی همه محصولات/);
 });
 
+test('automatic SSP1126 port discovery only accepts a valid protocol response', () => {
+  const posBridge = fs.readFileSync('src/native-pos.js', 'utf8');
+  const posPlugin = fs.readFileSync('src/android/PosConnectionPlugin.java', 'utf8');
+  assert.match(posBridge, /discoverSsp1126Port/);
+  assert.match(posPlugin, /public void discoverSsp1126Port/);
+  assert.match(posPlugin, /runConnectionTest\(host, candidate\)/);
+  assert.match(posPlugin, /1197/);
+  assert.match(html, /discoverPosConnectionPort/);
+  assert.match(html, /پورت‌های متداول/);
+  assert.match(html, /تنظیمات پیشرفته/);
+  assert.doesNotMatch(html, /پورت ارتباط PC-POS \(از متصدی\)/);
+});
+
 test('Android Google Drive backup and restore remain available', () => {
   assert.match(html, /async function connectAndBackupDrive\(/);
   assert.match(html, /async function restoreFromDrive\(/);
