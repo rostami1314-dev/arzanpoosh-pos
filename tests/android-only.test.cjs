@@ -222,3 +222,19 @@ test('SSP1126 bridge preserves Capacitor rejection diagnostics and separates fin
   assert.match(html, /stage:error\?\.stage\|\|'capacitor_bridge_rejected'/);
   assert.match(html, /finalResponseCode:result\?\.finalResponseCode/);
 });
+
+\ntest('SSP1126 authorized-operation inquiry is non-financial and purchase decline completes protocol ACK', () => {
+  const posPlugin = fs.readFileSync('src/android/PosConnectionPlugin.java', 'utf8');
+  const posBridge = fs.readFileSync('src/native-pos.js', 'utf8');
+  assert.match(posPlugin, /public void authorizedOperations\\(PluginCall call\\)/);
+  assert.match(posPlugin, /base\\("390000"\\)/);
+  assert.match(posPlugin, /"390001"/);
+  assert.match(posPlugin, /purchaseAllowed/);
+  assert.match(posBridge, /authorizedOperations/);
+  assert.match(html, /testPosAuthorizedOperations/);
+  assert.match(html, /استعلام مجوز عملیات \\(بدون پرداخت\\)/);
+  const purchase = posPlugin.slice(posPlugin.indexOf('private static TxResult runPurchase'), posPlugin.indexOf('private static Exception protocolError'));
+  assert.ok(purchase.indexOf('send_financial_ack') < purchase.indexOf('amount_mismatch'));
+  assert.match(purchase, /else if \\(!"00".equals\\(result.responseCode\\)\\)/);
+  assert.match(purchase, /"declined"/);
+});
