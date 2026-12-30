@@ -9,6 +9,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GoogleDrivePlugin.class);
         registerPlugin(BackgroundBackupPlugin.class);
         registerPlugin(BiometricAuthPlugin.class);
+        registerPlugin(PosConnectionPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
