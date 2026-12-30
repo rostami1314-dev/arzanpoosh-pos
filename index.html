@@ -2020,7 +2020,12 @@ async function runPosAutomaticDiagnostics(){
   if(report.network?.reachable!==true)throw Error('مرحله شبکه ناموفق است: '+(report.network?.message||'پورت پاسخ نمی‌دهد'));
   show('مرحله ۲ از ۳: بررسی مکالمه کامل SSP1126؛ هیچ مبلغی برداشت نمی‌شود...');
   report.protocol=await window.ArzanPooshPos.ssp1126ConnectionTest({host:config.host,port:Number(config.port)});
-  if(report.protocol?.ok!==true)throw Error('مرحله SSP1126 ناموفق است: '+(report.protocol?.message||'پاسخ معتبر دریافت نشد'));
+  if(report.protocol?.ok!==true){
+   const p=report.protocol||{};
+   const detail='مرحله دقیق: '+(p.stage||'نامشخص')+'؛ کد پیام پاسخ: '+(p.responseProc||'دریافت نشد')+'؛ کد پاسخ: '+(p.responseCode||'دریافت نشد')+'؛ پایان انتظار: '+(p.timedOut===true?'مهلت پاسخ تمام شد':'خیر')+'؛ جزئیات: '+(p.message||'پاسخ معتبر دریافت نشد');
+   report.failureDetail=detail;
+   throw Error('مرحله SSP1126 ناموفق است. '+detail);
+  }
   // The reference implementation uses a short recovery gap after a clean 17/EOT.
   show('ارتباط موفق بود؛ در حال آماده‌سازی پایانه برای استعلام مجوز...');
   await new Promise(resolve=>setTimeout(resolve,700));
