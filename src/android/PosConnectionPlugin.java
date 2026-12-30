@@ -111,46 +111,48 @@ public class PosConnectionPlugin extends Plugin {
             return;
         }
         executor.execute(() -> {
-            try (Socket socket = open(host, port, 5000)) {
+            Socket socket = null;
+            JSObject out = new JSObject();
+            try {
+                socket = open(host, port, 5000);
                 socket.setSoTimeout(10000);
                 send(socket, base("390000").str(49, "364").packMac());
                 Iso accepted = receive(socket, 10000);
                 String initial = accepted.get(39);
                 if (!"15".equals(initial)) {
-                    JSObject out = new JSObject();
                     out.put("ok", false); out.put("stage", "initial_ack");
                     out.put("responseCode", initial == null ? "" : initial);
                     out.put("message", responseText(initial));
-                    call.resolve(out); return;
+                } else {
+                    Iso response = receive(socket, 10000);
+                    String proc = response.get(3), code = response.get(39);
+                    if (!"390001".equals(proc)) {
+                        out.put("ok", false); out.put("stage", "authorized_operations_response");
+                        out.put("responseProc", proc == null ? "" : proc);
+                        out.put("responseCode", code == null ? "" : code);
+                        out.put("message", "پاسخ استعلام مجوز عملیات معتبر نیست.");
+                    } else {
+                        String flags = response.get(48);
+                        String[] parts = flags == null ? new String[0] : flags.split("\\*", -1);
+                        out.put("ok", true); out.put("stage", "completed");
+                        out.put("responseCode", code == null ? "" : code);
+                        out.put("posVersion", response.get(57) == null ? "" : response.get(57));
+                        out.put("purchaseAllowed", parts.length > 5 && "1".equals(parts[5]));
+                        out.put("rawFlags", flags == null ? "" : flags);
+                        out.put("message", "استعلام مجوز عملیات از کارت‌خوان دریافت شد.");
+                    }
                 }
-                Iso response = receive(socket, 10000);
-                String proc = response.get(3), code = response.get(39);
-                if (!"390001".equals(proc)) {
-                    JSObject out = new JSObject();
-                    out.put("ok", false); out.put("stage", "authorized_operations_response");
-                    out.put("responseProc", proc == null ? "" : proc);
-                    out.put("responseCode", code == null ? "" : code);
-                    out.put("message", "پاسخ استعلام مجوز عملیات معتبر نیست.");
-                    call.resolve(out); return;
-                }
-                String flags = response.get(48);
-                String[] parts = flags == null ? new String[0] : flags.split("\\*", -1);
-                JSObject out = new JSObject();
-                out.put("ok", true); out.put("stage", "completed");
-                out.put("responseCode", code == null ? "" : code);
-                out.put("posVersion", response.get(57) == null ? "" : response.get(57));
-                out.put("purchaseAllowed", parts.length > 5 && "1".equals(parts[5]));
-                out.put("rawFlags", flags == null ? "" : flags);
-                out.put("message", "استعلام مجوز عملیات از کارت‌خوان دریافت شد.");
-                call.resolve(out);
-                try { send(socket, base("000001").packMac()); } catch (Exception ignored) {}
             } catch (Exception e) {
-                JSObject out = new JSObject();
                 out.put("ok", false); out.put("stage", "authorized_operations");
                 out.put("timedOut", e instanceof java.net.SocketTimeoutException);
                 out.put("message", safeMessage(e));
-                call.resolve(out);
+            } finally {
+                if (socket != null) {
+                    try { send(socket, base("000001").packMac()); } catch (Exception ignored) {}
+                    try { socket.close(); } catch (Exception ignored) {}
+                }
             }
+            call.resolve(out);
         });
     }
 
