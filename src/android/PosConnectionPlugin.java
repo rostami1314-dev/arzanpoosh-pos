@@ -103,6 +103,58 @@ public class PosConnectionPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void authorizedOperations(PluginCall call) {
+        final String host = call.getString("host", "").trim();
+        final Integer port = call.getInt("port");
+        if (!validHost(host) || port == null || port < 1 || port > 65535) {
+            call.resolve(purchaseValidationError("validate_connection", "IP یا پورت معتبر نیست."));
+            return;
+        }
+        executor.execute(() -> {
+            try (Socket socket = open(host, port, 5000)) {
+                socket.setSoTimeout(10000);
+                send(socket, base("390000").str(49, "364").packMac());
+                Iso accepted = receive(socket, 10000);
+                String initial = accepted.get(39);
+                if (!"15".equals(initial)) {
+                    JSObject out = new JSObject();
+                    out.put("ok", false); out.put("stage", "initial_ack");
+                    out.put("responseCode", initial == null ? "" : initial);
+                    out.put("message", responseText(initial));
+                    call.resolve(out); return;
+                }
+                Iso response = receive(socket, 10000);
+                String proc = response.get(3), code = response.get(39);
+                if (!"390001".equals(proc)) {
+                    JSObject out = new JSObject();
+                    out.put("ok", false); out.put("stage", "authorized_operations_response");
+                    out.put("responseProc", proc == null ? "" : proc);
+                    out.put("responseCode", code == null ? "" : code);
+                    out.put("message", "پاسخ استعلام مجوز عملیات معتبر نیست.");
+                    call.resolve(out); return;
+                }
+                String flags = response.get(48);
+                String[] parts = flags == null ? new String[0] : flags.split("\\*", -1);
+                JSObject out = new JSObject();
+                out.put("ok", true); out.put("stage", "completed");
+                out.put("responseCode", code == null ? "" : code);
+                out.put("posVersion", response.get(57) == null ? "" : response.get(57));
+                out.put("purchaseAllowed", parts.length > 5 && "1".equals(parts[5]));
+                out.put("rawFlags", flags == null ? "" : flags);
+                out.put("message", "استعلام مجوز عملیات از کارت‌خوان دریافت شد.");
+                call.resolve(out);
+                try { send(socket, base("000001").packMac()); } catch (Exception ignored) {}
+            } catch (Exception e) {
+                JSObject out = new JSObject();
+                out.put("ok", false); out.put("stage", "authorized_operations");
+                out.put("timedOut", e instanceof java.net.SocketTimeoutException);
+                out.put("message", safeMessage(e));
+                call.resolve(out);
+            }
+        });
+    }
+
+    @PluginMethod
     public void purchase(PluginCall call) {
         final String host = call.getString("host", "").trim();
         final Integer port = call.getInt("port");
@@ -231,11 +283,7 @@ public class PosConnectionPlugin extends Plugin {
             result.cardMask = financial.get(62);
             result.amount = financial.get(6);
             result.transactionDate = financial.get(46);
-            String expectedAmount = String.format(Locale.US, "%012d", amount);
-            if (result.amount == null || !expectedAmount.equals(result.amount)) {
-                result.outcomeUnknown = true;
-                throw new Exception("مبلغ برگشتی کارت‌خوان با مبلغ درخواستی برابر نیست؛ فاکتور ثبت نشد.");
-            }
+            // Complete the SSP1126 acknowledgement even for a declined financial response.
             result.stage = "send_financial_ack";
             Iso ack = base("000004");
             if (result.terminalId != null && !result.terminalId.isEmpty()) ack.str(41, result.terminalId);
@@ -244,19 +292,26 @@ public class PosConnectionPlugin extends Plugin {
             Iso done = receive(socket, 10000);
             result.responseProc = done.get(3);
             result.finalResponseCode = done.get(39);
-            if ("17".equals(done.get(39)) && "00".equals(result.responseCode)) {
-                result.ok = true;
-                result.outcomeUnknown = false;
-                result.stage = "completed";
-                result.message = "پرداخت توسط کارت‌خوان تأیید شد.";
-            } else if ("17".equals(done.get(39))) {
+            if (!"17".equals(done.get(39))) {
+                result.outcomeUnknown = true;
+                result.stage = "invalid_final_ack";
+                result.message = "تأیید نهایی کارت‌خوان معتبر نبود؛ وضعیت تراکنش نامشخص است.";
+            } else if (!"00".equals(result.responseCode)) {
                 result.outcomeUnknown = false;
                 result.stage = "declined";
                 result.message = responseText(result.responseCode);
             } else {
-                result.outcomeUnknown = true;
-                result.stage = "invalid_final_ack";
-                result.message = "تأیید نهایی کارت‌خوان معتبر نبود.";
+                String expectedAmount = String.format(Locale.US, "%012d", amount);
+                if (result.amount == null || !expectedAmount.equals(result.amount)) {
+                    result.outcomeUnknown = true;
+                    result.stage = "amount_mismatch";
+                    result.message = "کارت‌خوان پاسخ موفق داده اما مبلغ برگشتی با مبلغ درخواستی برابر نیست؛ فاکتور ثبت نشد.";
+                } else {
+                    result.ok = true;
+                    result.outcomeUnknown = false;
+                    result.stage = "completed";
+                    result.message = "پرداخت توسط کارت‌خوان تأیید شد.";
+                }
             }
         } catch (Exception e) {
             if (requestSent && !"initial_ack_rejected".equals(result.stage)) result.outcomeUnknown = true;
