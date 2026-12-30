@@ -54,10 +54,13 @@ test('automatic SSP1126 port discovery only accepts a valid protocol response', 
   const posPlugin = fs.readFileSync('src/android/PosConnectionPlugin.java', 'utf8');
   assert.match(posBridge, /discoverSsp1126Port/);
   assert.match(posPlugin, /public void discoverSsp1126Port/);
-  assert.match(posPlugin, /runConnectionTest\(host, candidate\)/);
-  assert.match(posPlugin, /5000, 1197/);
+  assert.match(posPlugin, /runAuthorizedOperationsProbe\(host, candidate\)/);
+  assert.match(posPlugin, /1197, 5000/);
+  assert.match(posPlugin, /base\("390000"\)/);
+  assert.doesNotMatch(posPlugin.slice(posPlugin.indexOf('public void discoverSsp1126Port'), posPlugin.indexOf('public void authorizedOperations')), /runConnectionTest/);
   assert.match(posPlugin, /full SSP1126 handshake succeeds/);
   assert.match(html, /discoverPosConnectionPort/);
+  assert.match(html, /authorizedOperations\(\{host:config\.host,port:Number\(config\.port\)\}\)/);
   assert.match(html, /پورت‌های متداول/);
   assert.match(html, /تنظیمات پیشرفته/);
   assert.doesNotMatch(html, /پورت ارتباط PC-POS \(از متصدی\)/);
