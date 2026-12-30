@@ -258,3 +258,15 @@ test('automatic POS diagnostics runs network, SSP1126, then non-financial author
   assert.match(fn, /financial:false/);
   assert.match(fn, /setTimeout\(resolve,700\)/);
 });
+
+test('ordinary SSP1126 PC-starter purchase matches reference and DE48 is labeled POS-starter only', () => {
+  const posPlugin = fs.readFileSync('src/android/PosConnectionPlugin.java', 'utf8');
+  const purchase = posPlugin.slice(posPlugin.indexOf('private static TxResult runPurchase'), posPlugin.indexOf('private static Exception protocolError'));
+  assert.match(purchase, /base\("000000"\)\.num\(4,/);
+  assert.match(purchase, /\.str\(46, "300"\)\.str\(49, "364"\)\.str\(57, "1\.4\.3\.0"\)/);
+  assert.doesNotMatch(purchase, /\.str\(24,/);
+  assert.doesNotMatch(purchase, /\.str\(63,/);
+  assert.match(purchase, /base\("000000"\) supplies DE25=14/);
+  assert.match(html, /این پرچم در مرجع SSP1126 مربوط به خرید با شروع از کارت‌خوان \(POS-starter\) است/);
+  assert.match(html, /این پرچم مجوز خرید PC-starter را تعیین نمی‌کند/);
+});
