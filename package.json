@@ -11,7 +11,8 @@
     "android:bundle-drive": "esbuild src/native-drive.js --bundle --format=iife --target=es2020 --outfile=www/native-drive.js",
     "test": "node --test tests/*.test.cjs",
     "android:bundle-background-backup": "esbuild src/native-background-backup.js --bundle --format=iife --target=es2020 --outfile=www/native-background-backup.js",
-    "android:bundle-biometric": "esbuild src/native-biometric.js --bundle --format=iife --target=es2020 --outfile=www/native-biometric.js"
+    "android:bundle-biometric": "esbuild src/native-biometric.js --bundle --format=iife --target=es2020 --outfile=www/native-biometric.js",
+    "android:bundle-pos": "esbuild src/native-pos.js --bundle --format=iife --target=es2020 --outfile=www/native-pos.js"
   },
   "dependencies": {
     "@capacitor/android": "7.6.11",
