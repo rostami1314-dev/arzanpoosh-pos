@@ -17,6 +17,10 @@ window.ArzanPooshPos = {
     requireAndroid();
     return PosConnection.discoverSsp1126Port({ host: String(host || '') });
   },
+  async authorizedOperations({ host, port }) {
+    requireAndroid();
+    return PosConnection.authorizedOperations({ host: String(host || ''), port: Number(port) });
+  },
   async ssp1126ConnectionTest({ host, port }) {
     requireAndroid();
     return PosConnection.ssp1126ConnectionTest({ host: String(host || ''), port: Number(port) });
