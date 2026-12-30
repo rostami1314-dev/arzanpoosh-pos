@@ -75,8 +75,8 @@ public class PosConnectionPlugin extends Plugin {
         final String host = call.getString("host", "").trim();
         if (!validHost(host)) { call.reject("IP کارت‌خوان معتبر نیست."); return; }
         executor.execute(() -> {
-            // Candidate ports only; never infer the payment-server port (5000) as a PC-POS port.
-            final int[] candidates = new int[] {1197, 10001, 10002, 2000, 2001, 7000, 7001, 8000, 8001, 9000, 9001, 10000, 11000, 12000, 20000, 30000};
+            // Candidate ports only. Include 5000 as an explicitly requested probe, but accept it only if the full SSP1126 handshake succeeds; this does not assume it is the payment-server port.
+            final int[] candidates = new int[] {5000, 1197, 10001, 10002, 2000, 2001, 7000, 7001, 8000, 8001, 9000, 9001, 10000, 11000, 12000, 20000, 30000};
             StringBuilder checked = new StringBuilder();
             for (int candidate : candidates) {
                 try {
