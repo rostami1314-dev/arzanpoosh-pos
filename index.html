@@ -1133,7 +1133,7 @@ header:after{
 <label>روش پرداخت</label>
 <select id="payType" onchange="paymentFields()">
 <option value="card" selected>کارت‌خوان (ثبت دستی)</option>
-<option value="pos" disabled>کارت‌خوان متصل سامان کیش (پس از دریافت مستندات فنی فعال می‌شود)</option>
+<option value="pos">کارت‌خوان متصل سامان‌کیش (پرداخت واقعی)</option>
 <option value="cash">نقدی</option>
 <option value="transfer">کارت‌به‌کارت</option>
 <option value="bank">حواله بانکی</option>
@@ -1460,7 +1460,7 @@ header:after{
   <button class="action" type="button" onclick="testPosNetworkConnection()">آزمون اتصال شبکه</button>
  </div>
  <div id="posConnectionStatus" class="notice" role="status" aria-live="polite">هنوز آزمون اتصال انجام نشده است.</div>
- <div class="muted">این آزمون فقط باز بودن ارتباط شبکه‌ای TCP را بررسی می‌کند؛ تأیید پروتکل SSP1126 یا انجام تراکنش بانکی نیست. تا زمان پیاده‌سازی و آزمایش کامل پروتکل، پرداخت از داخل برنامه فعال نمی‌شود.</div>
+ <div class="muted">این آزمون، مکالمه واقعی پروتکل SSP1126 با کارت‌خوان را بررسی می‌کند؛ برای تأیید نهایی پرداخت، یک تراکنش آزمایشی واقعی لازم است. پرداخت فقط پس از دریافت تأیید نهایی کارت‌خوان ثبت می‌شود.</div>
 </div>
 </section>
 
@@ -1883,18 +1883,19 @@ function savePosConnectionSettings(){
 async function testPosNetworkConnection(){
  if(!savePosConnectionSettings())return;
  const config=db.settings.posConnection||{};
- if(!config.port)return alert('متصدی باید ابتدا پورت ارتباط PC-POS را مشخص کند.');
+ if(!config.port)return alert('پورت PC-POS را از متصدی بگیرید و وارد کنید.');
+ if(String(config.protocol).toUpperCase()!=='SSP1126')return alert('آزمون فعلی مخصوص پروتکل SSP1126 است. پروتکل واردشده را بررسی کنید.');
  const status=$('posConnectionStatus');
- if(status){status.textContent='در حال بررسی دسترسی شبکه به کارت‌خوان...';status.className='notice';}
+ if(status){status.textContent='در حال اجرای آزمون واقعی پروتکل SSP1126؛ لطفاً کارت‌خوان را روشن و آماده نگه دارید...';status.className='notice';}
  try{
-  if(!window.ArzanPooshPos?.testConnection)throw Error('آزمون شبکه فقط در نسخه Android برنامه در دسترس است.');
-  const result=await window.ArzanPooshPos.testConnection({host:config.host,port:Number(config.port)});
-  const ok=result?.reachable===true;
-  const message=ok?'ارتباط TCP با IP و پورت واردشده برقرار شد. این نتیجه هنوز تأیید تراکنش یا پروتکل SSP1126 نیست.':'ارتباط TCP برقرار نشد: '+(result?.message||'پاسخی دریافت نشد.');
+  if(!window.ArzanPooshPos?.ssp1126ConnectionTest)throw Error('ماژول ارتباط SSP1126 در نسخه Android در دسترس نیست.');
+  const result=await window.ArzanPooshPos.ssp1126ConnectionTest({host:config.host,port:Number(config.port)});
+  const ok=result?.ok===true;
+  const message=ok?'آزمون پروتکل SSP1126 موفق بود؛ کارت‌خوان به درخواست ارتباط پاسخ معتبر داد. این آزمون مبلغی برداشت نکرد.':'آزمون SSP1126 ناموفق بود: '+(result?.message||'پاسخ معتبر دریافت نشد.');
   db.settings.posConnection.lastTest=message;db.settings.posConnection.lastTestOk=ok;save();
   if(status){status.textContent=message;status.className='notice '+(ok?'good':'bad');}
  }catch(error){
-  const message='آزمون اتصال ناموفق بود: '+(error?.message||'خطای نامشخص');
+  const message='آزمون SSP1126 ناموفق بود: '+(error?.message||'خطای نامشخص');
   db.settings.posConnection.lastTest=message;db.settings.posConnection.lastTestOk=false;save();
   if(status){status.textContent=message;status.className='notice bad';}
  }
@@ -3335,6 +3336,47 @@ function getCustomer(name){
  }
  return c;
 }
+async function runSamanPosPurchase(amountToman, referenceData){
+ const config=db.settings.posConnection||{};
+ if(!config.host||!config.port)return {ok:false,message:'ابتدا IP و پورت PC-POS را در تنظیمات کارت‌خوان ذخیره کنید.'};
+ if(String(config.protocol||'').toUpperCase()!=='SSP1126')return {ok:false,message:'پروتکل انتخاب‌شده SSP1126 نیست.'};
+ if(db.settings.posPendingTransaction)return {ok:false,message:'یک تراکنش قبلی کارت‌خوان هنوز تعیین‌تکلیف نشده است. برای جلوگیری از برداشت تکراری، پرداخت جدید مسدود شد.'};
+ if(!Number.isSafeInteger(amountToman)||amountToman<1||amountToman>99999999999)return {ok:false,message:'مبلغ پرداخت برای کارت‌خوان معتبر نیست.'};
+ const amountRials=amountToman*10;
+ if(!Number.isSafeInteger(amountRials))return {ok:false,message:'مبلغ ریالی از محدوده مجاز کارت‌خوان بیشتر است.'};
+ const before=JSON.stringify(db);
+ const pending={id:referenceData,amountToman,amountRials,status:'requesting',startedAt:Date.now()};
+ db.settings.posPendingTransaction=pending;
+ if(!save()||!await commitCriticalMutation(before,'آماده‌سازی پرداخت کارت‌خوان')){
+  db=JSON.parse(before);normalizeDB();refresh();
+  return {ok:false,message:'ثبت ایمن درخواست پرداخت انجام نشد؛ هیچ درخواستی به کارت‌خوان ارسال نشد.'};
+ }
+ try{
+  if(!window.ArzanPooshPos?.purchase)throw Error('ماژول پرداخت SSP1126 در نسخه Android در دسترس نیست.');
+  const result=await window.ArzanPooshPos.purchase({host:config.host,port:Number(config.port),amountRials,referenceData,terminalId:config.terminalId||''});
+  if(result?.ok===true&&result.responseCode==='00'&&result.rrn){
+   const afterRequest=JSON.stringify(db);
+   db.settings.posPendingTransaction={...pending,status:'approved',rrn:result.rrn,traceNumber:result.traceNumber||'',approvalCode:result.approvalCode||'',terminalId:result.terminalId||config.terminalId||'',approvedAt:Date.now()};
+   if(!save()||!await commitCriticalMutation(afterRequest,'ثبت نتیجه تأیید کارت‌خوان')){
+    return {ok:false,unknown:true,message:'کارت‌خوان پرداخت را تأیید کرد اما ذخیره شماره پیگیری در برنامه کامل نشد. مبلغ را دوباره ارسال نکنید؛ شماره پیگیری: '+result.rrn,result};
+   }
+   db.settings.posPendingTransaction=null;save();
+   return {ok:true,result:{rrn:result.rrn,traceNumber:result.traceNumber||'',approvalCode:result.approvalCode||'',terminalId:result.terminalId||'',amountRials}};
+  }
+  if(result?.outcomeUnknown||result?.timedOut){
+   const afterRequest=JSON.stringify(db);
+   db.settings.posPendingTransaction={...pending,status:'unknown',message:result.message||'نتیجه نامشخص',updatedAt:Date.now()};
+   save();
+   return {ok:false,unknown:true,message:'نتیجه تراکنش مشخص نیست. برای جلوگیری از برداشت دوباره، پرداخت مجدد نزنید. ابتدا رسید کارت‌خوان و گردش حساب را بررسی کنید.',result};
+  }
+  db.settings.posPendingTransaction=null;save();
+  return {ok:false,message:result?.message||'کارت‌خوان پرداخت را تأیید نکرد.',result};
+ }catch(error){
+  db.settings.posPendingTransaction={...pending,status:'unknown',message:error?.message||'نتیجه نامشخص',updatedAt:Date.now()};
+  save();
+  return {ok:false,unknown:true,message:'ارتباط هنگام پرداخت قطع شد و نتیجه قطعی نیست. پرداخت را تکرار نکنید؛ ابتدا رسید و گردش حساب کارت‌خوان را بررسی کنید. '+(error?.message||'')};
+ }
+}
 let saleProcessing=false;
 async function completeSale(fromVoice=false){
  if(saleProcessing)return alert('در حال ثبت فاکتور هستیم؛ لطفاً صبر کنید.');
@@ -3349,12 +3391,12 @@ async function completeSale(fromVoice=false){
  let customer=$('saleCustomer').value.trim();
 
  if(discount>sub)return alert('تخفیف بیشتر از مبلغ فاکتور است');
- if(!['cash','card','transfer','bank','mixed','credit'].includes(type))return alert('روش پرداخت معتبر نیست');
+ if(!['cash','card','pos','transfer','bank','mixed','credit'].includes(type))return alert('روش پرداخت معتبر نیست');
  if(type==='credit'&&!customer)return alert('برای نسیه نام مشتری را وارد کنید');
 
  let cash=0,card=0,card1=0,card2=0,transfer=0,bank=0,paid=0;
  if(type==='cash'){cash=total;paid=total;}
- if(type==='card'){card=total;card1=total;paid=total;}
+ if(type==='card'||type==='pos'){card=total;card1=total;paid=total;}
  if(type==='transfer'){transfer=total;paid=total;}
  if(type==='bank'){bank=total;paid=total;}
  if(type==='mixed'){
@@ -3397,6 +3439,13 @@ async function completeSale(fromVoice=false){
    return alert('موجودی یا وضعیت یکی از کالاها تغییر کرده است. سبد را بررسی و دوباره تلاش کن.');
  }
  if(db.sales.some(s=>s.idempotencyKey===saleAttemptKey))return alert('این فروش قبلاً ثبت شده است.');
+ let posTransaction=null;
+ if(type==='pos'){
+  saleProcessing=true;
+  const pay=await runSamanPosPurchase(total,'AP-'+String(saleAttemptKey).slice(0,24));
+  if(!pay.ok){saleProcessing=false;return alert(pay.message);}
+  posTransaction=pay.result;
+ }
  saleProcessing=true;
  let s;
  try{
@@ -3440,6 +3489,7 @@ async function completeSale(fromVoice=false){
   subtotal:sub,discount,total,paid,debt:total-paid,
   debtRemaining:total-paid,
   type,cash,card,card1,card2,transfer,bank,profit,
+  posTransaction:posTransaction||null,
   returnedTotal:0
  };
 
