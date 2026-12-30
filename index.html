@@ -3386,12 +3386,16 @@ async function runSamanPosPurchases(amounts, referenceData){
    save();
    return {ok:false,unknown:true,message:'نتیجه تراکنش قطعی و قابل ثبت نیست یا شماره پیگیری کامل دریافت نشده است. برای جلوگیری از برداشت دوباره، پرداخت مجدد نزنید. رسید و گردش حساب کارت‌خوان را بررسی کنید.',result};
   }
+  if(approved.length){
+   db.settings.posPendingTransaction={...pending,status:'partial_declined',approved:approved.slice(),message:result?.message||'پرداخت کارت بعدی تأیید نشد.',updatedAt:Date.now()};
+   save();
+   return {ok:true,partial:true,transactions:approved,declinedMessage:result?.message||'پرداخت کارت بعدی تأیید نشد.'};
+  }
   db.settings.posPendingTransaction=null;save();
-  if(approved.length)return {ok:true,partial:true,transactions:approved,declinedMessage:result?.message||'پرداخت کارت بعدی تأیید نشد.'};
   return {ok:false,message:result?.message||'کارت‌خوان پرداخت را تأیید نکرد.',result};
  }
- db.settings.posPendingTransaction=null;
- if(!save())return {ok:false,unknown:true,message:'پرداخت انجام شده اما پاک‌کردن وضعیت موقت کامل نشد؛ پرداخت را تکرار نکنید.'};
+ db.settings.posPendingTransaction={...pending,status:'approved',approved:approved.slice(),updatedAt:Date.now()};
+ if(!save())return {ok:false,unknown:true,message:'پرداخت انجام شده اما ذخیره وضعیت تأیید کامل نشد؛ پرداخت را تکرار نکنید.'};
  return {ok:true,transactions:approved};
 }
 let saleProcessing=false;
@@ -3432,7 +3436,7 @@ async function completeSale(fromVoice=false){
  if(type==='credit'){paid=0;}
  if(!Number.isSafeInteger(paid)||paid<0||paid>total)return alert('مبلغ دریافتی معتبر نیست یا از مبلغ فاکتور بیشتر است');
 
- const saleSnapshot=JSON.stringify(db);
+ let saleSnapshot=JSON.stringify(db);
  try{
   for(const x of cart){
    const p=db.products.find(p=>p.id===x.id);
@@ -3473,6 +3477,7 @@ async function completeSale(fromVoice=false){
    alert(pay.declinedMessage+' فاکتور با مبلغ تأییدشده و مانده بدهی ثبت می‌شود.');
   }
  }
+ if(posTransactions.length)saleSnapshot=JSON.stringify(db);
  saleProcessing=true;
  let s;
  try{
@@ -3530,6 +3535,7 @@ async function completeSale(fromVoice=false){
   db=JSON.parse(saleSnapshot);normalizeDB();saleProcessing=false;refresh();return;
  }
  if(!await commitCriticalMutation(saleSnapshot,'فروش')){saleProcessing=false;return;}
+ if(posTransactions.length){db.settings.posPendingTransaction=null;if(!save()){saleProcessing=false;return alert('فاکتور ثبت شد، اما پاک‌کردن نشانگر پرداخت موقت انجام نشد. پرداخت را تکرار نکنید و وضعیت فاکتور را بررسی کنید.');}}
  }catch(error){
   db=JSON.parse(saleSnapshot);normalizeDB();saleProcessing=false;
   try{if(save())await flushPrimarySaves();}catch(restoreError){showPrimaryStorageError(restoreError);}
@@ -3560,7 +3566,7 @@ function escapeHTML(value){
  return String(value??'').replace(/[&<>\"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[ch]));
 }
 let currentInvoiceId=null;
-function invoicePaymentLabel(s){return s.type==='exchange'?'تسویه با اعتبار تعویض':s.type==='cash'?'نقدی':s.type==='card'?'کارت‌خوان':s.type==='transfer'?'کارت‌به‌کارت':s.type==='bank'?'حواله بانکی':s.type==='mixed'?'ترکیبی':'نسیه';}
+function invoicePaymentLabel(s){return s.type==='pos'?'کارت‌خوان متصل سامان‌کیش':s.type==='exchange'?'تسویه با اعتبار تعویض':s.type==='cash'?'نقدی':s.type==='card'?'کارت‌خوان':s.type==='transfer'?'کارت‌به‌کارت':s.type==='bank'?'حواله بانکی':s.type==='mixed'?'ترکیبی':'نسیه';}
 function invoiceMarkup(s){
  const items=(s.items||[]).map((i,index)=>{
   const product=db.products.find(p=>p.id===i.id);
