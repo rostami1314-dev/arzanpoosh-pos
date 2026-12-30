@@ -270,3 +270,19 @@ test('ordinary SSP1126 PC-starter purchase matches reference and DE48 is labeled
   assert.match(html, /این پرچم در مرجع SSP1126 مربوط به خرید با شروع از کارت‌خوان \(POS-starter\) است/);
   assert.match(html, /این پرچم مجوز خرید PC-starter را تعیین نمی‌کند/);
 });
+
+test('SSP1126 connection diagnostic reports the exact timed-out handshake stage and last response fields', () => {
+  const posPlugin = fs.readFileSync('src/android/PosConnectionPlugin.java', 'utf8');
+  const html = fs.readFileSync('index.html', 'utf8');
+  const handshake = posPlugin.slice(posPlugin.indexOf('private static TxResult runConnectionTest'), posPlugin.indexOf('private static TxResult runPurchase'));
+  for (const stage of ['connect','send_test_request','wait_initial_ack','wait_test_result','send_test_ack','wait_final_ack','completed']) {
+    assert.ok(handshake.includes('"'+stage+'"'), 'missing handshake diagnostic stage: '+stage);
+  }
+  assert.match(handshake, /result\.timedOut = e instanceof java\.net\.SocketTimeoutException/);
+  assert.match(handshake, /result\.responseProc = r15\.get\(3\)/);
+  assert.match(handshake, /result\.responseProc = r3\.get\(3\)/);
+  assert.match(handshake, /result\.responseProc = r17\.get\(3\)/);
+  assert.match(html, /مرحله دقیق:/);
+  assert.match(html, /کد پیام پاسخ:/);
+  assert.match(html, /مهلت پاسخ تمام شد/);
+});
