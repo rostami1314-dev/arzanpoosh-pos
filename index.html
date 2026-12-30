@@ -1865,8 +1865,8 @@ function savePosConnectionSettings(){
  const gateway=$('posGateway')?.value.trim()||'';
  const terminalId=$('posTerminalId')?.value.trim()||'';
  if(!host)return alert('IP کارت‌خوان را وارد کنید.');
- if(portText&&(!/^\\d+$/.test(portText)||Number(portText)<1||Number(portText)>65535))return alert('پورت باید عددی بین ۱ تا ۶۵۵۳۵ باشد.');
- if(gateway&&!/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(gateway))return alert('فرمت Gateway معتبر نیست.');
+ if(portText&&(!/^\d+$/.test(portText)||Number(portText)<1||Number(portText)>65535))return alert('پورت باید عددی بین ۱ تا ۶۵۵۳۵ باشد.');
+ if(gateway&&!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(gateway))return alert('فرمت Gateway معتبر نیست.');
  db.settings.posConnection={...(db.settings.posConnection||{}),host,port:portText?Number(portText):'',gateway,terminalId,connectionType:'Network',protocol:'SSP1126'};
  if(!save())return alert('ذخیره تنظیمات انجام نشد؛ فضای ذخیره‌سازی را بررسی کنید.');
  const status=$('posConnectionStatus');if(status){status.textContent='تنظیمات کارت‌خوان روی گوشی ذخیره شد. برای آزمون اتصال، پورت PC-POS باید توسط متصدی وارد شده باشد.';status.className='notice good';}
