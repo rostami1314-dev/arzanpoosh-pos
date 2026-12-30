@@ -1964,12 +1964,12 @@ async function testPosNetworkConnection(){
  if(!config.port)return alert('ابتدا «یافتن خودکار پورت و تست SSP1126» را اجرا کنید یا پورت سفارشی را در تنظیمات پیشرفته وارد کنید.');
  if(String(config.protocol).toUpperCase()!=='SSP1126')return alert('آزمون فعلی مخصوص پروتکل SSP1126 است. پروتکل واردشده را بررسی کنید.');
  const status=$('posConnectionStatus');
- if(status){status.textContent='در حال اجرای آزمون واقعی پروتکل SSP1126؛ لطفاً کارت‌خوان را روشن و آماده نگه دارید...';status.className='notice';}
+ if(status){status.textContent='در حال اجرای استعلام معتبر SSP1126 (390000)؛ هیچ مبلغی برداشت نمی‌شود...';status.className='notice';}
  try{
-  if(!window.ArzanPooshPos?.ssp1126ConnectionTest)throw Error('ماژول ارتباط SSP1126 در نسخه Android در دسترس نیست.');
-  const result=await window.ArzanPooshPos.ssp1126ConnectionTest({host:config.host,port:Number(config.port)});
-  const ok=result?.ok===true;
-  const message=ok?'آزمون پروتکل SSP1126 موفق بود؛ کارت‌خوان به درخواست ارتباط پاسخ معتبر داد. این آزمون مبلغی برداشت نکرد.':'آزمون SSP1126 ناموفق بود: '+(result?.message||'پاسخ معتبر دریافت نشد.');
+  if(!window.ArzanPooshPos?.authorizedOperations)throw Error('ماژول استعلام SSP1126 در نسخه Android در دسترس نیست.');
+  const result=await window.ArzanPooshPos.authorizedOperations({host:config.host,port:Number(config.port)});
+  const ok=result?.ok===true&&result?.authorizationKnown===true;
+  const message=ok?'پاسخ معتبر استعلام SSP1126 دریافت شد؛ ارتباط پروتکلی تأیید شد. این نتیجه به‌تنهایی مجوز خرید PC-starter را تأیید نمی‌کند و هیچ مبلغی برداشت نشد.':'آزمون SSP1126 ناموفق بود: '+(result?.message||'پاسخ معتبر دریافت نشد.');
   db.settings.posConnection.lastTest=message;db.settings.posConnection.lastTestOk=ok;save();
   if(status){status.textContent=message;status.className='notice '+(ok?'good':'bad');}
  }catch(error){
