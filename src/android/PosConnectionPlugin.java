@@ -162,6 +162,10 @@ public class PosConnectionPlugin extends Plugin {
             result.cardMask = financial.get(62);
             result.amount = financial.get(6);
             result.transactionDate = financial.get(46);
+            String expectedAmount = String.format(Locale.US, "%012d", amount);
+            if (result.amount == null || !expectedAmount.equals(result.amount)) {
+                throw new Exception("مبلغ برگشتی کارت‌خوان با مبلغ درخواستی برابر نیست؛ فاکتور ثبت نشد.");
+            }
             send(socket, base("000004").str(41, result.terminalId == null ? "" : result.terminalId).packMac());
             Iso done = receive(socket, 10000);
             if ("17".equals(done.get(39)) && "00".equals(result.responseCode)) {
@@ -283,11 +287,17 @@ public class PosConnectionPlugin extends Plugin {
         static Iso unpack(byte[] raw) throws Exception {
             Iso msg = new Iso(); int off = 0;
             if (raw.length < 10) throw new Exception("پیام ISO کارت‌خوان کوتاه است.");
+            if ((raw[0] & 255) != 0x03 || (raw[1] & 255) != 0x00) throw new Exception("شناسه پیام ISO کارت‌خوان معتبر نیست.");
             off += 2; byte[] bitmap = Arrays.copyOfRange(raw, off, off + 8); off += 8;
             for (int f = 2; f <= 64; f++) {
                 if ((bitmap[(f - 1) / 8] & (0x80 >> ((f - 1) % 8))) == 0) continue;
                 int len;
-                if (f == 2) { len = readBcd(raw, off, 2); off += 1; }
+                if (f == 2) {
+                    len = readBcd(raw, off, 2); off += 1;
+                    int bytes = (len + 1) / 2;
+                    if (off + bytes > raw.length) throw new Exception("فیلد کارت پاسخ ناقص است.");
+                    msg.values[f] = readBcdString(raw, off, len); off += bytes; continue;
+                }
                 else if (f == 3) len = 6;
                 else if (f == 4 || f == 6) len = 12;
                 else if (f == 11 || f == 12) len = 6;
