@@ -1861,12 +1861,12 @@ function migrate(){
 
 function renderPosConnectionSettings(){
  const s=db.settings.posConnection||{};
+ const pending=db.settings.posPendingTransaction||null;
  const values={posIpType:s.ipType??'DHCP',posServerIp:s.serverIp??'091.240.180.181',posServerPort:s.serverPort??'5000',posHost:s.host??'192.168.001.101',posNetmask:s.netmask??'255.255.255.0',posGateway:s.gateway??'192.168.1.1',posPort:s.port??'',posDeviceModel:s.deviceModel??'PAX TOSAN S800',posSoftwareVersion:s.softwareVersion??'10.062.00PO',posTerminalId:s.terminalId??'',posConnectionType:s.connectionType??'Network',posProtocol:s.protocol??'SSP1126'};
  Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el&&document.activeElement!==el)el.value=String(value);});
  const status=$('posConnectionStatus');
- if(status&&s.posPendingTransaction){
-  const pending=s.posPendingTransaction;
-  status.textContent='هشدار مهم: یک پرداخت کارت‌خوان با وضعیت «'+String(pending.status||'نامشخص')+'» هنوز تعیین‌تکلیف نشده است. برای جلوگیری از برداشت تکراری، پرداخت جدید مسدود است. شماره/وضعیت را با رسید کارت‌خوان بررسی کنید.';
+ if(status&&pending){
+  status.textContent='هشدار مهم: یک پرداخت کارت‌خوان با وضعیت «'+String(pending.status||'نامشخص')+'» هنوز تعیین‌تکلیف نشده است. '+(pending.diagnostic?'مرحله خطا: '+String(pending.diagnostic.stage||'نامشخص')+'؛ کد پاسخ: '+String(pending.diagnostic.responseCode||'ندارد')+'. ':'')+'برای جلوگیری از برداشت تکراری، پرداخت جدید مسدود است. رسید و گزارش کارت‌خوان را بررسی کنید.';
   status.className='notice bad';
  }else if(status&&s.lastTest){status.textContent=s.lastTest;status.className='notice '+(s.lastTestOk?'good':'bad');}
 }
@@ -3423,9 +3423,9 @@ async function runSamanPosPurchases(amounts, referenceData){
    continue;
   }
   if(result?.ok===true||result?.outcomeUnknown||result?.timedOut){
-   db.settings.posPendingTransaction={...pending,status:'unknown',approved:approved.slice(),message:result?.message||'تأیید نهایی بدون شماره پیگیری کامل دریافت نشد',updatedAt:Date.now()};
+   db.settings.posPendingTransaction={...pending,status:'unknown',approved:approved.slice(),message:result?.message||'تأیید نهایی بدون شماره پیگیری کامل دریافت نشد',diagnostic:{stage:result?.stage||'',responseProc:result?.responseProc||'',responseCode:result?.responseCode||'',message:result?.message||''},updatedAt:Date.now()};
    save();
-   return {ok:false,unknown:true,message:'نتیجه تراکنش قطعی و قابل ثبت نیست یا شماره پیگیری کامل دریافت نشده است. برای جلوگیری از برداشت دوباره، پرداخت مجدد نزنید. رسید و گردش حساب کارت‌خوان را بررسی کنید.',result};
+   return {ok:false,unknown:true,message:'نتیجه تراکنش قطعی و قابل ثبت نیست یا شماره پیگیری کامل دریافت نشده است. مرحله: '+(result?.stage||'نامشخص')+'؛ کد پاسخ: '+(result?.responseCode||'دریافت نشد')+'. برای جلوگیری از برداشت دوباره، پرداخت مجدد نزنید. رسید و گردش حساب کارت‌خوان را بررسی کنید.',result};
   }
   if(approved.length){
    db.settings.posPendingTransaction={...pending,status:'partial_declined',approved:approved.slice(),message:result?.message||'پرداخت کارت بعدی تأیید نشد.',updatedAt:Date.now()};
