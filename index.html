@@ -1142,8 +1142,8 @@ header:after{
 </select>
 <div id="mixedFields" class="hidden grid">
 <div><label>نقدی</label><input id="cashPart" type="number" min="0" value="0"></div>
-<div><label>کارت اول (کارت‌خوان)</label><input id="cardPart" type="number" min="0" value="0"></div>
-<div><label>کارت دوم (کارت‌خوان دوم)</label><input id="cardPart2" type="number" min="0" value="0"></div>
+<div><label>کارت اول (سامان‌کیش)</label><input id="cardPart" type="number" min="0" value="0"></div>
+<div><label>کارت دوم (سامان‌کیش)</label><input id="cardPart2" type="number" min="0" value="0"></div>
 <div><label>کارت‌به‌کارت</label><input id="transferPart" type="number" min="0" value="0"></div>
 <div><label>حواله بانکی</label><input id="bankPart" type="number" min="0" value="0"></div>
 </div>
@@ -3439,12 +3439,28 @@ async function completeSale(fromVoice=false){
    return alert('موجودی یا وضعیت یکی از کالاها تغییر کرده است. سبد را بررسی و دوباره تلاش کن.');
  }
  if(db.sales.some(s=>s.idempotencyKey===saleAttemptKey))return alert('این فروش قبلاً ثبت شده است.');
- let posTransaction=null;
- if(type==='pos'){
+ let posTransactions=[];
+ const posAmounts=type==='pos'?[total]:(type==='mixed'?[card1,card2].filter(v=>v>0):[]);
+ if(posAmounts.length){
+  if(type==='mixed'&&card2>0&&!customer)return alert('برای پرداخت با دو کارت، نام مشتری را وارد کنید تا در صورت رد شدن پرداخت دوم، مانده به‌درستی ثبت شود.');
   saleProcessing=true;
-  const pay=await runSamanPosPurchase(total,'AP-'+String(saleAttemptKey).slice(0,24));
-  if(!pay.ok){saleProcessing=false;return alert(pay.message);}
-  posTransaction=pay.result;
+  let approvedTotal=0;
+  for(let i=0;i<posAmounts.length;i++){
+   const pay=await runSamanPosPurchase(posAmounts[i],'AP-'+String(saleAttemptKey).slice(0,18)+'-'+(i+1));
+   if(!pay.ok){
+    if(pay.unknown){saleProcessing=false;return alert(pay.message);}
+    if(posTransactions.length===0){saleProcessing=false;return alert(pay.message);}
+    if(type==='mixed'&&i===1){
+     card2=0;card=card1;paid=cash+card+transfer+bank;
+     alert('پرداخت کارت اول موفق بود اما پرداخت کارت دوم تأیید نشد. فاکتور با مبلغ پرداخت‌شده و مانده بدهی ثبت می‌شود.');
+     break;
+    }
+    saleProcessing=false;return alert(pay.message);
+   }
+   posTransactions.push(pay.result);
+   approvedTotal+=posAmounts[i];
+  }
+  if(type==='pos'&&approvedTotal!==total){saleProcessing=false;return alert('مبلغ تأییدشده کارت‌خوان با مبلغ فاکتور برابر نیست؛ فاکتور ثبت نشد.');}
  }
  saleProcessing=true;
  let s;
@@ -3489,7 +3505,7 @@ async function completeSale(fromVoice=false){
   subtotal:sub,discount,total,paid,debt:total-paid,
   debtRemaining:total-paid,
   type,cash,card,card1,card2,transfer,bank,profit,
-  posTransaction:posTransaction||null,
+  posTransactions,
   returnedTotal:0
  };
 
