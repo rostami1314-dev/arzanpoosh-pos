@@ -99,8 +99,8 @@ public class PosConnectionPlugin extends Plugin {
     }
 
     private static boolean validHost(String host) {
-        if (host == null || !host.matches("^\\\\d{1,3}(?:\\\\.\\\\d{1,3}){3}$")) return false;
-        for (String p : host.split("\\\\.")) {
+        if (host == null || !host.matches("^\\d{1,3}(?:\\.\\d{1,3}){3}$")) return false;
+        for (String p : host.split("\\.")) {
             try { int n = Integer.parseInt(p); if (n < 0 || n > 255) return false; }
             catch (Exception e) { return false; }
         }
@@ -108,7 +108,7 @@ public class PosConnectionPlugin extends Plugin {
     }
 
     private static Socket open(String rawHost, int port, int timeout) throws Exception {
-        String[] parts = rawHost.split("\\\\.");
+        String[] parts = rawHost.split("\\.");
         String host = Integer.parseInt(parts[0]) + "." + Integer.parseInt(parts[1]) + "." + Integer.parseInt(parts[2]) + "." + Integer.parseInt(parts[3]);
         Socket socket = new Socket();
         socket.connect(new InetSocketAddress(host, port), timeout);
@@ -307,7 +307,7 @@ public class PosConnectionPlugin extends Plugin {
                 if (f == 3 || f == 4 || f == 6 || f == 11 || f == 12 || f == 13 || f == 24 || f == 25) {
                     msg.values[f] = readBcdString(raw, off, len); off += (len + 1) / 2;
                 } else {
-                    msg.values[f] = new String(raw, off, len, StandardCharsets.ISO_8859_1).replaceAll("[\\\\x00 ]+$", "");
+                    msg.values[f] = new String(raw, off, len, StandardCharsets.ISO_8859_1).replaceAll("[\\x00 ]+$", "");
                     off += len;
                 }
             }
@@ -316,7 +316,7 @@ public class PosConnectionPlugin extends Plugin {
 
         private static void writeBcd(java.io.ByteArrayOutputStream out, String value, int digits) throws Exception {
             String s = value == null ? "" : value;
-            if (!s.matches("\\\\d*") || s.length() > digits) throw new Exception("مقدار عددی فیلد ISO نامعتبر است.");
+            if (!s.matches("\\d*") || s.length() > digits) throw new Exception("مقدار عددی فیلد ISO نامعتبر است.");
             s = String.format(Locale.US, "%0" + digits + "d", s.isEmpty() ? 0 : Long.parseLong(s));
             if ((s.length() & 1) == 1) s = "0" + s;
             for (int i = 0; i < s.length(); i += 2) out.write(((s.charAt(i)-'0') << 4) | (s.charAt(i+1)-'0'));
