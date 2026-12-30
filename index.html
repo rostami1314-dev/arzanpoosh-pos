@@ -1464,6 +1464,7 @@ header:after{
   <button class="action" type="button" onclick="discoverPosConnectionPort()">یافتن خودکار پورت و تست SSP1126</button>
   <button class="action" type="button" onclick="testPosNetworkConnection()">تست پورت ذخیره‌شده</button>
   <button class="action" type="button" onclick="testPosAuthorizedOperations()">استعلام مجوز عملیات (بدون پرداخت)</button>
+  <button class="action green" type="button" onclick="runPosAutomaticDiagnostics()">آزمون خودکار کامل (بدون پرداخت)</button>
  </div>
  <div id="posConnectionStatus" class="notice" role="status" aria-live="polite">هنوز آزمون اتصال انجام نشده است.</div>
  <div id="posResolvePendingWrap" class="notice" style="display:none">
@@ -1989,18 +1990,58 @@ async function testPosAuthorizedOperations(){
   if(!window.ArzanPooshPos?.authorizedOperations)throw Error('ماژول استعلام مجوز در این نسخه Android موجود نیست.');
   const result=await window.ArzanPooshPos.authorizedOperations({host:config.host,port:Number(config.port)});
   let message;
-  if(result?.ok===true){
-   message='استعلام مجوز موفق بود. ';
-   message+=result.purchaseAllowed===true?'خرید از طریق PC-POS برای این پایانه مجاز است.': 'خرید از طریق PC-POS در پاسخ پایانه مجاز اعلام نشده است.';
+  if(result?.ok===true&&result.authorizationKnown===true){
+   message='استعلام SSP1126 موفق بود. ';
+   message+=result.purchaseAllowed===true?'پرچم خرید در پاسخ پایانه فعال است.':'پرچم خرید در پاسخ پایانه غیرفعال است.';
+   message+=' مقدار خام DE48: '+(result.rawFlags||'خالی')+'.';
    if(result.posVersion)message+=' نسخه پایانه: '+result.posVersion+'.';
    message+=' هیچ پرداختی انجام نشد.';
-  }else message='استعلام مجوز ناموفق بود: '+(result?.message||'پاسخ معتبر دریافت نشد.');
-  if(status){status.textContent=message;status.className='notice '+(result?.ok===true&&result.purchaseAllowed===true?'good':'bad');}
-  db.settings.posConnection.lastAuthorizationCheck={ok:result?.ok===true,purchaseAllowed:result?.purchaseAllowed===true,at:new Date().toISOString(),message};
+  }else message='استعلام مجوز قابل تفسیر نیست: '+(result?.message||'پاسخ معتبر دریافت نشد')+' مقدار خام DE48: '+(result?.rawFlags||'خالی')+'.';
+  if(status){status.textContent=message;status.className='notice '+(result?.ok===true&&result.authorizationKnown===true&&result.purchaseAllowed===true?'good':'bad');}
+  db.settings.posConnection.lastAuthorizationCheck={...result,at:new Date().toISOString(),message};
   save();
  }catch(error){
   if(status){status.textContent='استعلام مجوز ناموفق بود: '+(error?.message||'خطای نامشخص');status.className='notice bad';}
  }
+}
+
+async function runPosAutomaticDiagnostics(){
+ if(!savePosConnectionSettings())return;
+ const config=db.settings.posConnection||{};
+ if(!config.port)return alert('ابتدا پورت PC-POS را شناسایی و ذخیره کنید.');
+ if(String(config.protocol).toUpperCase()!=='SSP1126')return alert('آزمون خودکار کامل مخصوص پروتکل SSP1126 است.');
+ const status=$('posConnectionStatus');
+ const show=(message,kind='')=>{if(status){status.textContent=message;status.className='notice '+kind;}};
+ const report={at:new Date().toISOString(),host:config.host,port:Number(config.port),financial:false};
+ try{
+  if(!window.ArzanPooshPos?.testConnection||!window.ArzanPooshPos?.ssp1126ConnectionTest||!window.ArzanPooshPos?.authorizedOperations)throw Error('یکی از ماژول‌های آزمون کارت‌خوان در این نسخه موجود نیست.');
+  show('مرحله ۱ از ۳: بررسی دسترسی شبکه؛ هیچ درخواست مالی ارسال نمی‌شود...');
+  report.network=await window.ArzanPooshPos.testConnection({host:config.host,port:Number(config.port)});
+  if(report.network?.reachable!==true)throw Error('مرحله شبکه ناموفق است: '+(report.network?.message||'پورت پاسخ نمی‌دهد'));
+  show('مرحله ۲ از ۳: بررسی مکالمه کامل SSP1126؛ هیچ مبلغی برداشت نمی‌شود...');
+  report.protocol=await window.ArzanPooshPos.ssp1126ConnectionTest({host:config.host,port:Number(config.port)});
+  if(report.protocol?.ok!==true)throw Error('مرحله SSP1126 ناموفق است: '+(report.protocol?.message||'پاسخ معتبر دریافت نشد'));
+  // The reference implementation uses a short recovery gap after a clean 17/EOT.
+  show('ارتباط موفق بود؛ در حال آماده‌سازی پایانه برای استعلام مجوز...');
+  await new Promise(resolve=>setTimeout(resolve,700));
+  show('مرحله ۳ از ۳: استعلام مجوزهای پایانه با پیام 390000؛ هیچ خریدی انجام نمی‌شود...');
+  report.authorization=await window.ArzanPooshPos.authorizedOperations({host:config.host,port:Number(config.port)});
+  if(report.authorization?.ok===true&&report.authorization.authorizationKnown===true){
+   const enabled=report.authorization.purchaseAllowed===true;
+   report.ok=true;
+   report.message='هر سه آزمون شبکه، SSP1126 و استعلام مجوز با موفقیت اجرا شدند. '+(enabled?'پرچم خرید در پاسخ پایانه فعال است.':'پرچم خرید در پاسخ پایانه غیرفعال است.')+' DE48: '+(report.authorization.rawFlags||'خالی')+'. هیچ پرداختی انجام نشد.';
+   show(report.message,enabled?'good':'bad');
+  }else{
+   report.ok=false;
+   report.message='شبکه و مکالمه SSP1126 موفق بودند، اما پاسخ مجوز قابل تفسیر نیست: '+(report.authorization?.message||'خطای نامشخص')+' DE48: '+(report.authorization?.rawFlags||'خالی')+'.';
+   show(report.message,'bad');
+  }
+ }catch(error){
+  report.ok=false;report.message=error?.message||'خطای نامشخص';
+  show('آزمون خودکار متوقف شد: '+report.message,'bad');
+ }
+ db.settings.posConnection.lastAutomaticDiagnostic=report;
+ save();
 }
 
 function tab(id,btn){
