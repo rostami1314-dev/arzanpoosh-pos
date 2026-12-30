@@ -1993,7 +1993,7 @@ async function testPosAuthorizedOperations(){
   if(result?.ok===true&&result.authorizationKnown===true){
    message='استعلام SSP1126 موفق بود. ';
    message+=result.purchaseAllowed===true?'پرچم خرید در پاسخ پایانه فعال است.':'پرچم خرید در پاسخ پایانه غیرفعال است.';
-   message+=' مقدار خام DE48: '+(result.rawFlags||'خالی')+'.';
+   message+=' این پرچم در مرجع SSP1126 مربوط به خرید با شروع از کارت‌خوان (POS-starter) است و به‌تنهایی مجوز خرید با شروع از رایانه (PC-starter) را مشخص نمی‌کند. مقدار خام DE48: '+(result.rawFlags||'خالی')+'.';
    if(result.posVersion)message+=' نسخه پایانه: '+result.posVersion+'.';
    message+=' هیچ پرداختی انجام نشد.';
   }else message='استعلام مجوز قابل تفسیر نیست: '+(result?.message||'پاسخ معتبر دریافت نشد')+' مقدار خام DE48: '+(result?.rawFlags||'خالی')+'.';
@@ -2029,7 +2029,7 @@ async function runPosAutomaticDiagnostics(){
   if(report.authorization?.ok===true&&report.authorization.authorizationKnown===true){
    const enabled=report.authorization.purchaseAllowed===true;
    report.ok=true;
-   report.message='هر سه آزمون شبکه، SSP1126 و استعلام مجوز با موفقیت اجرا شدند. '+(enabled?'پرچم خرید در پاسخ پایانه فعال است.':'پرچم خرید در پاسخ پایانه غیرفعال است.')+' DE48: '+(report.authorization.rawFlags||'خالی')+'. هیچ پرداختی انجام نشد.';
+   report.message='هر سه آزمون شبکه، SSP1126 و استعلام مجوز با موفقیت اجرا شدند. '+(enabled?'پرچم خرید POS-starter در DE48 فعال است.':'پرچم خرید POS-starter در DE48 غیرفعال است.')+' این پرچم مجوز خرید PC-starter را تعیین نمی‌کند. DE48: '+(report.authorization.rawFlags||'خالی')+'. هیچ پرداختی انجام نشد.';
    show(report.message,enabled?'good':'bad');
   }else{
    report.ok=false;
