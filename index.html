@@ -875,10 +875,10 @@ header:after{
    <button type="button" class="pc-key utility" data-price-key="⌫">⌫</button>
    <button type="button" class="pc-key op" data-price-key="÷">÷</button>
    <button type="button" class="pc-key op" data-price-key="×">×</button>
-   <button type="button" class="pc-key" data-price-key="7">۷</button><button type="button" class="pc-key" data-price-key="8">۸</button><button type="button" class="pc-key" data-price-key="9">۹</button><button type="button" class="pc-key op" data-price-key="−">−</button>
-   <button type="button" class="pc-key" data-price-key="4">۴</button><button type="button" class="pc-key" data-price-key="5">۵</button><button type="button" class="pc-key" data-price-key="6">۶</button><button type="button" class="pc-key op" data-price-key="+">+</button>
-   <button type="button" class="pc-key" data-price-key="1">۱</button><button type="button" class="pc-key" data-price-key="2">۲</button><button type="button" class="pc-key" data-price-key="3">۳</button><button type="button" class="pc-key" data-price-key="00">۰۰</button>
-   <button type="button" class="pc-key" data-price-key="0" style="grid-column:span 2">۰</button><button type="button" class="pc-key utility" data-price-key=".">٫</button><button type="button" class="pc-key op" data-price-key="=">＝</button>
+   <button type="button" class="pc-key" data-price-key="7">7</button><button type="button" class="pc-key" data-price-key="8">8</button><button type="button" class="pc-key" data-price-key="9">9</button><button type="button" class="pc-key op" data-price-key="−">−</button>
+   <button type="button" class="pc-key" data-price-key="4">4</button><button type="button" class="pc-key" data-price-key="5">5</button><button type="button" class="pc-key" data-price-key="6">6</button><button type="button" class="pc-key op" data-price-key="+">+</button>
+   <button type="button" class="pc-key" data-price-key="1">1</button><button type="button" class="pc-key" data-price-key="2">2</button><button type="button" class="pc-key" data-price-key="3">3</button><button type="button" class="pc-key" data-price-key="00">00</button>
+   <button type="button" class="pc-key" data-price-key="0" style="grid-column:span 2">0</button><button type="button" class="pc-key utility" data-price-key=".">٫</button><button type="button" class="pc-key op" data-price-key="=">＝</button>
   </div>
   <div class="pc-actions"><button type="button" class="action pc-confirm" id="priceCalcConfirm">تأیید قیمت</button><button type="button" class="action pc-cancel" id="priceCalcCancel">بازگشت</button></div>
  </div>
@@ -972,7 +972,10 @@ function evaluatePriceExpression(expr){
  if(values.length!==1||!Number.isFinite(values[0])||values[0]<0||values[0]>Number.MAX_SAFE_INTEGER)throw Error('invalid');return Math.round(values[0]);
 }
 document.addEventListener('focusin',event=>{const el=event.target;if(el?.matches?.(priceCalcFields)){el.setAttribute('inputmode','none');openPriceCalculator(el);}});
-document.addEventListener('click',event=>{const b=event.target.closest?.('[data-price-key]');if(!b||$('priceCalcModal').style.display!=='flex')return;const k=b.dataset.priceKey;
+document.addEventListener('click',event=>{
+ const cancel=event.target.closest?.('#priceCalcCancel');if(cancel){event.preventDefault();closePriceCalculator();return;}
+ const confirm=event.target.closest?.('#priceCalcConfirm');if(confirm){event.preventDefault();try{if(!priceCalcTarget)throw Error('target');const value=evaluatePriceExpression(priceCalcExpression);const target=priceCalcTarget;target.value=String(value);target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));closePriceCalculator();}catch(e){alert('لطفاً یک عبارت معتبر با حاصل غیرمنفی وارد کنید.');}return;}
+ const b=event.target.closest?.('[data-price-key]');if(!b||$('priceCalcModal').style.display!=='flex')return;const k=b.dataset.priceKey;
  if(k==='='){try{priceCalcExpression=String(evaluatePriceExpression(priceCalcExpression));}catch(e){$('priceCalcDisplay').value='عبارت نامعتبر';return;}}
  else if(k==='C')priceCalcExpression='0';
  else if(k==='⌫')priceCalcExpression=priceCalcExpression.length>1?priceCalcExpression.slice(0,-1):'0';
@@ -981,8 +984,6 @@ document.addEventListener('click',event=>{const b=event.target.closest?.('[data-
  else priceCalcExpression=priceCalcExpression==='0'?k:priceCalcExpression+k;
  renderPriceCalc();
 });
-document.getElementById('priceCalcCancel')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();closePriceCalculator();});
-document.getElementById('priceCalcConfirm')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();try{if(!priceCalcTarget)throw Error('target');const value=evaluatePriceExpression(priceCalcExpression);const target=priceCalcTarget;target.value=String(value);target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));closePriceCalculator();}catch(e){alert('لطفاً یک عبارت معتبر با حاصل غیرمنفی وارد کنید.');}});
 document.getElementById('priceCalcModal')?.addEventListener('click',event=>{if(event.target.id==='priceCalcModal')closePriceCalculator();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('priceCalcModal')?.style.display==='flex'){event.preventDefault();closePriceCalculator();}});
 </script>
