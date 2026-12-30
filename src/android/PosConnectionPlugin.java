@@ -284,6 +284,9 @@ public class PosConnectionPlugin extends Plugin {
             socket = open(host, port, 5000);
             socket.setSoTimeout(120000);
             result.stage = "build_purchase_request";
+            // Ordinary PC-starter purchase: match the reference client exactly.
+            // DE24/DE25 override and DE63 are reserved for identified purchaseId flows;
+            // do not set them for a normal sale. base("000000") supplies DE25=14.
             Iso request = base("000000").num(4, String.format(Locale.US, "%012d", amount))
                     .str(46, "300").str(49, "364").str(57, "1.4.3.0");
             if (reference != null && !reference.isEmpty()) request.str(56, reference);
