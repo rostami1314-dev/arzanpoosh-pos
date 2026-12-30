@@ -272,4 +272,4 @@ test('ordinary SSP1126 PC-starter purchase matches reference and DE48 is labeled
   assert.match(html, /این پرچم در مرجع SSP1126 مربوط به خرید با شروع از کارت‌خوان \(POS-starter\) است/);
   assert.match(html, /مجوز خرید با شروع از برنامه \(PC-starter\) را تعیین نمی‌کند/);
   assert.match(html, /این آزمون مجوز PC-starter یا موفقیت پرداخت را تأیید نمی‌کند/);
-});});
+});
