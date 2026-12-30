@@ -55,7 +55,8 @@ test('automatic SSP1126 port discovery only accepts a valid protocol response', 
   assert.match(posBridge, /discoverSsp1126Port/);
   assert.match(posPlugin, /public void discoverSsp1126Port/);
   assert.match(posPlugin, /runConnectionTest\(host, candidate\)/);
-  assert.match(posPlugin, /1197/);
+  assert.match(posPlugin, /5000, 1197/);
+  assert.match(posPlugin, /full SSP1126 handshake succeeds/);
   assert.match(html, /discoverPosConnectionPort/);
   assert.match(html, /پورت‌های متداول/);
   assert.match(html, /تنظیمات پیشرفته/);
