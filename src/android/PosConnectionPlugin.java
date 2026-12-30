@@ -126,7 +126,9 @@ public class PosConnectionPlugin extends Plugin {
             String tid = r15.get(41);
             Iso r3 = receive(socket, 10000);
             if (!"410003".equals(r3.get(3))) throw protocolError("پاسخ مرحله دوم آزمون SSP1126 معتبر نیست.", r3);
-            send(socket, base("000004").str(41, tid == null ? "" : tid).packMac());
+            Iso ack = base("000004");
+            if (tid != null && !tid.isEmpty()) ack.str(41, tid);
+            send(socket, ack.packMac());
             Iso r17 = receive(socket, 10000);
             if (!"17".equals(r17.get(39))) throw protocolError("پایان آزمون SSP1126 تأیید نشد.", r17);
             result.ok = true; result.responseCode = "00"; result.terminalId = tid;
@@ -166,7 +168,9 @@ public class PosConnectionPlugin extends Plugin {
             if (result.amount == null || !expectedAmount.equals(result.amount)) {
                 throw new Exception("مبلغ برگشتی کارت‌خوان با مبلغ درخواستی برابر نیست؛ فاکتور ثبت نشد.");
             }
-            send(socket, base("000004").str(41, result.terminalId == null ? "" : result.terminalId).packMac());
+            Iso ack = base("000004");
+            if (result.terminalId != null && !result.terminalId.isEmpty()) ack.str(41, result.terminalId);
+            send(socket, ack.packMac());
             Iso done = receive(socket, 10000);
             if ("17".equals(done.get(39)) && "00".equals(result.responseCode)) {
                 result.ok = true;
