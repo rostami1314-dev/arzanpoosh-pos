@@ -184,3 +184,15 @@ test('v1.0.22 barcode normalization regression stays reverted', () => {
   assert.ok(!normalize.includes(".replace(/[" + slash + slash + "s" + slash + slash + "u200e" + slash + slash + "u200f-]/g,'' );"));
   assert.doesNotMatch(html, /showScannedProductDetails/);
 });
+
+test('SSP1126 purchase reports the exact protocol stage and preserves uncertain outcomes', () => {
+  const posPlugin = fs.readFileSync('src/android/PosConnectionPlugin.java', 'utf8');
+  for (const stage of ['connect','build_purchase_request','send_purchase_request','wait_initial_ack','wait_financial_result','send_financial_ack','wait_final_ack','completed','initial_ack_rejected']) {
+    assert.ok(posPlugin.includes('"'+stage+'"'), 'missing purchase diagnostic stage: '+stage);
+  }
+  assert.match(posPlugin, /o\.put\("responseProc", responseProc == null \? "" : responseProc\)/);
+  assert.match(posPlugin, /o\.put\("outcomeUnknown", outcomeUnknown\)/);
+  assert.match(posPlugin, /if \(requestSent && !"initial_ack_rejected"\.equals\(result\.stage\)\) result\.outcomeUnknown = true/);
+  assert.match(html, /const pending=db\.settings\.posPendingTransaction\|\|null/);
+  assert.match(html, /diagnostic:\{stage:result\?\.stage/);
+});
