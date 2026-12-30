@@ -71,6 +71,38 @@ public class PosConnectionPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void discoverSsp1126Port(PluginCall call) {
+        final String host = call.getString("host", "").trim();
+        if (!validHost(host)) { call.reject("IP کارت‌خوان معتبر نیست."); return; }
+        executor.execute(() -> {
+            // Candidate ports only; never infer the payment-server port (5000) as a PC-POS port.
+            final int[] candidates = new int[] {1197, 10001, 10002, 2000, 2001, 7000, 7001, 8000, 8001, 9000, 9001, 10000, 11000, 12000, 20000, 30000};
+            StringBuilder checked = new StringBuilder();
+            for (int candidate : candidates) {
+                try {
+                    TxResult result = runConnectionTest(host, candidate);
+                    if (result.ok) {
+                        JSObject out = new JSObject();
+                        out.put("found", true); out.put("port", candidate);
+                        out.put("message", "پورت با پاسخ معتبر SSP1126 شناسایی شد.");
+                        call.resolve(out);
+                        return;
+                    }
+                } catch (Exception ignored) {
+                    // A reachable TCP port is not enough; only a valid SSP1126 exchange is accepted.
+                }
+                if (checked.length() > 0) checked.append(",");
+                checked.append(candidate);
+            }
+            JSObject out = new JSObject();
+            out.put("found", false);
+            out.put("checkedPorts", checked.toString());
+            out.put("message", "در پورت‌های متداول بررسی‌شده پاسخ معتبر SSP1126 پیدا نشد. ممکن است پورت دستگاه سفارشی باشد یا PC-POS فعال نباشد.");
+            call.resolve(out);
+        });
+    }
+
+    @PluginMethod
     public void purchase(PluginCall call) {
         final String host = call.getString("host", "").trim();
         final Integer port = call.getInt("port");
