@@ -76,12 +76,12 @@ public class PosConnectionPlugin extends Plugin {
         if (!validHost(host)) { call.reject("IP کارت‌خوان معتبر نیست."); return; }
         executor.execute(() -> {
             // Candidate ports only. Include 5000 as an explicitly requested probe, but accept it only if the full SSP1126 handshake succeeds; this does not assume it is the payment-server port.
-            final int[] candidates = new int[] {5000, 1197, 10001, 10002, 2000, 2001, 7000, 7001, 8000, 8001, 9000, 9001, 10000, 11000, 12000, 20000, 30000};
+            final int[] candidates = new int[] {1197, 5000, 10001, 10002, 2000, 2001, 7000, 7001, 8000, 8001, 9000, 9001, 10000, 11000, 12000, 20000, 30000};
             StringBuilder checked = new StringBuilder();
             for (int candidate : candidates) {
                 try {
-                    TxResult result = runConnectionTest(host, candidate);
-                    if (result.ok) {
+                    boolean valid = runAuthorizedOperationsProbe(host, candidate);
+                    if (valid) {
                         JSObject out = new JSObject();
                         out.put("found", true); out.put("port", candidate);
                         out.put("message", "پورت با پاسخ معتبر SSP1126 شناسایی شد.");
@@ -100,6 +100,36 @@ public class PosConnectionPlugin extends Plugin {
             out.put("message", "در پورت‌های متداول بررسی‌شده پاسخ معتبر SSP1126 پیدا نشد. ممکن است پورت دستگاه سفارشی باشد یا PC-POS فعال نباشد.");
             call.resolve(out);
         });
+    }
+
+    // Use the known SSP1126 authorization inquiry (390000) for port discovery.
+    // The separate 410000 diagnostic handshake timed out on the user's 10.062.00PO terminal,
+    // while 390000 returned a valid 390001 response. A TCP-open port is never accepted alone.
+    private static boolean runAuthorizedOperationsProbe(String host, int port) {
+        Socket socket = null;
+        try {
+            socket = open(host, port, 2000);
+            socket.setSoTimeout(3500);
+            send(socket, base("390000").str(49, "364").packMac());
+            Iso initial = receive(socket, 3500);
+            if (!"15".equals(initial.get(39))) return false;
+            Iso response = receive(socket, 5000);
+            if (!"390001".equals(response.get(3))) return false;
+            String flags = response.get(48);
+            String[] parts = flags == null ? new String[0] : flags.split("\\\\*", -1);
+            if (parts.length < 9) return false;
+            for (int i = 0; i < 9; i++) {
+                if (!"0".equals(parts[i]) && !"1".equals(parts[i])) return false;
+            }
+            return true;
+        } catch (Exception ignored) {
+            return false;
+        } finally {
+            if (socket != null) {
+                try { send(socket, base("000001").packMac()); } catch (Exception ignored) {}
+                try { socket.close(); } catch (Exception ignored) {}
+            }
+        }
     }
 
     @PluginMethod
