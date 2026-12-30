@@ -2022,7 +2022,12 @@ async function runPosAutomaticDiagnostics(){
   report.protocol=await window.ArzanPooshPos.ssp1126ConnectionTest({host:config.host,port:Number(config.port)});
   if(report.protocol?.ok!==true){
    const p=report.protocol||{};
-   const detail='مرحله دقیق: '+(p.stage||'نامشخص')+'؛ کد پیام پاسخ: '+(p.responseProc||'دریافت نشد')+'؛ کد پاسخ: '+(p.responseCode||'دریافت نشد')+'؛ پایان انتظار: '+(p.timedOut===true?'مهلت پاسخ تمام شد':'خیر')+'؛ جزئیات: '+(p.message||'پاسخ معتبر دریافت نشد');
+   const detail='مرحله دقیق: '+(p.stage||'نامشخص')+
+    '؛ آخرین پاسخ خام DE3: '+(p.responseProc||'دریافت نشد')+'؛ آخرین پاسخ خام DE39: '+(p.responseCode||'دریافت نشد')+
+    '؛ پاسخ شروع DE3/DE39: '+(p.initialAckProc||'دریافت نشد')+'/'+(p.initialAckCode||'دریافت نشد')+
+    '؛ پاسخ مرحله دوم DE3/DE39: '+(p.testResultProc||'دریافت نشد')+'/'+(p.testResultCode||'دریافت نشد')+
+    '؛ پاسخ نهایی DE3/DE39: '+(p.finalAckProc||'دریافت نشد')+'/'+(p.finalAckCode||'دریافت نشد')+
+    '؛ پایان انتظار: '+(p.timedOut===true?'مهلت پاسخ تمام شد':'خیر')+'؛ جزئیات: '+(p.message||'پاسخ معتبر دریافت نشد');
    report.failureDetail=detail;
    throw Error('مرحله SSP1126 ناموفق است. '+detail);
   }
