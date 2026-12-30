@@ -239,3 +239,22 @@ test('SSP1126 authorized-operation inquiry is non-financial and purchase decline
   assert.ok(purchase.includes('else if (!"00".equals(result.responseCode))'));
   assert.ok(purchase.includes('"declined"'));
 });
+
+
+test('SSP1126 authorization flags are validated before reporting purchase permission', () => {
+  const posPlugin = fs.readFileSync('src/android/PosConnectionPlugin.java', 'utf8');
+  assert.match(posPlugin, /flagsValid/);
+  assert.match(posPlugin, /authorizationKnown/);
+  assert.match(posPlugin, /invalid_authorization_flags/);
+  assert.match(posPlugin, /parts\[5\]/);
+  assert.match(posPlugin, /rawFlags/);
+});
+
+test('automatic POS diagnostics runs network, SSP1126, then non-financial authorization inquiry', () => {
+  assert.match(html, /runPosAutomaticDiagnostics/);
+  const fn = html.slice(html.indexOf('async function runPosAutomaticDiagnostics'), html.indexOf('function tab(', html.indexOf('async function runPosAutomaticDiagnostics')));
+  assert.ok(fn.indexOf('testConnection') < fn.indexOf('ssp1126ConnectionTest'));
+  assert.ok(fn.indexOf('ssp1126ConnectionTest') < fn.indexOf('authorizedOperations'));
+  assert.match(fn, /financial:false/);
+  assert.match(fn, /setTimeout\(resolve,700\)/);
+});
