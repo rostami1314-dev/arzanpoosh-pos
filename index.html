@@ -1457,7 +1457,7 @@ header:after{
  <p class="muted">IP سرور و پورت 5000 درج‌شده روی برگه دستگاه، تنظیمات ارتباط خود کارت‌خوان با سرور پرداخت است و لزوماً پورت PC-POS برنامه نیست. پورت PC-POS را متصدی باید مشخص کند.</p>
  <div class="row">
   <button class="action green" type="button" onclick="savePosConnectionSettings()">ذخیره تنظیمات کارت‌خوان</button>
-  <button class="action" type="button" onclick="testPosNetworkConnection()">آزمون اتصال شبکه</button>
+  <button class="action" type="button" onclick="testPosNetworkConnection()">آزمون ارتباط SSP1126</button>
  </div>
  <div id="posConnectionStatus" class="notice" role="status" aria-live="polite">هنوز آزمون اتصال انجام نشده است.</div>
  <div class="muted">این آزمون، مکالمه واقعی پروتکل SSP1126 با کارت‌خوان را بررسی می‌کند؛ برای تأیید نهایی پرداخت، یک تراکنش آزمایشی واقعی لازم است. پرداخت فقط پس از دریافت تأیید نهایی کارت‌خوان ثبت می‌شود.</div>
@@ -1859,7 +1859,11 @@ function renderPosConnectionSettings(){
  const values={posHost:s.host??'192.168.001.101',posPort:s.port??'',posGateway:s.gateway??'192.168.1.1',posDeviceModel:s.deviceModel??'PAX TOSAN S800',posSoftwareVersion:s.softwareVersion??'10.062.00PO',posTerminalId:s.terminalId??'',posConnectionType:s.connectionType??'Network',posProtocol:s.protocol??'SSP1126'};
  Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el&&document.activeElement!==el)el.value=String(value);});
  const status=$('posConnectionStatus');
- if(status&&s.lastTest){status.textContent=s.lastTest;status.className='notice '+(s.lastTestOk?'good':'bad');}
+ if(status&&s.posPendingTransaction){
+  const pending=s.posPendingTransaction;
+  status.textContent='هشدار مهم: یک پرداخت کارت‌خوان با وضعیت «'+String(pending.status||'نامشخص')+'» هنوز تعیین‌تکلیف نشده است. برای جلوگیری از برداشت تکراری، پرداخت جدید مسدود است. شماره/وضعیت را با رسید کارت‌خوان بررسی کنید.';
+  status.className='notice bad';
+ }else if(status&&s.lastTest){status.textContent=s.lastTest;status.className='notice '+(s.lastTestOk?'good':'bad');}
 }
 function savePosConnectionSettings(){
  const host=$('posHost')?.value.trim()||'';
