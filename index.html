@@ -1463,6 +1463,7 @@ header:after{
   <button class="action green" type="button" onclick="savePosConnectionSettings()">ذخیره تنظیمات کارت‌خوان</button>
   <button class="action" type="button" onclick="discoverPosConnectionPort()">یافتن خودکار پورت و تست SSP1126</button>
   <button class="action" type="button" onclick="testPosNetworkConnection()">تست پورت ذخیره‌شده</button>
+  <button class="action" type="button" onclick="testPosAuthorizedOperations()">استعلام مجوز عملیات (بدون پرداخت)</button>
  </div>
  <div id="posConnectionStatus" class="notice" role="status" aria-live="polite">هنوز آزمون اتصال انجام نشده است.</div>
  <div id="posResolvePendingWrap" class="notice" style="display:none">
@@ -1976,6 +1977,32 @@ async function testPosNetworkConnection(){
   if(status){status.textContent=message;status.className='notice bad';}
  }
 }
+ 
+async function testPosAuthorizedOperations(){
+ if(!savePosConnectionSettings())return;
+ const config=db.settings.posConnection||{};
+ if(!config.port)return alert('ابتدا پورت PC-POS را شناسایی و ذخیره کنید.');
+ if(String(config.protocol).toUpperCase()!=='SSP1126')return alert('این استعلام مخصوص پروتکل SSP1126 است.');
+ const status=$('posConnectionStatus');
+ if(status){status.textContent='در حال استعلام مجوز عملیات از کارت‌خوان؛ هیچ مبلغی برداشت نمی‌شود...';status.className='notice';}
+ try{
+  if(!window.ArzanPooshPos?.authorizedOperations)throw Error('ماژول استعلام مجوز در این نسخه Android موجود نیست.');
+  const result=await window.ArzanPooshPos.authorizedOperations({host:config.host,port:Number(config.port)});
+  let message;
+  if(result?.ok===true){
+   message='استعلام مجوز موفق بود. ';
+   message+=result.purchaseAllowed===true?'خرید از طریق PC-POS برای این پایانه مجاز است.': 'خرید از طریق PC-POS در پاسخ پایانه مجاز اعلام نشده است.';
+   if(result.posVersion)message+=' نسخه پایانه: '+result.posVersion+'.';
+   message+=' هیچ پرداختی انجام نشد.';
+  }else message='استعلام مجوز ناموفق بود: '+(result?.message||'پاسخ معتبر دریافت نشد.');
+  if(status){status.textContent=message;status.className='notice '+(result?.ok===true&&result.purchaseAllowed===true?'good':'bad');}
+  db.settings.posConnection.lastAuthorizationCheck={ok:result?.ok===true,purchaseAllowed:result?.purchaseAllowed===true,at:new Date().toISOString(),message};
+  save();
+ }catch(error){
+  if(status){status.textContent='استعلام مجوز ناموفق بود: '+(error?.message||'خطای نامشخص');status.className='notice bad';}
+ }
+}
+
 function tab(id,btn){
  const target=$(id);
  if(!target)return false;
