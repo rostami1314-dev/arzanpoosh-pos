@@ -253,24 +253,48 @@ public class PosConnectionPlugin extends Plugin {
         return socket;
     }
 
-    private static TxResult runConnectionTest(String host, int port) throws Exception {
+    private static TxResult runConnectionTest(String host, int port) {
         TxResult result = new TxResult();
-        try (Socket socket = open(host, port, 5000)) {
+        Socket socket = null;
+        try {
+            result.stage = "connect";
+            socket = open(host, port, 5000);
             socket.setSoTimeout(10000);
+            result.stage = "send_test_request";
             send(socket, base("410000").str(49, "364").packMac());
+            result.stage = "wait_initial_ack";
             Iso r15 = receive(socket, 10000);
+            result.responseProc = r15.get(3);
+            result.responseCode = r15.get(39);
+            result.terminalId = r15.get(41);
             if (!"15".equals(r15.get(39))) throw protocolError("پاسخ شروع آزمون SSP1126 معتبر نیست.", r15);
             String tid = r15.get(41);
+            result.stage = "wait_test_result";
             Iso r3 = receive(socket, 10000);
+            result.responseProc = r3.get(3);
+            result.responseCode = r3.get(39);
             if (!"410003".equals(r3.get(3))) throw protocolError("پاسخ مرحله دوم آزمون SSP1126 معتبر نیست.", r3);
+            result.stage = "send_test_ack";
             Iso ack = base("000004");
             if (tid != null && !tid.isEmpty()) ack.str(41, tid);
             send(socket, ack.packMac());
+            result.stage = "wait_final_ack";
             Iso r17 = receive(socket, 10000);
+            result.responseProc = r17.get(3);
+            result.responseCode = r17.get(39);
             if (!"17".equals(r17.get(39))) throw protocolError("پایان آزمون SSP1126 تأیید نشد.", r17);
-            result.ok = true; result.responseCode = "00"; result.terminalId = tid;
+            result.ok = true; result.responseCode = "00";
+            result.stage = "completed";
             result.message = "ارتباط و مکالمه پروتکل SSP1126 با کارت‌خوان موفق بود.";
-            try { send(socket, base("000001").packMac()); } catch (Exception ignored) {}
+        } catch (Exception e) {
+            result.ok = false;
+            result.timedOut = e instanceof java.net.SocketTimeoutException;
+            result.message = safeMessage(e);
+        } finally {
+            if (socket != null) {
+                try { send(socket, base("000001").packMac()); } catch (Exception ignored) {}
+                try { socket.close(); } catch (Exception ignored) {}
+            }
         }
         return result;
     }
