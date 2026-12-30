@@ -848,7 +848,41 @@ header:after{
  <div id="devicePermissionStatus" class="muted" aria-live="polite">هنوز دسترسی بررسی نشده است.</div>
 </section>
 
-<div id="priceCalcModal" class="no-print" style="display:none;position:fixed;inset:0;z-index:12000;background:#0f172a99;align-items:center;justify-content:center;padding:16px" role="dialog" aria-modal="true" aria-label="ماشین حساب قیمت"><div style="width:min(360px,100%);background:#fff;border-radius:16px;padding:16px"><h3>ماشین‌حساب قیمت</h3><input id="priceCalcDisplay" type="text" readonly dir="ltr" style="font-size:24px;text-align:left"><div class="grid3"><button type="button" class="action gray" data-price-key="7">7</button><button type="button" class="action gray" data-price-key="8">8</button><button type="button" class="action gray" data-price-key="9">9</button><button type="button" class="action gray" data-price-key="4">4</button><button type="button" class="action gray" data-price-key="5">5</button><button type="button" class="action gray" data-price-key="6">6</button><button type="button" class="action gray" data-price-key="1">1</button><button type="button" class="action gray" data-price-key="2">2</button><button type="button" class="action gray" data-price-key="3">3</button><button type="button" class="action gray" data-price-key="0">0</button><button type="button" class="action gray" data-price-key="00">00</button><button type="button" class="action gray" data-price-key="+">+</button><button type="button" class="action gray" data-price-key="−">−</button><button type="button" class="action gray" data-price-key="×">×</button><button type="button" class="action gray" data-price-key="÷">÷</button><button type="button" class="action gray" data-price-key="⌫">⌫</button><button type="button" class="action gray" data-price-key="C">C</button></div><div class="row"><button type="button" class="action green" id="priceCalcConfirm">تأیید قیمت</button><button type="button" class="action gray" id="priceCalcCancel">انصراف</button></div></div></div><div id="invoiceOverlay" class="invoice-overlay no-print" role="dialog" aria-modal="true" aria-label="جزئیات فاکتور" style="display:none"><div class="invoice-dialog"><div class="invoice-dialog-head"><strong>جزئیات فاکتور فروش</strong><button class="action gray" type="button" onclick="closeInvoice()">بازگشت به برنامه ✕</button></div><div id="invoiceDetailContent"></div><div class="invoice-dialog-actions"><button class="action green" type="button" onclick="printInvoice(currentInvoiceId)">🖨 چاپ فاکتور</button><button class="action gray" type="button" onclick="closeInvoice()">بازگشت به برنامه</button></div></div></div>
+<style>
+#priceCalcModal{display:none;position:fixed;inset:0;z-index:12000;background:rgba(15,23,42,.58);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:14px}
+#priceCalcModal .pc-dialog{width:min(390px,100%);max-height:min(88dvh,720px);overflow:auto;background:#fff;border:1px solid #e8edf5;border-radius:22px;padding:18px;box-shadow:0 24px 70px #0f172a35;display:flex;flex-direction:column;gap:13px}
+#priceCalcModal .pc-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#priceCalcModal .pc-head h3{margin:0;color:#173b32;font-size:17px}
+#priceCalcModal .pc-sub{font-size:11px;color:#82909d}
+#priceCalcModal #priceCalcDisplay{width:100%;height:66px;min-height:66px;margin:0;padding:10px 14px;border:1px solid #dce5e9;border-radius:14px;background:#f7faf9;color:#142b25;font-size:25px;font-weight:700;text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
+#priceCalcModal .pc-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#priceCalcModal .pc-key{min-width:0;height:52px;margin:0;border:1px solid #e4eaf0;border-radius:13px;background:#f3f6f8;color:#233b36;font-size:19px;font-weight:700;box-shadow:0 2px 4px #0f172a08}
+#priceCalcModal .pc-key:active{background:#e5efeb}
+#priceCalcModal .pc-key.op{background:#e8f3ef;border-color:#d6e9e1;color:#087653}
+#priceCalcModal .pc-key.utility{background:#eef1f5;color:#596777}
+#priceCalcModal .pc-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#priceCalcModal .pc-actions button{height:48px;margin:0;border-radius:13px;font-size:13px;font-weight:800}
+#priceCalcModal .pc-confirm{background:linear-gradient(135deg,#0c9b70,#087653)}
+#priceCalcModal .pc-cancel{background:#eef2f5;color:#425466;box-shadow:none}
+@media(max-height:650px){#priceCalcModal .pc-dialog{gap:9px;padding:13px}#priceCalcModal .pc-key{height:43px}#priceCalcModal #priceCalcDisplay{height:55px;min-height:55px}}
+</style>
+<div id="priceCalcModal" class="no-print" role="dialog" aria-modal="true" aria-label="ماشین حساب قیمت">
+ <div class="pc-dialog">
+  <div class="pc-head"><h3>ماشین‌حساب قیمت</h3><span class="pc-sub">مبلغ به تومان</span></div>
+  <input id="priceCalcDisplay" type="text" readonly dir="ltr" aria-label="عبارت محاسبه">
+  <div class="pc-keys">
+   <button type="button" class="pc-key utility" data-price-key="C">پاک‌کردن</button>
+   <button type="button" class="pc-key utility" data-price-key="⌫">⌫</button>
+   <button type="button" class="pc-key op" data-price-key="÷">÷</button>
+   <button type="button" class="pc-key op" data-price-key="×">×</button>
+   <button type="button" class="pc-key" data-price-key="7">۷</button><button type="button" class="pc-key" data-price-key="8">۸</button><button type="button" class="pc-key" data-price-key="9">۹</button><button type="button" class="pc-key op" data-price-key="−">−</button>
+   <button type="button" class="pc-key" data-price-key="4">۴</button><button type="button" class="pc-key" data-price-key="5">۵</button><button type="button" class="pc-key" data-price-key="6">۶</button><button type="button" class="pc-key op" data-price-key="+">+</button>
+   <button type="button" class="pc-key" data-price-key="1">۱</button><button type="button" class="pc-key" data-price-key="2">۲</button><button type="button" class="pc-key" data-price-key="3">۳</button><button type="button" class="pc-key" data-price-key="00">۰۰</button>
+   <button type="button" class="pc-key" data-price-key="0" style="grid-column:span 2">۰</button><button type="button" class="pc-key utility" data-price-key=".">٫</button><button type="button" class="pc-key op" data-price-key="=">＝</button>
+  </div>
+  <div class="pc-actions"><button type="button" class="action pc-confirm" id="priceCalcConfirm">تأیید قیمت</button><button type="button" class="action pc-cancel" id="priceCalcCancel">بازگشت</button></div>
+ </div>
+</div><div id="invoiceOverlay" class="invoice-overlay no-print" role="dialog" aria-modal="true" aria-label="جزئیات فاکتور" style="display:none"><div class="invoice-dialog"><div class="invoice-dialog-head"><strong>جزئیات فاکتور فروش</strong><button class="action gray" type="button" onclick="closeInvoice()">بازگشت به برنامه ✕</button></div><div id="invoiceDetailContent"></div><div class="invoice-dialog-actions"><button class="action green" type="button" onclick="printInvoice(currentInvoiceId)">🖨 چاپ فاکتور</button><button class="action gray" type="button" onclick="closeInvoice()">بازگشت به برنامه</button></div></div></div>
 
 <main>
 
@@ -920,13 +954,38 @@ header:after{
 <input type="hidden" id="pModelId">
 <label>نام مدل کالا</label>
 <input id="pName" data-autocomplete-list="productNameOptions" autocomplete="off" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن"><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("pName");if(n)n.addEventListener("input",()=>{const host=document.getElementById("singleVariantRows");if(!host)return;const shouldUseChildGrid=typeof isChildClothingSizeGrid==="function"&&isChildClothingSizeGrid();const isChildGrid=host.dataset.layout==="child-grid";if(shouldUseChildGrid!==isChildGrid)renderSingleEntryLayout();});});let priceCalcTarget=null,priceCalcExpression='0';
-function priceFieldValue(el){return Number(String(el?.value??'').replace(/[٬,\s]/g,'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))||0;}
-function openPriceCalculator(el){priceCalcTarget=el;priceCalcExpression=String(el.value||'0');$('priceCalcDisplay').value=priceCalcExpression;$('priceCalcModal').style.display='flex';}
-function closePriceCalculator(){$('priceCalcModal').style.display='none';priceCalcTarget=null;}
-document.addEventListener('focusin',event=>{const el=event.target;if(el?.matches?.('#pBuy,#pPrice,#bulkGroup1Buy,#bulkGroup1Sell,#bulkGroup2Buy,#bulkGroup2Sell,#bulkGroup3Buy,#bulkGroup3Sell,[data-bulk-field="buy"],[data-bulk-field="sell"]')){el.setAttribute('inputmode','none');openPriceCalculator(el);}});
-document.addEventListener('click',event=>{const b=event.target.closest?.('[data-price-key]');if(!b)return;const k=b.dataset.priceKey;if(k==='C')priceCalcExpression='0';else if(k==='⌫')priceCalcExpression=priceCalcExpression.length>1?priceCalcExpression.slice(0,-1):'0';else priceCalcExpression=priceCalcExpression==='0'?k:priceCalcExpression+k;$('priceCalcDisplay').value=priceCalcExpression;});
+const priceCalcFields='#pBuy,#pPrice,#bulkGroup1Buy,#bulkGroup1Sell,#bulkGroup2Buy,#bulkGroup2Sell,#bulkGroup3Buy,#bulkGroup3Sell,#legacyBuy,#legacyPrice,#buyPriceGroupCost,#buyPriceGroupSell,.sale-price-input,.buy-line-cost,.buy-line-price,[data-bulk-field="buy"],[data-bulk-field="sell"]';
+function priceFieldValue(el){return Number(String(el?.value??'').replace(/[٬,\\s]/g,'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))||0;}
+function priceCalcPretty(expr){return String(expr).replace(/\\d+(?:\\.\\d+)?/g,n=>{const parts=n.split('.');parts[0]=Number(parts[0]).toLocaleString('en-US');return parts.join('.');});}
+function renderPriceCalc(){$('priceCalcDisplay').value=priceCalcPretty(priceCalcExpression);}
+function openPriceCalculator(el){if(!el||el=== $('priceCalcDisplay'))return;priceCalcTarget=el;priceCalcExpression=String(el.value||'0').replace(/[٬,\\s]/g,'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));renderPriceCalc();$('priceCalcModal').style.display='flex';}
+function closePriceCalculator(){const target=priceCalcTarget;$('priceCalcModal').style.display='none';priceCalcTarget=null;if(target&&document.activeElement===target)target.blur();}
+function evaluatePriceExpression(expr){
+ const tokens=expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').match(/(?:\\d+(?:\\.\\d*)?|\\.\\d+)|[+*/-]/g)||[];
+ if(!tokens.length||tokens.join('')!==expr.replace(/\\s/g,''))throw Error('invalid');
+ const values=[],ops=[],prec={'+':1,'-':1,'*':2,'/':2};
+ for(const t of tokens){if(/^\\d/.test(t)||/^\\./.test(t)){values.push(Number(t));continue;}
+  while(ops.length&&prec[ops[ops.length-1]]>=prec[t]){const op=ops.pop(),b=values.pop(),a=values.pop();if(a===undefined||b===undefined)throw Error('invalid');values.push(op==='+'?a+b:op==='-'?a-b:op==='*'?a*b:(b===0?(()=>{throw Error('zero')})():a/b));}
+  ops.push(t);
+ }
+ while(ops.length){const op=ops.pop(),b=values.pop(),a=values.pop();if(a===undefined||b===undefined)throw Error('invalid');values.push(op==='+'?a+b:op==='-'?a-b:op==='*'?a*b:(b===0?(()=>{throw Error('zero')})():a/b));}
+ if(values.length!==1||!Number.isFinite(values[0])||values[0]<0||values[0]>Number.MAX_SAFE_INTEGER)throw Error('invalid');return Math.round(values[0]);
+}
+document.addEventListener('focusin',event=>{const el=event.target;if(el?.matches?.(priceCalcFields)){el.setAttribute('inputmode','none');openPriceCalculator(el);}});
+document.addEventListener('click',event=>{const b=event.target.closest?.('[data-price-key]');if(!b||$('priceCalcModal').style.display!=='flex')return;const k=b.dataset.priceKey;
+ if(k==='='){try{priceCalcExpression=String(evaluatePriceExpression(priceCalcExpression));}catch(e){$('priceCalcDisplay').value='عبارت نامعتبر';return;}}
+ else if(k==='C')priceCalcExpression='0';
+ else if(k==='⌫')priceCalcExpression=priceCalcExpression.length>1?priceCalcExpression.slice(0,-1):'0';
+ else if(/[+−×÷]/.test(k)){if(/[+−×÷]$/.test(priceCalcExpression))priceCalcExpression=priceCalcExpression.slice(0,-1);priceCalcExpression+=(k);}
+ else if(k==='.')priceCalcExpression+=(/[.][0-9]*$/.test(priceCalcExpression)?'':'.');
+ else priceCalcExpression=priceCalcExpression==='0'?k:priceCalcExpression+k;
+ renderPriceCalc();
+});
 $('priceCalcCancel')?.addEventListener('click',closePriceCalculator);
-$('priceCalcConfirm')?.addEventListener('click',()=>{try{const e=priceCalcExpression.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-');if(!/^[0-9.\s+*/-]+$/.test(e))throw Error();const p=e.match(/[0-9]+(?:\.[0-9]+)?|[+*/-]/g)||[];let v=Number(p[0]);for(let i=1;i<p.length;i+=2){const n=Number(p[i+1]);if(!Number.isFinite(n))throw Error();if(p[i]==='+')v+=n;else if(p[i]==='-')v-=n;else if(p[i]==='*')v*=n;else if(p[i]==='/'){if(!n)throw Error();v/=n;}}if(!Number.isSafeInteger(v)||v<0||!priceCalcTarget)throw Error();priceCalcTarget.value=String(v);priceCalcTarget.dispatchEvent(new Event('input',{bubbles:true}));closePriceCalculator();}catch(e){alert('عبارت معتبر نیست؛ حاصل باید عدد صحیح و غیرمنفی باشد.');}});</script>
+$('priceCalcConfirm')?.addEventListener('click',()=>{try{if(!priceCalcTarget)throw Error('target');const value=evaluatePriceExpression(priceCalcExpression);const target=priceCalcTarget;target.value=String(value);target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));closePriceCalculator();}catch(e){alert('لطفاً یک عبارت معتبر با حاصل غیرمنفی وارد کنید.');}});
+$('priceCalcModal')?.addEventListener('click',event=>{if(event.target.id==='priceCalcModal')closePriceCalculator();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('priceCalcModal')?.style.display==='flex'){event.preventDefault();closePriceCalculator();}});
+</script>
 <div id="pantsFitWrap" style="margin:10px 0">
 <label for="pFit">مدل شلوار (برای شلوار لی و شلوار)</label>
 <input id="pFit" list="pFitOptions" placeholder="مدل شلوار را بنویس یا از پیشنهادها انتخاب کن" autocomplete="off">
