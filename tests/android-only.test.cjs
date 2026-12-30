@@ -208,3 +208,17 @@ test('pending POS transaction can only be released after explicit no-charge conf
   assert.match(html, /db\.settings\.posPendingTransaction=null/);
   assert.match(html, /posResolvePendingWrap/);
 });
+
+
+test('SSP1126 bridge preserves Capacitor rejection diagnostics and separates final response code', () => {
+  const posBridge = fs.readFileSync('src/native-pos.js', 'utf8');
+  const posPlugin = fs.readFileSync('src/android/PosConnectionPlugin.java', 'utf8');
+  assert.match(posBridge, /capacitor_bridge_rejected/);
+  assert.match(posBridge, /diagnostic.requestSent = 'unknown'/);
+  assert.match(posPlugin, /call.getData\(\).opt\("amountRials"\)/);
+  assert.match(posPlugin, /financialResponseCode = result.responseCode/);
+  assert.match(posPlugin, /finalResponseCode = done.get\(39\)/);
+  assert.match(posPlugin, /o.put\("requestSent", requestSent\)/);
+  assert.match(html, /stage:error\?\.stage\|\|'capacitor_bridge_rejected'/);
+  assert.match(html, /finalResponseCode:result\?\.finalResponseCode/);
+});
