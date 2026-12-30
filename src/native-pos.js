@@ -22,13 +22,23 @@ window.ArzanPooshPos = {
     return PosConnection.ssp1126ConnectionTest({ host: String(host || ''), port: Number(port) });
   },
   async purchase({ host, port, amountRials, referenceData, terminalId }) {
-    requireAndroid();
-    return PosConnection.purchase({
-      host: String(host || ''),
-      port: Number(port),
-      amountRials: Number(amountRials),
-      referenceData: String(referenceData || ''),
-      terminalId: String(terminalId || '')
-    });
+    try {
+      requireAndroid();
+      return await PosConnection.purchase({
+        host: String(host || ''),
+        port: Number(port),
+        amountRials: Number(amountRials),
+        referenceData: String(referenceData || ''),
+        terminalId: String(terminalId || '')
+      });
+    } catch (error) {
+      // A rejected Capacitor bridge call is conservatively treated as unknown.
+      const diagnostic = new Error(error?.message || 'خطای پل ارتباطی اندروید با ماژول کارت‌خوان');
+      diagnostic.stage = 'capacitor_bridge_rejected';
+      diagnostic.outcomeUnknown = true;
+      diagnostic.requestSent = 'unknown';
+      diagnostic.exceptionType = error?.name || 'Error';
+      throw diagnostic;
+    }
   }
 };
