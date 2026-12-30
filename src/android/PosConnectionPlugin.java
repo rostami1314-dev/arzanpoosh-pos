@@ -124,6 +124,7 @@ public class PosConnectionPlugin extends Plugin {
                 out.put("ok", false);
                 out.put("timedOut", e instanceof java.net.SocketTimeoutException);
                 out.put("outcomeUnknown", true);
+                out.put("stage", "native_exception");
                 out.put("message", safeMessage(e));
                 call.resolve(out);
             }
@@ -170,26 +171,41 @@ public class PosConnectionPlugin extends Plugin {
         return result;
     }
 
-    private static TxResult runPurchase(String host, int port, long amount, String reference, String terminalId) throws Exception {
+    private static TxResult runPurchase(String host, int port, long amount, String reference, String terminalId) {
         TxResult result = new TxResult();
-        try (Socket socket = open(host, port, 5000)) {
+        boolean requestSent = false;
+        Socket socket = null;
+        try {
+            result.stage = "connect";
+            socket = open(host, port, 5000);
             socket.setSoTimeout(120000);
+            result.stage = "build_purchase_request";
             Iso request = base("000000").num(4, String.format(Locale.US, "%012d", amount))
                     .str(46, "300").str(49, "364").str(57, "1.4.3.0");
             if (reference != null && !reference.isEmpty()) request.str(56, reference);
             if (terminalId != null && !terminalId.isEmpty()) request.str(41, terminalId);
+            result.stage = "send_purchase_request";
             send(socket, request.packMac());
+            requestSent = true;
+            result.stage = "wait_initial_ack";
             Iso accepted = receive(socket, 10000);
-            if (!"15".equals(accepted.get(39))) {
-                result.responseCode = accepted.get(39); result.terminalId = accepted.get(41);
+            result.responseProc = accepted.get(3);
+            result.responseCode = accepted.get(39);
+            result.terminalId = accepted.get(41);
+            if (!"15".equals(result.responseCode)) {
+                result.stage = "initial_ack_rejected";
+                result.outcomeUnknown = false;
                 result.message = responseText(result.responseCode);
-                try { send(socket, base("000001").packMac()); } catch (Exception ignored) {}
                 return result;
             }
-            result.terminalId = accepted.get(41);
+            result.stage = "wait_financial_result";
             Iso financial = receive(socket, 120000);
-            if (!"000008".equals(financial.get(3))) throw protocolError("پاسخ مالی کارت‌خوان با قالب مورد انتظار مطابقت ندارد.", financial);
+            result.responseProc = financial.get(3);
             result.responseCode = financial.get(39);
+            if (!"000008".equals(result.responseProc)) {
+                result.outcomeUnknown = true;
+                throw protocolError("پاسخ مالی کارت‌خوان با قالب مورد انتظار مطابقت ندارد.", financial);
+            }
             result.rrn = financial.get(37);
             result.traceNumber = financial.get(11);
             result.approvalCode = financial.get(38);
@@ -198,20 +214,42 @@ public class PosConnectionPlugin extends Plugin {
             result.transactionDate = financial.get(46);
             String expectedAmount = String.format(Locale.US, "%012d", amount);
             if (result.amount == null || !expectedAmount.equals(result.amount)) {
+                result.outcomeUnknown = true;
                 throw new Exception("مبلغ برگشتی کارت‌خوان با مبلغ درخواستی برابر نیست؛ فاکتور ثبت نشد.");
             }
+            result.stage = "send_financial_ack";
             Iso ack = base("000004");
             if (result.terminalId != null && !result.terminalId.isEmpty()) ack.str(41, result.terminalId);
             send(socket, ack.packMac());
+            result.stage = "wait_final_ack";
             Iso done = receive(socket, 10000);
+            result.responseProc = done.get(3);
             if ("17".equals(done.get(39)) && "00".equals(result.responseCode)) {
                 result.ok = true;
+                result.outcomeUnknown = false;
+                result.stage = "completed";
                 result.message = "پرداخت توسط کارت‌خوان تأیید شد.";
-            } else {
+            } else if ("17".equals(done.get(39))) {
+                result.outcomeUnknown = false;
+                result.stage = "declined";
                 result.message = responseText(result.responseCode);
+            } else {
+                result.outcomeUnknown = true;
+                result.stage = "invalid_final_ack";
+                result.message = "تأیید نهایی کارت‌خوان معتبر نبود.";
             }
-            try { send(socket, base("000001").packMac()); } catch (Exception ignored) {}
+        } catch (Exception e) {
+            if (requestSent && !"initial_ack_rejected".equals(result.stage)) result.outcomeUnknown = true;
+            result.message = safeMessage(e);
+        } finally {
+            if (socket != null) {
+                if (requestSent) {
+                    try { send(socket, base("000001").packMac()); } catch (Exception ignored) {}
+                }
+                try { socket.close(); } catch (Exception ignored) {}
+            }
         }
+        if (result.message == null || result.message.isEmpty()) result.message = result.ok ? "پرداخت توسط کارت‌خوان تأیید شد." : responseText(result.responseCode);
         return result;
     }
 
@@ -395,6 +433,8 @@ public class PosConnectionPlugin extends Plugin {
 
     private static final class TxResult {
         boolean ok = false;
+        boolean outcomeUnknown = false;
+        String stage, responseProc;
         String responseCode, rrn, traceNumber, approvalCode, cardMask, terminalId, amount, transactionDate, message;
         JSObject toJs() {
             JSObject o = new JSObject();
@@ -403,7 +443,9 @@ public class PosConnectionPlugin extends Plugin {
             o.put("cardMask", cardMask); o.put("terminalId", terminalId);
             o.put("amount", amount); o.put("transactionDate", transactionDate);
             o.put("message", message == null ? "" : message);
-            o.put("timedOut", false); o.put("outcomeUnknown", false);
+            o.put("stage", stage == null ? "" : stage);
+            o.put("responseProc", responseProc == null ? "" : responseProc);
+            o.put("timedOut", false); o.put("outcomeUnknown", outcomeUnknown);
             return o;
         }
     }
