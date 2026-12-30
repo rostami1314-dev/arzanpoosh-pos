@@ -143,13 +143,19 @@ public class PosConnectionPlugin extends Plugin {
         executor.execute(() -> {
             Socket socket = null;
             JSObject out = new JSObject();
+            String diagnosticStage = "connect";
+            String initialAckForError = "";
             try {
                 socket = open(host, port, 5000);
                 socket.setSoTimeout(10000);
                 // SSP1126 DoGetAuthorizedOperations: DE3=390000, DE49=364.
+                diagnosticStage = "send_authorized_operations_request";
                 send(socket, base("390000").str(49, "364").packMac());
+                diagnosticStage = "wait_initial_ack_15";
                 Iso accepted = receive(socket, 10000);
                 String initial = accepted.get(39);
+                initialAckForError = initial == null ? "" : initial;
+                diagnosticStage = "wait_authorized_operations_390001";
                 out.put("initialAckCode", initial == null ? "" : initial);
                 if (!"15".equals(initial)) {
                     out.put("ok", false);
@@ -204,8 +210,10 @@ public class PosConnectionPlugin extends Plugin {
             } catch (Exception e) {
                 out.put("ok", false);
                 out.put("authorizationKnown", false);
-                out.put("stage", "authorized_operations");
+                out.put("stage", diagnosticStage);
+                out.put("initialAckCode", initialAckForError);
                 out.put("timedOut", e instanceof java.net.SocketTimeoutException);
+                out.put("exceptionType", e.getClass().getSimpleName());
                 out.put("message", safeMessage(e));
             } finally {
                 if (socket != null) {
