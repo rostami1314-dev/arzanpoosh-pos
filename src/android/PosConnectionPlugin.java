@@ -266,6 +266,8 @@ public class PosConnectionPlugin extends Plugin {
             Iso r15 = receive(socket, 10000);
             result.responseProc = r15.get(3);
             result.responseCode = r15.get(39);
+            result.initialAckProc = result.responseProc;
+            result.initialAckCode = result.responseCode;
             result.terminalId = r15.get(41);
             if (!"15".equals(r15.get(39))) throw protocolError("پاسخ شروع آزمون SSP1126 معتبر نیست.", r15);
             String tid = r15.get(41);
@@ -273,6 +275,8 @@ public class PosConnectionPlugin extends Plugin {
             Iso r3 = receive(socket, 10000);
             result.responseProc = r3.get(3);
             result.responseCode = r3.get(39);
+            result.testResultProc = result.responseProc;
+            result.testResultCode = result.responseCode;
             if (!"410003".equals(r3.get(3))) throw protocolError("پاسخ مرحله دوم آزمون SSP1126 معتبر نیست.", r3);
             result.stage = "send_test_ack";
             Iso ack = base("000004");
@@ -282,8 +286,11 @@ public class PosConnectionPlugin extends Plugin {
             Iso r17 = receive(socket, 10000);
             result.responseProc = r17.get(3);
             result.responseCode = r17.get(39);
+            result.finalAckProc = result.responseProc;
+            result.finalAckCode = result.responseCode;
             if (!"17".equals(r17.get(39))) throw protocolError("پایان آزمون SSP1126 تأیید نشد.", r17);
-            result.ok = true; result.responseCode = "00";
+            // Preserve the terminal's raw DE39 (normally 17 here); never replace it with a synthetic success code.
+            result.ok = true;
             result.stage = "completed";
             result.message = "ارتباط و مکالمه پروتکل SSP1126 با کارت‌خوان موفق بود.";
         } catch (Exception e) {
@@ -576,6 +583,7 @@ public class PosConnectionPlugin extends Plugin {
         boolean requestSent = false;
         String stage, responseProc;
         String responseCode, financialResponseCode, finalResponseCode, rrn, traceNumber, approvalCode, cardMask, terminalId, amount, transactionDate, message;
+        String initialAckProc, initialAckCode, testResultProc, testResultCode, finalAckProc, finalAckCode;
         JSObject toJs() {
             JSObject o = new JSObject();
             o.put("ok", ok); o.put("responseCode", responseCode);
@@ -589,6 +597,12 @@ public class PosConnectionPlugin extends Plugin {
             o.put("message", message == null ? "" : message);
             o.put("stage", stage == null ? "" : stage);
             o.put("responseProc", responseProc == null ? "" : responseProc);
+            o.put("initialAckProc", initialAckProc == null ? "" : initialAckProc);
+            o.put("initialAckCode", initialAckCode == null ? "" : initialAckCode);
+            o.put("testResultProc", testResultProc == null ? "" : testResultProc);
+            o.put("testResultCode", testResultCode == null ? "" : testResultCode);
+            o.put("finalAckProc", finalAckProc == null ? "" : finalAckProc);
+            o.put("finalAckCode", finalAckCode == null ? "" : finalAckCode);
             o.put("timedOut", timedOut); o.put("outcomeUnknown", outcomeUnknown);
             return o;
         }
