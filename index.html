@@ -3439,7 +3439,7 @@ async function runSamanPosPurchases(amounts, referenceData){
    if(!window.ArzanPooshPos?.purchase)throw Error('ماژول پرداخت SSP1126 در نسخه Android در دسترس نیست.');
    result=await window.ArzanPooshPos.purchase({host:config.host,port:Number(config.port),amountRials:amountRials[i],referenceData:referenceData+'-'+(i+1),terminalId:config.terminalId||''});
   }catch(error){
-   result={ok:false,outcomeUnknown:true,message:error?.message||'نتیجه نامشخص'};
+   result={ok:false,outcomeUnknown:true,stage:error?.stage||'capacitor_bridge_rejected',requestSent:error?.requestSent??'unknown',exceptionType:error?.exceptionType||error?.name||'Error',message:error?.message||'نتیجه نامشخص'};
   }
   if(result?.ok===true&&result.responseCode==='00'&&result.rrn){
    approved.push({rrn:result.rrn,traceNumber:result.traceNumber||'',approvalCode:result.approvalCode||'',terminalId:result.terminalId||config.terminalId||'',amountRials:amountRials[i],amountToman:amounts[i]});
@@ -3452,9 +3452,9 @@ async function runSamanPosPurchases(amounts, referenceData){
    continue;
   }
   if(result?.ok===true||result?.outcomeUnknown||result?.timedOut){
-   db.settings.posPendingTransaction={...pending,status:'unknown',approved:approved.slice(),message:result?.message||'تأیید نهایی بدون شماره پیگیری کامل دریافت نشد',diagnostic:{stage:result?.stage||'',responseProc:result?.responseProc||'',responseCode:result?.responseCode||'',message:result?.message||''},updatedAt:Date.now()};
+   db.settings.posPendingTransaction={...pending,status:'unknown',approved:approved.slice(),message:result?.message||'تأیید نهایی بدون شماره پیگیری کامل دریافت نشد',diagnostic:{stage:result?.stage||'',responseProc:result?.responseProc||'',responseCode:result?.responseCode||'',financialResponseCode:result?.financialResponseCode||'',finalResponseCode:result?.finalResponseCode||'',requestSent:result?.requestSent??'unknown',exceptionType:result?.exceptionType||'',message:result?.message||''},updatedAt:Date.now()};
    save();
-   return {ok:false,unknown:true,message:'نتیجه تراکنش قطعی و قابل ثبت نیست یا شماره پیگیری کامل دریافت نشده است. مرحله: '+(result?.stage||'نامشخص')+'؛ کد پاسخ: '+(result?.responseCode||'دریافت نشد')+'. برای جلوگیری از برداشت دوباره، پرداخت مجدد نزنید. رسید و گردش حساب کارت‌خوان را بررسی کنید.',result};
+   return {ok:false,unknown:true,message:'نتیجه تراکنش قطعی و قابل ثبت نیست یا شماره پیگیری کامل دریافت نشده است. مرحله: '+(result?.stage||'نامشخص')+'؛ کد پاسخ: '+(result?.responseCode||'دریافت نشد')+'؛ کد نهایی: '+(result?.finalResponseCode||'دریافت نشد')+'؛ وضعیت ارسال: '+(result?.requestSent===true?'ارسال شد':result?.requestSent===false?'ارسال نشد':'نامشخص')+'. برای جلوگیری از برداشت دوباره، پرداخت مجدد نزنید. رسید و گردش حساب کارت‌خوان را بررسی کنید.',result};
   }
   if(approved.length){
    db.settings.posPendingTransaction={...pending,status:'partial_declined',approved:approved.slice(),message:result?.message||'پرداخت کارت بعدی تأیید نشد.',updatedAt:Date.now()};
