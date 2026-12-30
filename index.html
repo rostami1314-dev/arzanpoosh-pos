@@ -3381,10 +3381,10 @@ async function runSamanPosPurchases(amounts, referenceData){
    }
    continue;
   }
-  if(result?.outcomeUnknown||result?.timedOut){
-   db.settings.posPendingTransaction={...pending,status:'unknown',approved:approved.slice(),message:result?.message||'نتیجه نامشخص',updatedAt:Date.now()};
+  if(result?.ok===true||result?.outcomeUnknown||result?.timedOut){
+   db.settings.posPendingTransaction={...pending,status:'unknown',approved:approved.slice(),message:result?.message||'تأیید نهایی بدون شماره پیگیری کامل دریافت نشد',updatedAt:Date.now()};
    save();
-   return {ok:false,unknown:true,message:'نتیجه تراکنش مشخص نیست. برای جلوگیری از برداشت دوباره، پرداخت مجدد نزنید. رسید و گردش حساب کارت‌خوان را بررسی کنید.',result};
+   return {ok:false,unknown:true,message:'نتیجه تراکنش قطعی و قابل ثبت نیست یا شماره پیگیری کامل دریافت نشده است. برای جلوگیری از برداشت دوباره، پرداخت مجدد نزنید. رسید و گردش حساب کارت‌خوان را بررسی کنید.',result};
   }
   db.settings.posPendingTransaction=null;save();
   if(approved.length)return {ok:true,partial:true,transactions:approved,declinedMessage:result?.message||'پرداخت کارت بعدی تأیید نشد.'};
