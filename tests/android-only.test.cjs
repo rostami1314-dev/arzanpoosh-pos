@@ -196,3 +196,15 @@ test('SSP1126 purchase reports the exact protocol stage and preserves uncertain 
   assert.match(html, /const pending=db\.settings\.posPendingTransaction\|\|null/);
   assert.match(html, /diagnostic:\{stage:result\?\.stage/);
 });
+
+
+test('pending POS transaction can only be released after explicit no-charge confirmation and is audited', () => {
+  assert.match(html, /function resolvePosPendingAsNotCharged\(\)/);
+  assert.match(html, /گزارش تراکنش‌های کارت‌خوان خالی است/);
+  assert.match(html, /هیچ مبلغی از حساب مشتری کسر نشده است/);
+  assert.match(html, /Array\.isArray\(pending\.approved\)&&pending\.approved\.length/);
+  assert.match(html, /posTransactionResolutions/);
+  assert.match(html, /user_confirmed_no_charge_and_terminal_report_empty/);
+  assert.match(html, /db\.settings\.posPendingTransaction=null/);
+  assert.match(html, /posResolvePendingWrap/);
+});
