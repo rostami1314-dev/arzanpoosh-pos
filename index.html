@@ -848,41 +848,7 @@ header:after{
  <div id="devicePermissionStatus" class="muted" aria-live="polite">هنوز دسترسی بررسی نشده است.</div>
 </section>
 
-<style>
-#priceCalcModal{display:none;position:fixed;inset:0;z-index:12000;background:rgba(15,23,42,.58);backdrop-filter:blur(4px);align-items:center;justify-content:center;padding:14px}
-#priceCalcModal .pc-dialog{width:min(390px,100%);max-height:min(88dvh,720px);overflow:auto;background:#fff;border:1px solid #e8edf5;border-radius:22px;padding:18px;box-shadow:0 24px 70px #0f172a35;display:flex;flex-direction:column;gap:13px}
-#priceCalcModal .pc-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-#priceCalcModal .pc-head h3{margin:0;color:#173b32;font-size:17px}
-#priceCalcModal .pc-sub{font-size:11px;color:#82909d}
-#priceCalcModal #priceCalcDisplay{width:100%;height:66px;min-height:66px;margin:0;padding:10px 14px;border:1px solid #dce5e9;border-radius:14px;background:#f7faf9;color:#142b25;font-size:25px;font-weight:700;text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
-#priceCalcModal .pc-keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#priceCalcModal .pc-key{min-width:0;height:52px;margin:0;border:1px solid #e4eaf0;border-radius:13px;background:#f3f6f8;color:#233b36;font-size:19px;font-weight:700;box-shadow:0 2px 4px #0f172a08}
-#priceCalcModal .pc-key:active{background:#e5efeb}
-#priceCalcModal .pc-key.op{background:#e8f3ef;border-color:#d6e9e1;color:#087653}
-#priceCalcModal .pc-key.utility{background:#eef1f5;color:#596777}
-#priceCalcModal .pc-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-#priceCalcModal .pc-actions button{height:48px;margin:0;border-radius:13px;font-size:13px;font-weight:800}
-#priceCalcModal .pc-confirm{background:linear-gradient(135deg,#0c9b70,#087653)}
-#priceCalcModal .pc-cancel{background:#e5eaf0!important;color:#172b3a!important;border:1px solid #cbd5df!important;box-shadow:none!important;font-weight:800!important;opacity:1!important}
-@media(max-height:650px){#priceCalcModal .pc-dialog{gap:9px;padding:13px}#priceCalcModal .pc-key{height:43px}#priceCalcModal #priceCalcDisplay{height:55px;min-height:55px}}
-</style>
-<div id="priceCalcModal" class="no-print" role="dialog" aria-modal="true" aria-label="ماشین حساب قیمت">
- <div class="pc-dialog">
-  <div class="pc-head"><h3>ماشین‌حساب قیمت</h3><span class="pc-sub">مبلغ به تومان</span></div>
-  <input id="priceCalcDisplay" type="text" readonly dir="ltr" aria-label="عبارت محاسبه">
-  <div class="pc-keys">
-   <button type="button" class="pc-key utility" data-price-key="C">پاک‌کردن</button>
-   <button type="button" class="pc-key utility" data-price-key="⌫">⌫</button>
-   <button type="button" class="pc-key op" data-price-key="÷">÷</button>
-   <button type="button" class="pc-key op" data-price-key="×">×</button>
-   <button type="button" class="pc-key" data-price-key="7">7</button><button type="button" class="pc-key" data-price-key="8">8</button><button type="button" class="pc-key" data-price-key="9">9</button><button type="button" class="pc-key op" data-price-key="−">−</button>
-   <button type="button" class="pc-key" data-price-key="4">4</button><button type="button" class="pc-key" data-price-key="5">5</button><button type="button" class="pc-key" data-price-key="6">6</button><button type="button" class="pc-key op" data-price-key="+">+</button>
-   <button type="button" class="pc-key" data-price-key="1">1</button><button type="button" class="pc-key" data-price-key="2">2</button><button type="button" class="pc-key" data-price-key="3">3</button><button type="button" class="pc-key" data-price-key="00">00</button>
-   <button type="button" class="pc-key" data-price-key="0" style="grid-column:span 2">0</button><button type="button" class="pc-key utility" data-price-key=".">٫</button><button type="button" class="pc-key op" data-price-key="=">＝</button>
-  </div>
-  <div class="pc-actions"><button type="button" class="action pc-confirm" id="priceCalcConfirm">تأیید قیمت</button><button type="button" class="action pc-cancel" id="priceCalcCancel">بازگشت</button></div>
- </div>
-</div><div id="invoiceOverlay" class="invoice-overlay no-print" role="dialog" aria-modal="true" aria-label="جزئیات فاکتور" style="display:none"><div class="invoice-dialog"><div class="invoice-dialog-head"><strong>جزئیات فاکتور فروش</strong><button class="action gray" type="button" onclick="closeInvoice()">بازگشت به برنامه ✕</button></div><div id="invoiceDetailContent"></div><div class="invoice-dialog-actions"><button class="action green" type="button" onclick="printInvoice(currentInvoiceId)">🖨 چاپ فاکتور</button><button class="action gray" type="button" onclick="closeInvoice()">بازگشت به برنامه</button></div></div></div>
+<div id="invoiceOverlay" class="invoice-overlay no-print" role="dialog" aria-modal="true" aria-label="جزئیات فاکتور" style="display:none"><div class="invoice-dialog"><div class="invoice-dialog-head"><strong>جزئیات فاکتور فروش</strong><button class="action gray" type="button" onclick="closeInvoice()">بازگشت به برنامه ✕</button></div><div id="invoiceDetailContent"></div><div class="invoice-dialog-actions"><button class="action green" type="button" onclick="printInvoice(currentInvoiceId)">🖨 چاپ فاکتور</button><button class="action gray" type="button" onclick="closeInvoice()">بازگشت به برنامه</button></div></div></div>
 
 <main>
 
