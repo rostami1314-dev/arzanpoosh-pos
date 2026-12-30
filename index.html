@@ -863,7 +863,7 @@ header:after{
 #priceCalcModal .pc-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 #priceCalcModal .pc-actions button{height:48px;margin:0;border-radius:13px;font-size:13px;font-weight:800}
 #priceCalcModal .pc-confirm{background:linear-gradient(135deg,#0c9b70,#087653)}
-#priceCalcModal .pc-cancel{background:#eef2f5;color:#425466;box-shadow:none}
+#priceCalcModal .pc-cancel{background:#e5eaf0!important;color:#172b3a!important;border:1px solid #cbd5df!important;box-shadow:none!important;font-weight:800!important;opacity:1!important}
 @media(max-height:650px){#priceCalcModal .pc-dialog{gap:9px;padding:13px}#priceCalcModal .pc-key{height:43px}#priceCalcModal #priceCalcDisplay{height:55px;min-height:55px}}
 </style>
 <div id="priceCalcModal" class="no-print" role="dialog" aria-modal="true" aria-label="ماشین حساب قیمت">
@@ -981,9 +981,9 @@ document.addEventListener('click',event=>{const b=event.target.closest?.('[data-
  else priceCalcExpression=priceCalcExpression==='0'?k:priceCalcExpression+k;
  renderPriceCalc();
 });
-$('priceCalcCancel')?.addEventListener('click',closePriceCalculator);
-$('priceCalcConfirm')?.addEventListener('click',()=>{try{if(!priceCalcTarget)throw Error('target');const value=evaluatePriceExpression(priceCalcExpression);const target=priceCalcTarget;target.value=String(value);target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));closePriceCalculator();}catch(e){alert('لطفاً یک عبارت معتبر با حاصل غیرمنفی وارد کنید.');}});
-$('priceCalcModal')?.addEventListener('click',event=>{if(event.target.id==='priceCalcModal')closePriceCalculator();});
+document.getElementById('priceCalcCancel')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();closePriceCalculator();});
+document.getElementById('priceCalcConfirm')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();try{if(!priceCalcTarget)throw Error('target');const value=evaluatePriceExpression(priceCalcExpression);const target=priceCalcTarget;target.value=String(value);target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));closePriceCalculator();}catch(e){alert('لطفاً یک عبارت معتبر با حاصل غیرمنفی وارد کنید.');}});
+document.getElementById('priceCalcModal')?.addEventListener('click',event=>{if(event.target.id==='priceCalcModal')closePriceCalculator();});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&$('priceCalcModal')?.style.display==='flex'){event.preventDefault();closePriceCalculator();}});
 </script>
 <div id="pantsFitWrap" style="margin:10px 0">
