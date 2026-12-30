@@ -3602,6 +3602,7 @@ function invoiceMarkup(s){
   <div class="invoice-summary-cell">سود ناخالص فاکتور<b class="invoice-profit">${money(s.profit||0)} تومان</b></div>
   <div class="invoice-summary-cell">دریافت نقدی<b>${money(s.cash||0)} تومان</b></div>
   <div class="invoice-summary-cell">مجموع دریافت کارت‌خوان<b>${money(s.card||0)} تومان</b></div>
+  ${(s.posTransactions||[]).map((tx,index)=>`<div class="invoice-summary-cell">شماره پیگیری کارت‌خوان ${index+1}<b>${escapeHTML(tx.rrn||'-')} ${tx.traceNumber?'؛ کد رهگیری '+escapeHTML(tx.traceNumber):''}</b></div>`).join('')}
   ${Number(s.card2)>0?`<div class="invoice-summary-cell">کارت اول<b>${money(s.card1||0)} تومان</b></div><div class="invoice-summary-cell">کارت دوم<b>${money(s.card2||0)} تومان</b></div>`:''}
    <div class="invoice-summary-cell">دریافت کارت‌به‌کارت<b>${money(s.transfer||0)} تومان</b></div>
    <div class="invoice-summary-cell">دریافت حواله بانکی<b>${money(s.bank||0)} تومان</b></div>
