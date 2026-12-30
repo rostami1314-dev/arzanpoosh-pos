@@ -257,13 +257,35 @@ public class PosConnectionPlugin extends Plugin {
         TxResult result = new TxResult();
         Socket socket = null;
         try {
+            // SSP1126 terminals may accept TCP immediately after a partial prior
+            // session but ignore the first request until their PC-POS service recovers.
+            // The public reference client measured a 1500 ms recovery gap after partial
+            // sessions on 10.063 firmware; apply the conservative gap before this
+            // diagnostic handshake (also useful after a previous timed-out test).
+            Thread.sleep(1500L);
             result.stage = "connect";
             socket = open(host, port, 5000);
-            socket.setSoTimeout(10000);
+            socket.setSoTimeout(3000);
             result.stage = "send_test_request";
-            send(socket, base("410000").str(49, "364").packMac());
+            byte[] testRequest = base("410000").str(49, "364").packMac();
+            send(socket, testRequest);
             result.stage = "wait_initial_ack";
-            Iso r15 = receive(socket, 10000);
+            Iso r15;
+            try {
+                r15 = receive(socket, 3000);
+            } catch (java.net.SocketTimeoutException firstTimeout) {
+                // A single retry is safe here: 410000 is a non-financial connection
+                // inquiry, not a purchase or payment command.
+                try { socket.close(); } catch (Exception ignored) {}
+                socket = null;
+                Thread.sleep(500L);
+                result.stage = "reconnect_after_initial_timeout";
+                socket = open(host, port, 5000);
+                socket.setSoTimeout(3000);
+                result.stage = "retry_initial_ack";
+                send(socket, testRequest);
+                r15 = receive(socket, 3000);
+            }
             result.responseProc = r15.get(3);
             result.responseCode = r15.get(39);
             result.initialAckProc = result.responseProc;
