@@ -13,6 +13,10 @@ window.ArzanPooshPos = {
     requireAndroid();
     return PosConnection.testConnection({ host: String(host || ''), port: Number(port) });
   },
+  async discoverSsp1126Port({ host }) {
+    requireAndroid();
+    return PosConnection.discoverSsp1126Port({ host: String(host || '') });
+  },
   async ssp1126ConnectionTest({ host, port }) {
     requireAndroid();
     return PosConnection.ssp1126ConnectionTest({ host: String(host || ''), port: Number(port) });
