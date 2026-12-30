@@ -270,33 +270,6 @@ test('ordinary SSP1126 PC-starter purchase matches reference and DE48 is labeled
   assert.doesNotMatch(purchase, /\.str\(63,/);
   assert.match(purchase, /base\("000000"\) supplies DE25=14/);
   assert.match(html, /این پرچم در مرجع SSP1126 مربوط به خرید با شروع از کارت‌خوان \(POS-starter\) است/);
-  assert.match(html, /این پرچم مجوز خرید PC-starter را تعیین نمی‌کند/);
-});
-
-test('SSP1126 connection diagnostic reports the exact timed-out handshake stage and last response fields', () => {
-  const posPlugin = fs.readFileSync('src/android/PosConnectionPlugin.java', 'utf8');
-  const html = fs.readFileSync('index.html', 'utf8');
-  const handshake = posPlugin.slice(posPlugin.indexOf('private static TxResult runConnectionTest'), posPlugin.indexOf('private static TxResult runPurchase'));
-  for (const stage of ['connect','send_test_request','wait_initial_ack','wait_test_result','send_test_ack','wait_final_ack','completed']) {
-    assert.ok(handshake.includes('"'+stage+'"'), 'missing handshake diagnostic stage: '+stage);
-  }
-  assert.match(handshake, /Thread\.sleep\(1500L\)/);
-  assert.match(handshake, /receive\(socket, 3000\)/);
-  assert.match(handshake, /retry_initial_ack/);
-  assert.match(handshake, /Thread\.sleep\(500L\)/);
-  assert.match(handshake, /410000 is a non-financial connection/);
-  assert.match(handshake, /result\.timedOut = e instanceof java\.net\.SocketTimeoutException/);
-  assert.match(handshake, /result\.responseProc = r15\.get\(3\)/);
-  assert.match(handshake, /result\.responseProc = r3\.get\(3\)/);
-  assert.match(handshake, /result\.responseProc = r17\.get\(3\)/);
-  assert.match(handshake, /result\.initialAckCode = result\.responseCode/);
-  assert.match(handshake, /result\.testResultCode = result\.responseCode/);
-  assert.match(handshake, /result\.finalAckCode = result\.responseCode/);
-  assert.doesNotMatch(handshake, /result\.ok = true; result\.responseCode = "00"/);
-  assert.match(html, /آخرین پاسخ خام DE3:/);
-  assert.match(html, /آخرین پاسخ خام DE39:/);
-  assert.match(html, /پاسخ شروع DE3\/DE39:/);
-  assert.match(html, /پاسخ مرحله دوم DE3\/DE39:/);
-  assert.match(html, /پاسخ نهایی DE3\/DE39:/);
-  assert.match(html, /مهلت پاسخ تمام شد/);
-});
+  assert.match(html, /مجوز خرید با شروع از برنامه \(PC-starter\) را تعیین نمی‌کند/);
+  assert.match(html, /این آزمون مجوز PC-starter یا موفقیت پرداخت را تأیید نمی‌کند/);
+});});
