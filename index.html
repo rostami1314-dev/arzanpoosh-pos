@@ -961,14 +961,15 @@ function renderPriceCalc(){$('priceCalcDisplay').value=priceCalcPretty(priceCalc
 function openPriceCalculator(el){if(!el||el=== $('priceCalcDisplay'))return;priceCalcTarget=el;priceCalcExpression=String(el.value||'0').replace(/[٬,\s]/g,'').replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));renderPriceCalc();$('priceCalcModal').style.display='flex';}
 function closePriceCalculator(){const target=priceCalcTarget;$('priceCalcModal').style.display='none';priceCalcTarget=null;if(target&&document.activeElement===target)target.blur();}
 function evaluatePriceExpression(expr){
- const tokens=expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').match(/(?:\d+(?:\.\d*)?|\.\d+)|[+*/-]/g)||[];
- if(!tokens.length||tokens.join('')!==expr.replace(/\s/g,''))throw Error('invalid');
+ const normalized=String(expr).replace(/×/g,'*').replace(/÷/g,'/').replace(/[−–—]/g,'-').replace(/[٬,\s]/g,'');
+ const tokens=normalized.match(/(?:\d+(?:\.\d*)?|\.\d+)|[+*/-]/g)||[];
+ if(!tokens.length||tokens.join('')!==normalized)throw Error('invalid');
  const values=[],ops=[],prec={'+':1,'-':1,'*':2,'/':2};
  for(const t of tokens){if(/^\d/.test(t)||/^\./.test(t)){values.push(Number(t));continue;}
-  while(ops.length&&prec[ops[ops.length-1]]>=prec[t]){const op=ops.pop(),b=values.pop(),a=values.pop();if(a===undefined||b===undefined)throw Error('invalid');values.push(op==='+'?a+b:op==='-'?a-b:op==='*'?a*b:(b===0?(()=>{throw Error('zero')})():a/b));}
+  while(ops.length&&prec[ops[ops.length-1]]>=prec[t]){const op=ops.pop(),b=values.pop(),a=values.pop();if(a===undefined||b===undefined)throw Error('invalid');if(op==='/'&&b===0)throw Error('zero');values.push(op==='+'?a+b:op==='-'?a-b:op==='*'?a*b:a/b);}
   ops.push(t);
  }
- while(ops.length){const op=ops.pop(),b=values.pop(),a=values.pop();if(a===undefined||b===undefined)throw Error('invalid');values.push(op==='+'?a+b:op==='-'?a-b:op==='*'?a*b:(b===0?(()=>{throw Error('zero')})():a/b));}
+ while(ops.length){const op=ops.pop(),b=values.pop(),a=values.pop();if(a===undefined||b===undefined)throw Error('invalid');if(op==='/'&&b===0)throw Error('zero');values.push(op==='+'?a+b:op==='-'?a-b:op==='*'?a*b:a/b);}
  if(values.length!==1||!Number.isFinite(values[0])||values[0]<0||values[0]>Number.MAX_SAFE_INTEGER)throw Error('invalid');return Math.round(values[0]);
 }
 document.addEventListener('focusin',event=>{const el=event.target;if(el?.matches?.(priceCalcFields)){el.setAttribute('inputmode','none');openPriceCalculator(el);}});
