@@ -1445,16 +1445,20 @@ header:after{
  <p class="muted">متصدی کارت‌خوان می‌تواند اطلاعات فنی را در همین صفحه وارد کند. تنظیمات پس از ذخیره روی همین گوشی باقی می‌ماند.</p>
  <div class="notice">گوشی باید به Wi‑Fi مودم فروشگاه و کارت‌خوان به همان مودم از طریق LAN متصل باشد. دروازه شبکه طبق اطلاعات فعلی: 192.168.1.1</div>
  <div class="grid">
-  <div><label for="posHost">IP کارت‌خوان</label><input id="posHost" type="text" inputmode="decimal" autocomplete="off" value="192.168.001.101" placeholder="192.168.001.101"></div>
-  <div><label for="posPort">پورت ارتباط PC-POS</label><input id="posPort" type="number" inputmode="numeric" min="1" max="65535" placeholder="توسط متصدی تعیین شود"></div>
-  <div><label for="posGateway">دروازه شبکه (Gateway)</label><input id="posGateway" type="text" inputmode="decimal" value="192.168.1.1" placeholder="192.168.1.1"></div>
+  <div><label for="posIpType">IP Type</label><input id="posIpType" type="text" autocomplete="off" value="DHCP" placeholder="DHCP یا STATIC"></div>
+  <div><label for="posServerIp">Server IP</label><input id="posServerIp" type="text" inputmode="decimal" autocomplete="off" value="091.240.180.181" placeholder="IP سرور پرداخت"></div>
+  <div><label for="posServerPort">Server Port</label><input id="posServerPort" type="number" inputmode="numeric" min="1" max="65535" value="5000" placeholder="5000"></div>
+  <div><label for="posHost">IP Address کارت‌خوان</label><input id="posHost" type="text" inputmode="decimal" autocomplete="off" value="192.168.001.101" placeholder="192.168.001.101"></div>
+  <div><label for="posNetmask">Net Mask</label><input id="posNetmask" type="text" inputmode="decimal" autocomplete="off" value="255.255.255.0" placeholder="255.255.255.0"></div>
+  <div><label for="posGateway">Gateway</label><input id="posGateway" type="text" inputmode="decimal" value="192.168.1.1" placeholder="192.168.1.1"></div>
+  <div><label for="posPort">پورت ارتباط PC-POS (از متصدی)</label><input id="posPort" type="number" inputmode="numeric" min="1" max="65535" placeholder="پورت برنامه با کارت‌خوان"></div>
   <div><label for="posDeviceModel">مدل کارت‌خوان</label><input id="posDeviceModel" type="text" autocomplete="off" value="PAX TOSAN S800" placeholder="مدل دستگاه را متصدی وارد کند"></div>
   <div><label for="posSoftwareVersion">نسخه نرم‌افزار کارت‌خوان</label><input id="posSoftwareVersion" type="text" autocomplete="off" value="10.062.00PO" placeholder="نسخه نرم‌افزار"></div>
   <div><label for="posTerminalId">شماره پایانه (اختیاری)</label><input id="posTerminalId" type="text" autocomplete="off" placeholder="در صورت اعلام متصدی"></div>
   <div><label for="posConnectionType">نوع ارتباط</label><input id="posConnectionType" type="text" autocomplete="off" value="Network" placeholder="مثلاً Network"></div>
   <div><label for="posProtocol">پروتکل ارتباطی</label><input id="posProtocol" type="text" autocomplete="off" value="SSP1126" placeholder="مثلاً SSP1126"></div>
  </div>
- <p class="muted">IP سرور و پورت 5000 درج‌شده روی برگه دستگاه، تنظیمات ارتباط خود کارت‌خوان با سرور پرداخت است و لزوماً پورت PC-POS برنامه نیست. پورت PC-POS را متصدی باید مشخص کند.</p>
+ <p class="muted">Server IP و Server Port مربوط به ارتباط کارت‌خوان با سرور پرداخت سامان‌کیش هستند؛ این دو مقدار جایگزین پورت PC-POS نمی‌شوند. IP Address، Net Mask و Gateway باید با تنظیمات شبکه کارت‌خوان یکی باشند. برنامه این مقادیر را ذخیره می‌کند اما تنظیمات شبکه خود دستگاه را از راه دور تغییر نمی‌دهد. برای اتصال برنامه به پایانه، پورت PC-POS جداگانه باید از متصدی گرفته شود.</p>
  <div class="row">
   <button class="action green" type="button" onclick="savePosConnectionSettings()">ذخیره تنظیمات کارت‌خوان</button>
   <button class="action" type="button" onclick="testPosNetworkConnection()">آزمون ارتباط SSP1126</button>
@@ -1856,7 +1860,7 @@ function migrate(){
 
 function renderPosConnectionSettings(){
  const s=db.settings.posConnection||{};
- const values={posHost:s.host??'192.168.001.101',posPort:s.port??'',posGateway:s.gateway??'192.168.1.1',posDeviceModel:s.deviceModel??'PAX TOSAN S800',posSoftwareVersion:s.softwareVersion??'10.062.00PO',posTerminalId:s.terminalId??'',posConnectionType:s.connectionType??'Network',posProtocol:s.protocol??'SSP1126'};
+ const values={posIpType:s.ipType??'DHCP',posServerIp:s.serverIp??'091.240.180.181',posServerPort:s.serverPort??'5000',posHost:s.host??'192.168.001.101',posNetmask:s.netmask??'255.255.255.0',posGateway:s.gateway??'192.168.1.1',posPort:s.port??'',posDeviceModel:s.deviceModel??'PAX TOSAN S800',posSoftwareVersion:s.softwareVersion??'10.062.00PO',posTerminalId:s.terminalId??'',posConnectionType:s.connectionType??'Network',posProtocol:s.protocol??'SSP1126'};
  Object.entries(values).forEach(([id,value])=>{const el=$(id);if(el&&document.activeElement!==el)el.value=String(value);});
  const status=$('posConnectionStatus');
  if(status&&s.posPendingTransaction){
@@ -1866,22 +1870,31 @@ function renderPosConnectionSettings(){
  }else if(status&&s.lastTest){status.textContent=s.lastTest;status.className='notice '+(s.lastTestOk?'good':'bad');}
 }
 function savePosConnectionSettings(){
+ const ipType=$('posIpType')?.value.trim()||'';
+ const serverIp=$('posServerIp')?.value.trim()||'';
+ const serverPortText=$('posServerPort')?.value.trim()||'';
  const host=$('posHost')?.value.trim()||'';
- const portText=$('posPort')?.value.trim()||'';
+ const netmask=$('posNetmask')?.value.trim()||'';
  const gateway=$('posGateway')?.value.trim()||'';
+ const portText=$('posPort')?.value.trim()||'';
  const terminalId=$('posTerminalId')?.value.trim()||'';
  const deviceModel=$('posDeviceModel')?.value.trim()||'';
  const softwareVersion=$('posSoftwareVersion')?.value.trim()||'';
  const connectionType=$('posConnectionType')?.value.trim()||'';
  const protocol=$('posProtocol')?.value.trim()||'';
- if(!host)return alert('IP کارت‌خوان را وارد کنید.');
+ const validIp=value=>/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(value)&&value.split('.').every(part=>Number(part)>=0&&Number(part)<=255);
+ if(!['DHCP','STATIC'].includes(ipType.toUpperCase()))return alert('IP Type باید DHCP یا STATIC باشد.');
+ if(!validIp(serverIp))return alert('فرمت Server IP معتبر نیست.');
+ if(!/^\\d+$/.test(serverPortText)||Number(serverPortText)<1||Number(serverPortText)>65535)return alert('Server Port باید عددی بین ۱ تا ۶۵۵۳۵ باشد.');
+ if(!validIp(host))return alert('فرمت IP Address معتبر نیست.');
+ if(!validIp(netmask))return alert('فرمت Net Mask معتبر نیست.');
+ if(!validIp(gateway))return alert('فرمت Gateway معتبر نیست.');
  if(!connectionType)return alert('نوع ارتباط را وارد کنید.');
  if(!protocol)return alert('پروتکل ارتباطی را وارد کنید.');
- if(portText&&(!/^\d+$/.test(portText)||Number(portText)<1||Number(portText)>65535))return alert('پورت باید عددی بین ۱ تا ۶۵۵۳۵ باشد.');
- if(gateway&&!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(gateway))return alert('فرمت Gateway معتبر نیست.');
+ if(portText&&(!/^\\d+$/.test(portText)||Number(portText)<1||Number(portText)>65535))return alert('پورت PC-POS باید عددی بین ۱ تا ۶۵۵۳۵ باشد.');
  const previous=db.settings.posConnection||{};
  const changed=previous.host!==host||String(previous.port??'')!==String(portText?Number(portText):'')||previous.protocol!==protocol||previous.terminalId!==terminalId;
- db.settings.posConnection={...previous,host,port:portText?Number(portText):'',gateway,deviceModel,softwareVersion,terminalId,connectionType,protocol,lastTest:changed?'':(previous.lastTest||''),lastTestOk:changed?false:!!previous.lastTestOk};
+ db.settings.posConnection={...previous,ipType:ipType.toUpperCase(),serverIp,serverPort:Number(serverPortText),host,netmask,gateway,port:portText?Number(portText):'',deviceModel,softwareVersion,terminalId,connectionType,protocol,lastTest:changed?'':(previous.lastTest||''),lastTestOk:changed?false:!!previous.lastTestOk};
  if(!save())return alert('ذخیره تنظیمات انجام نشد؛ فضای ذخیره‌سازی را بررسی کنید.');
  const status=$('posConnectionStatus');if(status){status.textContent='تنظیمات کارت‌خوان روی گوشی ذخیره شد. برای آزمون اتصال، پورت PC-POS باید توسط متصدی وارد شده باشد.';status.className='notice good';}
  return true;
