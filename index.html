@@ -919,7 +919,7 @@ header:after{
 <input type="hidden" id="pId">
 <input type="hidden" id="pModelId">
 <label>نام مدل کالا</label>
-<input id="pName" data-autocomplete-list="productNameOptions" autocomplete="off" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن"><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("pName");if(n)n.addEventListener("input",()=>{const host=document.getElementById("singleVariantRows");if(!host)return;const shouldUseChildGrid=typeof isChildClothingSizeGrid==="function"&&isChildClothingSizeGrid();const isChildGrid=host.dataset.layout==="child-grid";if(shouldUseChildGrid!==isChildGrid)renderSingleEntryLayout();});});const priceCalcFields='#pBuy,#pPrice,#bulkGroup1Buy,#bulkGroup1Sell,#bulkGroup2Buy,#bulkGroup2Sell,#bulkGroup3Buy,#bulkGroup3Sell,#legacyBuy,#legacyPrice,#buyPriceGroupCost,#buyPriceGroupSell,.sale-price-input,.buy-line-cost,.buy-line-price,[data-bulk-field="buy"],[data-bulk-field="sell"]';
+<input id="pName" data-autocomplete-list="productNameOptions" autocomplete="off" placeholder="نام کالا را بنویس یا از پیشنهادها انتخاب کن"><script>document.addEventListener("DOMContentLoaded",()=>{const n=document.getElementById("pName");if(n)n.addEventListener("input",()=>{const host=document.getElementById("singleVariantRows");if(!host)return;const shouldUseChildGrid=typeof isChildClothingSizeGrid==="function"&&isChildClothingSizeGrid();const isChildGrid=host.dataset.layout==="child-grid";if(shouldUseChildGrid!==isChildGrid)renderSingleEntryLayout();});});const priceInputFields='#pBuy,#pPrice,#bulkGroup1Buy,#bulkGroup1Sell,#bulkGroup2Buy,#bulkGroup2Sell,#bulkGroup3Buy,#bulkGroup3Sell,#legacyBuy,#legacyPrice,#buyPriceGroupCost,#buyPriceGroupSell,.sale-price-input,.buy-line-cost,.buy-line-price,[data-bulk-field="buy"],[data-bulk-field="sell"]';
 function priceFieldValue(el){return Number(String(el?.value??'').replace(/[٬,\s]/g,'').replace(/[۰-۹٠-٩]/g,d=>String('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩'.indexOf(d)%10)))||0;}
 function formatPriceInput(el){
  if(!el)return;
@@ -936,7 +936,7 @@ function formatPriceInput(el){
 }
 document.addEventListener('focusin',event=>{
  const el=event.target;
- if(!el?.matches?.(priceCalcFields))return;
+ if(!el?.matches?.(priceInputFields))return;
  if(el.type==='number')el.type='text';
  el.setAttribute('inputmode','numeric');
  el.setAttribute('autocomplete','off');
@@ -945,7 +945,7 @@ document.addEventListener('focusin',event=>{
 });
 document.addEventListener('input',event=>{
  const el=event.target;
- if(el?.matches?.(priceCalcFields))formatPriceInput(el);
+ if(el?.matches?.(priceInputFields))formatPriceInput(el);
 });
 </script>
 <div id="pantsFitWrap" style="margin:10px 0">
