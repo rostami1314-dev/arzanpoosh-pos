@@ -1879,7 +1879,9 @@ function savePosConnectionSettings(){
  if(!protocol)return alert('پروتکل ارتباطی را وارد کنید.');
  if(portText&&(!/^\d+$/.test(portText)||Number(portText)<1||Number(portText)>65535))return alert('پورت باید عددی بین ۱ تا ۶۵۵۳۵ باشد.');
  if(gateway&&!/^\d{1,3}(?:\.\d{1,3}){3}$/.test(gateway))return alert('فرمت Gateway معتبر نیست.');
- db.settings.posConnection={...(db.settings.posConnection||{}),host,port:portText?Number(portText):'',gateway,deviceModel,softwareVersion,terminalId,connectionType,protocol};
+ const previous=db.settings.posConnection||{};
+ const changed=previous.host!==host||String(previous.port??'')!==String(portText?Number(portText):'')||previous.protocol!==protocol||previous.terminalId!==terminalId;
+ db.settings.posConnection={...previous,host,port:portText?Number(portText):'',gateway,deviceModel,softwareVersion,terminalId,connectionType,protocol,lastTest:changed?'':(previous.lastTest||''),lastTestOk:changed?false:!!previous.lastTestOk};
  if(!save())return alert('ذخیره تنظیمات انجام نشد؛ فضای ذخیره‌سازی را بررسی کنید.');
  const status=$('posConnectionStatus');if(status){status.textContent='تنظیمات کارت‌خوان روی گوشی ذخیره شد. برای آزمون اتصال، پورت PC-POS باید توسط متصدی وارد شده باشد.';status.className='notice good';}
  return true;
@@ -3344,6 +3346,7 @@ async function runSamanPosPurchases(amounts, referenceData){
  const config=db.settings.posConnection||{};
  if(!config.host||!config.port)return {ok:false,message:'ابتدا IP و پورت PC-POS را در تنظیمات کارت‌خوان ذخیره کنید.'};
  if(String(config.protocol||'').toUpperCase()!=='SSP1126')return {ok:false,message:'پروتکل انتخاب‌شده SSP1126 نیست.'};
+ if(config.lastTestOk!==true)return {ok:false,message:'ابتدا در تنظیمات، آزمون ارتباط SSP1126 را با موفقیت انجام دهید.'};
  if(db.settings.posPendingTransaction)return {ok:false,message:'یک تراکنش قبلی کارت‌خوان هنوز تعیین‌تکلیف نشده است. برای جلوگیری از برداشت تکراری، پرداخت جدید مسدود شد.'};
  if(!Array.isArray(amounts)||!amounts.length||amounts.some(v=>!Number.isSafeInteger(v)||v<1||v>99999999999))return {ok:false,message:'مبلغ پرداخت برای کارت‌خوان معتبر نیست.'};
  const amountRials=amounts.map(v=>v*10);
