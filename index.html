@@ -1451,20 +1451,21 @@ header:after{
   <div><label for="posHost">IP Address کارت‌خوان</label><input id="posHost" type="text" inputmode="decimal" autocomplete="off" value="192.168.001.101" placeholder="192.168.001.101"></div>
   <div><label for="posNetmask">Net Mask</label><input id="posNetmask" type="text" inputmode="decimal" autocomplete="off" value="255.255.255.0" placeholder="255.255.255.0"></div>
   <div><label for="posGateway">Gateway</label><input id="posGateway" type="text" inputmode="decimal" value="192.168.1.1" placeholder="192.168.1.1"></div>
-  <div><label for="posPort">پورت ارتباط PC-POS (از متصدی)</label><input id="posPort" type="number" inputmode="numeric" min="1" max="65535" placeholder="پورت برنامه با کارت‌خوان"></div>
+  <div><label for="posPort">پورت PC-POS (اختیاری؛ تنظیم پیشرفته)</label><input id="posPort" type="number" inputmode="numeric" min="1" max="65535" placeholder="در حالت خودکار خالی بگذارید"></div>
   <div><label for="posDeviceModel">مدل کارت‌خوان</label><input id="posDeviceModel" type="text" autocomplete="off" value="PAX TOSAN S800" placeholder="مدل دستگاه را متصدی وارد کند"></div>
   <div><label for="posSoftwareVersion">نسخه نرم‌افزار کارت‌خوان</label><input id="posSoftwareVersion" type="text" autocomplete="off" value="10.062.00PO" placeholder="نسخه نرم‌افزار"></div>
   <div><label for="posTerminalId">شماره پایانه (اختیاری)</label><input id="posTerminalId" type="text" autocomplete="off" placeholder="در صورت اعلام متصدی"></div>
   <div><label for="posConnectionType">نوع ارتباط</label><input id="posConnectionType" type="text" autocomplete="off" value="Network" placeholder="مثلاً Network"></div>
   <div><label for="posProtocol">پروتکل ارتباطی</label><input id="posProtocol" type="text" autocomplete="off" value="SSP1126" placeholder="مثلاً SSP1126"></div>
  </div>
- <p class="muted">Server IP و Server Port مربوط به ارتباط کارت‌خوان با سرور پرداخت سامان‌کیش هستند؛ این دو مقدار جایگزین پورت PC-POS نمی‌شوند. IP Address، Net Mask و Gateway باید با تنظیمات شبکه کارت‌خوان یکی باشند. برنامه این مقادیر را ذخیره می‌کند اما تنظیمات شبکه خود دستگاه را از راه دور تغییر نمی‌دهد. برای اتصال برنامه به پایانه، پورت PC-POS جداگانه باید از متصدی گرفته شود.</p>
+ <p class="muted">Server IP و Server Port مربوط به ارتباط کارت‌خوان با سرور پرداخت سامان‌کیش هستند و پورت 5000 پورت PC-POS فرض نمی‌شود. برنامه ابتدا چند پورت متداول را بررسی می‌کند و فقط در صورت پاسخ معتبر پروتکل SSP1126 پورت را می‌پذیرد. جست‌وجو محدود به پورت‌های متداول است؛ اگر پورت سفارشی باشد، می‌توان آن را در تنظیمات پیشرفته دستی وارد کرد. این برنامه تنظیمات شبکه خود کارت‌خوان را از راه دور تغییر نمی‌دهد.</p>
  <div class="row">
   <button class="action green" type="button" onclick="savePosConnectionSettings()">ذخیره تنظیمات کارت‌خوان</button>
-  <button class="action" type="button" onclick="testPosNetworkConnection()">آزمون ارتباط SSP1126</button>
+  <button class="action" type="button" onclick="discoverPosConnectionPort()">یافتن خودکار پورت و تست SSP1126</button>
+  <button class="action" type="button" onclick="testPosNetworkConnection()">تست پورت ذخیره‌شده</button>
  </div>
  <div id="posConnectionStatus" class="notice" role="status" aria-live="polite">هنوز آزمون اتصال انجام نشده است.</div>
- <div class="muted">این آزمون، مکالمه واقعی پروتکل SSP1126 با کارت‌خوان را بررسی می‌کند؛ برای تأیید نهایی پرداخت، یک تراکنش آزمایشی واقعی لازم است. پرداخت فقط پس از دریافت تأیید نهایی کارت‌خوان ثبت می‌شود.</div>
+ <div class="muted">یافتن خودکار، پورت‌های متداول را بررسی می‌کند و فقط پاسخ معتبر SSP1126 را قبول می‌کند؛ پورت‌های سفارشی ممکن است نیاز به ورود دستی داشته باشند. تست اتصال مبلغی برداشت نمی‌کند. پرداخت واقعی جداگانه و فقط پس از تأیید نهایی کارت‌خوان ثبت می‌شود.</div>
 </div>
 </section>
 
@@ -1896,13 +1897,40 @@ function savePosConnectionSettings(){
  const changed=previous.host!==host||String(previous.port??'')!==String(portText?Number(portText):'')||previous.protocol!==protocol||previous.terminalId!==terminalId;
  db.settings.posConnection={...previous,ipType:ipType.toUpperCase(),serverIp,serverPort:Number(serverPortText),host,netmask,gateway,port:portText?Number(portText):'',deviceModel,softwareVersion,terminalId,connectionType,protocol,lastTest:changed?'':(previous.lastTest||''),lastTestOk:changed?false:!!previous.lastTestOk};
  if(!save())return alert('ذخیره تنظیمات انجام نشد؛ فضای ذخیره‌سازی را بررسی کنید.');
- const status=$('posConnectionStatus');if(status){status.textContent='تنظیمات کارت‌خوان روی گوشی ذخیره شد. برای آزمون اتصال، پورت PC-POS باید توسط متصدی وارد شده باشد.';status.className='notice good';}
+ const status=$('posConnectionStatus');if(status){status.textContent='تنظیمات کارت‌خوان روی گوشی ذخیره شد. برای اتصال، یافتن خودکار پورت را اجرا کنید یا پورت سفارشی را در صورت اطلاع وارد کنید.';status.className='notice good';}
  return true;
+}
+async function discoverPosConnectionPort(){
+ if(!savePosConnectionSettings())return;
+ const config=db.settings.posConnection||{};
+ if(String(config.protocol).toUpperCase()!=='SSP1126')return alert('جست‌وجوی خودکار فعلاً مخصوص پروتکل SSP1126 است.');
+ const status=$('posConnectionStatus');
+ if(status){status.textContent='در حال بررسی پورت‌های متداول و اعتبارسنجی پاسخ SSP1126؛ ممکن است کمی زمان ببرد...';status.className='notice';}
+ try{
+  if(!window.ArzanPooshPos?.discoverSsp1126Port)throw Error('ماژول جست‌وجوی پورت در نسخه Android در دسترس نیست.');
+  const result=await window.ArzanPooshPos.discoverSsp1126Port({host:config.host});
+  if(result?.found===true&&Number.isInteger(Number(result.port))&&Number(result.port)>0&&Number(result.port)<=65535){
+   db.settings.posConnection.port=Number(result.port);
+   db.settings.posConnection.lastTest='پورت '+result.port+' با مکالمه معتبر SSP1126 شناسایی شد.';
+   db.settings.posConnection.lastTestOk=true;
+   save();
+   if($('posPort'))$('posPort').value=String(result.port);
+   if(status){status.textContent=db.settings.posConnection.lastTest+'؛ روی گوشی ذخیره شد. این تست مبلغی برداشت نکرد.';status.className='notice good';}
+  }else{
+   db.settings.posConnection.lastTest=result?.message||'پورت SSP1126 پیدا نشد.';
+   db.settings.posConnection.lastTestOk=false;save();
+   if(status){status.textContent=db.settings.posConnection.lastTest+' پورت 5000 به‌صورت خودکار استفاده نمی‌شود.';status.className='notice bad';}
+  }
+ }catch(error){
+  const message='جست‌وجوی پورت ناموفق بود: '+(error?.message||'خطای نامشخص');
+  db.settings.posConnection.lastTest=message;db.settings.posConnection.lastTestOk=false;save();
+  if(status){status.textContent=message;status.className='notice bad';}
+ }
 }
 async function testPosNetworkConnection(){
  if(!savePosConnectionSettings())return;
  const config=db.settings.posConnection||{};
- if(!config.port)return alert('پورت PC-POS را از متصدی بگیرید و وارد کنید.');
+ if(!config.port)return alert('ابتدا «یافتن خودکار پورت و تست SSP1126» را اجرا کنید یا پورت سفارشی را در تنظیمات پیشرفته وارد کنید.');
  if(String(config.protocol).toUpperCase()!=='SSP1126')return alert('آزمون فعلی مخصوص پروتکل SSP1126 است. پروتکل واردشده را بررسی کنید.');
  const status=$('posConnectionStatus');
  if(status){status.textContent='در حال اجرای آزمون واقعی پروتکل SSP1126؛ لطفاً کارت‌خوان را روشن و آماده نگه دارید...';status.className='notice';}
