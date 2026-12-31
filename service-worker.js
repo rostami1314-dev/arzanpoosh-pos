@@ -1,4 +1,4 @@
-const CACHE_NAME = "arzanpoosh-offline-v128";
+const CACHE_NAME = "arzanpoosh-offline-v129";
 
 const APP_FILES = [
   "./",
