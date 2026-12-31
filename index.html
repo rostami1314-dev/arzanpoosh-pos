@@ -6234,7 +6234,7 @@ function revealSecureLockScreen(){
 }
 function releaseStartupCoverForPinFallback(){
  if(appStartupUiReady)return;
- appStartupUiReady=true;
+ // فقط پوشش بارگذاری را بردار؛ قفل تا پایان refresh رابط اصلی باقی بماند.
  document.documentElement.classList.remove('arzanpoosh-booting');
  const boot=document.getElementById('storageBoot');if(boot)boot.remove();
 }
