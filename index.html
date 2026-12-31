@@ -840,10 +840,21 @@ header:after{
 @media print{
  #reportInvoicesPanel:not([open])>.report-invoices-content{display:block!important}
 }
+#storageBoot{position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:24px;background:linear-gradient(180deg,#eef1fb 0,#f6f7fb 100%);color:#29265f;text-align:center}
+.storage-boot-card{display:flex;flex-direction:column;align-items:center;gap:12px;width:min(340px,100%);padding:26px 20px;border:1px solid #e4e8f2;border-radius:20px;background:#fff;box-shadow:0 12px 36px rgba(23,32,51,.09)}
+.storage-boot-card strong{font-size:20px;font-weight:800}
+.storage-boot-card span{font-size:13px;color:#69758b;line-height:1.9}
 </style>
 
 </head>
 <body>
+<div id="storageBoot" role="status" aria-live="polite">
+  <div class="storage-boot-card">
+    <img src="./assets/arzanpoosh-icon.svg" alt="" width="58" height="58">
+    <strong>ارزان‌پوش</strong>
+    <span>در حال بررسی و آماده‌سازی امن اطلاعات...</span>
+  </div>
+</div>
 
 <header aria-label="سربرگ ارزان‌پوش">
 <div class="app-brand-heading">
@@ -7489,11 +7500,8 @@ async function runVoiceCommand(rawOverride){
 
 
 /* راه‌اندازی مقاوم برنامه؛ خطای یک کنترل نباید کل صفحه را پشت لایه بارگذاری پنهان کند */
-const storageBoot=document.createElement('div');
-storageBoot.id='storageBoot';
-storageBoot.style.cssText='position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;padding:24px;background:#f5f7fb;color:#29256f;font:bold 15px/2 Tahoma;text-align:center';
-storageBoot.textContent='در حال بررسی و آماده‌سازی امن اطلاعات ارزان‌پوش...';
-document.body.appendChild(storageBoot);
+const storageBoot=document.getElementById('storageBoot');
+if(!storageBoot)throw new Error('لایه امن شروع برنامه پیدا نشد');
 startLiveClock();
 const bootWarnings=[];
 function runBootStep(label,fn){
@@ -7515,7 +7523,10 @@ if(bootWarnings.length){
 (async()=>{
  try{
   const result=await initializePrimaryStorage();
-  const unlocked=await checkPin();
+  // ابتدا قفل ورود را روی صفحه فعال کن، سپس لایه شروع را بردار تا هیچ فریم قدیمی دیده نشود.
+  const unlockPromise=checkPin();
+  storageBoot.remove();
+  const unlocked=await unlockPromise;
   if(!unlocked)return;
   save();
   syncBiometricToggle();
