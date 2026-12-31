@@ -233,7 +233,7 @@ test('SSP1126 authorized-operation inquiry is non-financial and purchase decline
   assert.ok(posPlugin.includes('public void authorizedOperations(PluginCall call)'));
   assert.ok(posPlugin.includes('base("390000")'));
   assert.ok(posPlugin.includes('"390001"'));
-  assert.ok(posPlugin.includes('purchaseAllowed'));
+  assert.ok(posPlugin.includes('posStarterPurchaseAllowed'));
   assert.ok(posBridge.includes('authorizedOperations'));
   assert.ok(html.includes('testPosAuthorizedOperations'));
   assert.ok(html.includes('استعلام مجوز عملیات (بدون پرداخت)'));
