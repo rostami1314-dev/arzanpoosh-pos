@@ -6228,6 +6228,10 @@ function lockAppScreen(message='برای ادامه، ورود امن را ان�
  bioButton.hidden=!enabled;overlay.querySelector('.secure-pin-biometric').hidden=!enabled;
 }
 let appStartupUiReady=false,appStartupPendingAuth=false;
+function revealSecureLockScreen(){
+ document.documentElement.classList.remove('arzanpoosh-booting');
+ const boot=document.getElementById('storageBoot');if(boot)boot.remove();
+}
 function releaseStartupCoverForPinFallback(){
  if(appStartupUiReady)return;
  appStartupUiReady=true;
@@ -6281,6 +6285,8 @@ async function checkPin(){
  if(!db.settings.pin&&!db.settings.pinHash){syncBiometricToggle();appAuthReady=true;return true;}
  if(db.settings.pin&&!db.settings.pinHash){await storeAppPin(db.settings.pin);save();await flushPrimarySaves();}
  lockAppScreen('برای ورود، اثر انگشت یا رمز چهاررقمی را وارد کنید.');
+ // پس‌زمینه شروع را کنار بزن، اما خود صفحه قفل اختصاصی را تا پایان احراز هویت نگه دار.
+ revealSecureLockScreen();
  const until=Number(db.settings.pinLockUntil)||0;
  if(until>Date.now())lockAppScreen('به دلیل تلاش‌های ناموفق، '+Math.ceil((until-Date.now())/1000)+' ثانیه صبر کنید.');
  const unlocked=new Promise(resolve=>{appUnlockResolve=resolve;});
