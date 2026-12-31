@@ -158,6 +158,60 @@ jobs:
       - name: Sync Android project
         run: npx cap sync android
 
+      - name: Match Android system splash screen to Arzan Poosh theme
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          res = Path("android/app/src/main/res")
+          ns = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", ns)
+          launch = "AppTheme.NoActionBarLaunch"
+
+          values = res / "values"
+          values.mkdir(parents=True, exist_ok=True)
+          styles = values / "styles.xml"
+          if not styles.exists():
+              raise SystemExit("Capacitor styles.xml was not generated; refusing to guess the launch theme.")
+          tree = ET.parse(styles)
+          root = tree.getroot()
+          style = next((node for node in root.findall("style") if node.get("name") == launch), None)
+          if style is None:
+              raise SystemExit("AppTheme.NoActionBarLaunch not found; refusing to change another theme.")
+          def set_item(parent, name, value):
+              item = next((node for node in parent.findall("item") if node.get("name") == name), None)
+              if item is None:
+                  item = ET.SubElement(parent, "item", {"name": name})
+              item.text = value
+          set_item(style, "android:windowBackground", "#103D2B")
+          set_item(style, "android:statusBarColor", "#103D2B")
+          set_item(style, "android:navigationBarColor", "#103D2B")
+          set_item(style, "android:windowLightStatusBar", "false")
+          set_item(style, "android:windowLightNavigationBar", "false")
+          tree.write(styles, encoding="utf-8", xml_declaration=True)
+
+          v31 = res / "values-v31"
+          v31.mkdir(parents=True, exist_ok=True)
+          v31_styles = v31 / "styles.xml"
+          if v31_styles.exists():
+              v31_tree = ET.parse(v31_styles)
+              v31_root = v31_tree.getroot()
+          else:
+              v31_root = ET.Element("resources")
+              v31_tree = ET.ElementTree(v31_root)
+          v31_style = next((node for node in v31_root.findall("style") if node.get("name") == launch), None)
+          if v31_style is None:
+              v31_style = ET.SubElement(v31_root, "style", {"name": launch})
+          set_item(v31_style, "android:windowSplashScreenBackground", "#103D2B")
+          set_item(v31_style, "android:statusBarColor", "#103D2B")
+          set_item(v31_style, "android:navigationBarColor", "#103D2B")
+          set_item(v31_style, "android:windowLightStatusBar", "false")
+          set_item(v31_style, "android:windowLightNavigationBar", "false")
+          v31_tree.write(v31_styles, encoding="utf-8", xml_declaration=True)
+          print("Android launch splash background and system bars set to Arzan Poosh emerald (#103D2B).")
+          PY
+
 
       - name: Apply Arzan Poosh launcher icon
         run: |
