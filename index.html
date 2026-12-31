@@ -6227,8 +6227,16 @@ function lockAppScreen(message='برای ادامه، ورود امن را ان�
  const enabled=localStorage.getItem('arzanpoosh_biometric_login_enabled_v1')==='1';
  bioButton.hidden=!enabled;overlay.querySelector('.secure-pin-biometric').hidden=!enabled;
 }
+let appStartupUiReady=false,appStartupPendingAuth=false;
+function releaseStartupCoverForPinFallback(){
+ if(appStartupUiReady)return;
+ appStartupUiReady=true;
+ document.documentElement.classList.remove('arzanpoosh-booting');
+ const boot=document.getElementById('storageBoot');if(boot)boot.remove();
+}
 function unlockAppScreen(){
  appIsLocked=false;appAuthReady=true;appPinEntry='';
+ if(!appStartupUiReady){appStartupPendingAuth=true;return;}
  if(appUnlockOverlay)appUnlockOverlay.classList.remove('visible');
  document.body.classList.remove('arzan-locked');
 }
@@ -6251,11 +6259,11 @@ async function runBiometricUnlock(){
  const buttons=overlay.querySelectorAll('button');buttons.forEach(b=>b.disabled=true);
  try{
   const bridge=window.ArzanPooshBiometric;
-  if(!bridge||!await bridge.isAvailable()){error.textContent='اثر انگشت در دسترس نیست؛ رمز چهاررقمی را وارد کنید.';return false;}
+  if(!bridge||!await bridge.isAvailable()){error.textContent='اثر انگشت در دسترس نیست؛ رمز چهاررقمی را وارد کنید.';releaseStartupCoverForPinFallback();return false;}
   const result=await bridge.authenticate();
   if(result?.success===true){await recordPinSuccess();return true;}
-  error.textContent='تأیید اثر انگشت انجام نشد؛ می‌توانید رمز چهاررقمی را وارد کنید.';return false;
- }catch(e){console.warn('Biometric unlock failed safely:',e);error.textContent='ورود با اثر انگشت ممکن نشد؛ از رمز چهاررقمی استفاده کنید.';return false;}
+  error.textContent='تأیید اثر انگشت انجام نشد؛ می‌توانید رمز چهاررقمی را وارد کنید.';releaseStartupCoverForPinFallback();return false;
+ }catch(e){console.warn('Biometric unlock failed safely:',e);error.textContent='ورود با اثر انگشت ممکن نشد؛ از رمز چهاررقمی استفاده کنید.';releaseStartupCoverForPinFallback();return false;}
  finally{if(appUnlockOverlay&&appIsLocked)appUnlockOverlay.querySelectorAll('button').forEach(b=>b.disabled=false);}
 }
 async function authenticateLockedApp(){
@@ -6277,6 +6285,7 @@ async function checkPin(){
  if(until>Date.now())lockAppScreen('به دلیل تلاش‌های ناموفق، '+Math.ceil((until-Date.now())/1000)+' ثانیه صبر کنید.');
  const unlocked=new Promise(resolve=>{appUnlockResolve=resolve;});
  if(localStorage.getItem('arzanpoosh_biometric_login_enabled_v1')==='1')runBiometricUnlock();
+ else releaseStartupCoverForPinFallback();
  return unlocked;
 }
 const APP_BACKGROUND_LOCK_DELAY=90*1000;
@@ -7530,15 +7539,16 @@ if(bootWarnings.length){
  try{
   const result=await initializePrimaryStorage();
   // ابتدا قفل ورود را روی صفحه فعال کن، سپس لایه شروع را بردار تا هیچ فریم قدیمی دیده نشود.
-  const unlockPromise=checkPin();
-  // قفل ورود در همین لحظه ساخته شده؛ حالا می‌توان پوشش پیش‌بارگذاری را بدون نمایش فریم قدیمی برداشت.
-  document.documentElement.classList.remove('arzanpoosh-booting');
-  storageBoot.remove();
-  const unlocked=await unlockPromise;
+  const unlocked=await checkPin();
   if(!unlocked)return;
+  // رابط اصلی تا پایان احراز هویت و اولین refresh پشت پوشش شروع باقی می‌ماند.
   save();
   syncBiometricToggle();
   refresh();paymentFields();
+  appStartupUiReady=true;
+  if(appStartupPendingAuth)unlockAppScreen();
+  document.documentElement.classList.remove('arzanpoosh-booting');
+  storageBoot.remove();
   initializeDailyBackup();updateStorageStatus();verifyStoredBackups();initializeDriveAutoBackup();initializeNativeBackgroundBackup();
   window.addEventListener('focus',updateStorageStatus);
   updateAssistantConnectivity();
@@ -7548,6 +7558,9 @@ if(bootWarnings.length){
    setTimeout(()=>storageBoot.remove(),1200);
   }else if(bootWarnings.length){storageBoot.style.position='sticky';storageBoot.style.inset='auto';storageBoot.style.zIndex='1000';storageBoot.style.margin='8px';storageBoot.style.border='1px solid #f59e0b';storageBoot.textContent='برنامه بارگذاری شد، اما بعضی کنترل‌ها نیاز به بررسی دارند: '+bootWarnings.join(' | ');setTimeout(()=>storageBoot.remove(),10000);}else storageBoot.remove();
  }catch(error){
+  appStartupUiReady=true;
+  if(appUnlockOverlay)appUnlockOverlay.classList.remove('visible');
+  document.body.classList.remove('arzan-locked');
   document.documentElement.classList.remove('arzanpoosh-booting');
   storageBoot.style.background='#fff1f2';storageBoot.style.color='#991b1b';
   storageBoot.textContent='برنامه برای محافظت از اطلاعات متوقف شد: '+(error&&error.message?error.message:'خطای ناشناخته')+' . اطلاعات قبلی حذف نشده است. اینترنت یا فضای دستگاه را بررسی کنید و صفحه را دوباره بارگذاری کنید. اگر مشکل باقی ماند، فایل پشتیبان JSON قبلی را نگه دارید.';
