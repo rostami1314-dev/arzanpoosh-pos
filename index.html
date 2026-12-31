@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
  <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#123b2a">
+<script>document.documentElement.classList.add('arzanpoosh-booting');</script>
+<style>
+html.arzanpoosh-booting,html.arzanpoosh-booting body{background:#f5f7f1!important}
+html.arzanpoosh-booting body{visibility:hidden!important}
+html.arzanpoosh-booting::before{content:"ارزان‌پوش\A در حال آماده‌سازی برنامه...";white-space:pre-line;position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;padding:24px;background:linear-gradient(180deg,#eef4ed 0,#f5f7f1 100%);color:#17613f;font:800 20px Tahoma,Arial;text-align:center;visibility:visible}
+</style>
 <link rel="icon" type="image/svg+xml" href="./assets/arzanpoosh-icon.svg">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -7525,6 +7531,8 @@ if(bootWarnings.length){
   const result=await initializePrimaryStorage();
   // ابتدا قفل ورود را روی صفحه فعال کن، سپس لایه شروع را بردار تا هیچ فریم قدیمی دیده نشود.
   const unlockPromise=checkPin();
+  // قفل ورود در همین لحظه ساخته شده؛ حالا می‌توان پوشش پیش‌بارگذاری را بدون نمایش فریم قدیمی برداشت.
+  document.documentElement.classList.remove('arzanpoosh-booting');
   storageBoot.remove();
   const unlocked=await unlockPromise;
   if(!unlocked)return;
@@ -7540,6 +7548,7 @@ if(bootWarnings.length){
    setTimeout(()=>storageBoot.remove(),1200);
   }else if(bootWarnings.length){storageBoot.style.position='sticky';storageBoot.style.inset='auto';storageBoot.style.zIndex='1000';storageBoot.style.margin='8px';storageBoot.style.border='1px solid #f59e0b';storageBoot.textContent='برنامه بارگذاری شد، اما بعضی کنترل‌ها نیاز به بررسی دارند: '+bootWarnings.join(' | ');setTimeout(()=>storageBoot.remove(),10000);}else storageBoot.remove();
  }catch(error){
+  document.documentElement.classList.remove('arzanpoosh-booting');
   storageBoot.style.background='#fff1f2';storageBoot.style.color='#991b1b';
   storageBoot.textContent='برنامه برای محافظت از اطلاعات متوقف شد: '+(error&&error.message?error.message:'خطای ناشناخته')+' . اطلاعات قبلی حذف نشده است. اینترنت یا فضای دستگاه را بررسی کنید و صفحه را دوباره بارگذاری کنید. اگر مشکل باقی ماند، فایل پشتیبان JSON قبلی را نگه دارید.';
   console.error('ArzanPoosh storage initialization failed:',error);
