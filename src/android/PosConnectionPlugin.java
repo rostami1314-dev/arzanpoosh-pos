@@ -176,8 +176,8 @@ public class PosConnectionPlugin extends Plugin {
                         out.put("stage", "authorized_operations_response");
                         out.put("message", "کد پیام پاسخ استعلام با SSP1126 مطابقت ندارد.");
                     } else {
-                        // The reference SSP1126 implementation splits DE48 on '*':
-                        // balance,bill,report,MCI,pin-charge,purchase,top-up,TCI,payment-service.
+                        // DE48 flag 6 is the SSP1126 POS-starter purchase flag only.
+                        // It must not be interpreted as permission for a PC-starter purchase.
                         // Never convert a malformed/missing flag into a false permission.
                         String[] parts = flags == null ? new String[0] : flags.split("\\*", -1);
                         boolean flagsValid = parts.length >= 9;
@@ -186,7 +186,7 @@ public class PosConnectionPlugin extends Plugin {
                         }
                         out.put("flagsValid", flagsValid);
                         out.put("flagCount", parts.length);
-                        out.put("purchaseFlagPosition", 6);
+                        out.put("posStarterPurchaseFlagPosition", 6);
                         if (flagsValid) {
                             StringBuilder normalized = new StringBuilder();
                             for (int i = 0; i < 9; i++) {
@@ -195,7 +195,7 @@ public class PosConnectionPlugin extends Plugin {
                             }
                             out.put("parsedFlags", normalized.toString());
                             out.put("authorizationKnown", true);
-                            out.put("purchaseAllowed", "1".equals(parts[5]));
+                            out.put("posStarterPurchaseAllowed", "1".equals(parts[5]));
                             out.put("ok", true);
                             out.put("stage", "completed");
                             out.put("message", "پاسخ استعلام SSP1126 دریافت و ۹ مجوز طبق ترتیب مرجع تحلیل شد.");
