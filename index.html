@@ -6262,16 +6262,44 @@ async function checkPin(){
  if(localStorage.getItem('arzanpoosh_biometric_login_enabled_v1')==='1')runBiometricUnlock();
  return unlocked;
 }
+const APP_BACKGROUND_LOCK_DELAY=90*1000;
+let appBackgroundAt=0,appBackgroundLockTimer=null;
+function hasAppPin(){return !!(db?.settings?.pinHash||db?.settings?.pin);}
+function clearAppBackgroundLock(){
+ if(appBackgroundLockTimer){clearTimeout(appBackgroundLockTimer);appBackgroundLockTimer=null;}
+ appBackgroundAt=0;
+}
+function scheduleAppBackgroundLock(){
+ if(!appAuthReady||!hasAppPin())return;
+ if(!appBackgroundAt)appBackgroundAt=Date.now();
+ if(appBackgroundLockTimer)clearTimeout(appBackgroundLockTimer);
+ const remaining=Math.max(0,APP_BACKGROUND_LOCK_DELAY-(Date.now()-appBackgroundAt));
+ appBackgroundLockTimer=setTimeout(()=>{
+  appBackgroundLockTimer=null;
+  if(document.hidden&&appBackgroundAt&&Date.now()-appBackgroundAt>=APP_BACKGROUND_LOCK_DELAY){
+   lockAppScreen('بیش از ۹۰ ثانیه از خروج شما گذشته است؛ برای ادامه ورود امن را انجام دهید.');
+  }
+ },remaining);
+}
+function resumeAppFromBackground(){
+ if(!appBackgroundAt)return;
+ const elapsed=Date.now()-appBackgroundAt;
+ if(elapsed>=APP_BACKGROUND_LOCK_DELAY){
+  if(!appIsLocked)lockAppScreen('بیش از ۹۰ ثانیه از خروج شما گذشته است؛ برای ادامه ورود امن را انجام دهید.');
+  clearAppBackgroundLock();
+  if(appIsLocked)authenticateLockedApp();
+ }else{
+  clearAppBackgroundLock();
+ }
+}
 document.addEventListener('visibilitychange',()=>{
- if(!appAuthReady||!db?.settings?.pinHash&&!db?.settings?.pin)return;
- if(document.hidden){lockAppScreen('برنامه در پس‌زمینه قرار گرفت؛ برای امنیت دوباره وارد شوید.');}
- else if(appIsLocked){authenticateLockedApp();}
+ if(!appAuthReady||!hasAppPin())return;
+ if(document.hidden)scheduleAppBackgroundLock();
+ else resumeAppFromBackground();
 });
-window.addEventListener('pagehide',()=>{
- if(appAuthReady&&(db?.settings?.pinHash||db?.settings?.pin))lockAppScreen('برنامه بسته شد؛ برای ورود دوباره هویت خود را تأیید کنید.');
-});
+window.addEventListener('pagehide',scheduleAppBackgroundLock);
 window.addEventListener('pageshow',()=>{
- if(appAuthReady&&appIsLocked&&!document.hidden)authenticateLockedApp();
+ if(appAuthReady&&!document.hidden)resumeAppFromBackground();
 });
 
 /* اسکن دوربین فیلدهای کالا، انبار و خرید با همان موتور فروش */
