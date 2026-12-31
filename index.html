@@ -2079,12 +2079,12 @@ async function testPosAuthorizedOperations(){
   let message;
   if(result?.ok===true&&result.authorizationKnown===true){
    message='استعلام SSP1126 موفق بود. ';
-   message+=result.purchaseAllowed===true?'پرچم خرید در پاسخ پایانه فعال است.':'پرچم خرید در پاسخ پایانه غیرفعال است.';
+   message+=result.posStarterPurchaseAllowed===true?'پرچم خرید در پاسخ پایانه فعال است.':'پرچم خرید در پاسخ پایانه غیرفعال است.';
    message+=' این پرچم در مرجع SSP1126 مربوط به خرید با شروع از کارت‌خوان (POS-starter) است و به‌تنهایی مجوز خرید با شروع از رایانه (PC-starter) را مشخص نمی‌کند. مقدار خام DE48: '+(result.rawFlags||'خالی')+'.';
    if(result.posVersion)message+=' نسخه پایانه: '+result.posVersion+'.';
    message+=' هیچ پرداختی انجام نشد.';
   }else message='استعلام مجوز قابل تفسیر نیست: '+(result?.message||'پاسخ معتبر دریافت نشد')+' مقدار خام DE48: '+(result?.rawFlags||'خالی')+'.';
-  if(status){status.textContent=message;status.className='notice '+(result?.ok===true&&result.authorizationKnown===true&&result.purchaseAllowed===true?'good':'bad');}
+  if(status){status.textContent=message;status.className='notice '+(result?.ok===true&&result.authorizationKnown===true&&result.posStarterPurchaseAllowed===true?'good':'bad');}
   db.settings.posConnection.lastAuthorizationCheck={...result,at:new Date().toISOString(),message};
   save();
  }catch(error){
