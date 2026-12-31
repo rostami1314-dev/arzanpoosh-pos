@@ -783,6 +783,65 @@ header:after{
  #liveClock{min-width:84px!important}
 }
 </style>
+
+<style id="arzanpoosh-distinct-collapsible-colors">
+/* تمایز رنگی بخش‌های کشویی؛ فقط ظاهر تغییر می‌کند و محتوای داخلی دست‌نخورده می‌ماند */
+/* سبدهای موقت و فاکتورهای اخیر در صفحه فروش */
+#saleDraftsPanel{background:#f0f7ff!important;border:1px solid #b9d5f3!important;box-shadow:0 3px 12px rgba(37,99,160,.08)}
+#saleDraftsPanel>summary{background:linear-gradient(110deg,#dcecff,#eff7ff);color:#17456f;border-radius:13px;padding:15px}
+#saleDraftsPanel>summary:after{content:"＋";color:#2563a6;font-size:20px}
+#saleDraftsPanel[open]>summary:after{content:"−"}
+.recent-invoices-panel{background:#f4f0ff!important;border:1px solid #d2c4f2!important;box-shadow:0 3px 12px rgba(91,53,145,.08)}
+.recent-invoices-panel>summary{background:linear-gradient(110deg,#e9e1fb,#f6f2ff);color:#51347f}
+.recent-invoices-panel>summary:after{color:#7650ad}
+/* کشویی‌های داشبورد */
+.dash-collapsible{background:#f0f7f1!important;border:1px solid #b9d9c0!important;box-shadow:0 3px 12px rgba(23,97,63,.07)}
+.dash-collapsible>summary{background:linear-gradient(110deg,#dcefe1,#f1f8f2);color:#174b32}
+.dash-collapsible>summary:after{color:#17613f}
+/* گزارش هوشمند وضعیت انبار */
+.stock-overview-disclosure{background:#fff8e8;border:1px solid #e8d39b;border-radius:14px;overflow:hidden}
+.stock-overview-summary{background:linear-gradient(110deg,#f8edcc,#fff9eb)!important;border-bottom:1px solid #ead9aa;color:#6b4c12}
+.stock-overview-title b{color:#6b4c12}
+.stock-overview-toggle{background:#fffdf6;border-color:#e5cf91;color:#8a6417}
+/* ثبت تکی کالا: یاسی روشن */
+#singleVariantCard{background:#f3f0ff!important;border:1px solid #c9b9ee!important;box-shadow:0 3px 12px rgba(91,53,145,.08)}
+#singleVariantCard>summary{background:linear-gradient(110deg,#e4dcfb,#f4f0ff);border-radius:10px;padding:12px;color:#51347f}
+#singleVariantCard>summary:after{content:"＋";color:#7650ad;font-size:19px}
+#singleVariantCard[open]>summary:after{content:"−"}
+#singleVariantCard .bulk-size-group{background:#fff!important;border-color:#d8c9f3!important}
+/* ثبت سه گروه سایزبندی: فیروزه‌ای روشن و متفاوت از ثبت تکی */
+#bulkVariantCard{background:#eaf8f7!important;border:1px solid #a9dcd5!important;box-shadow:0 3px 12px rgba(13,116,110,.08)}
+#bulkVariantCard>summary{background:linear-gradient(110deg,#cceee9,#effaf8);border-radius:10px;padding:12px;color:#155e59}
+#bulkVariantCard>summary:after{content:"＋";color:#0f766e;font-size:19px}
+#bulkVariantCard[open]>summary:after{content:"−"}
+#bulkVariantCard .bulk-size-collapsible{background:#f7fdfc;border-color:#b9e3dc}
+#bulkVariantCard .bulk-size-collapsible>summary{color:#155e59}
+/* ریز فاکتورها در گزارش: کشویی و با رنگ مستقل */
+.report-invoices-disclosure{padding:0!important;overflow:hidden;background:#eef5ff!important;border:1px solid #b8cdea!important}
+.report-invoices-disclosure>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px;cursor:pointer;background:linear-gradient(110deg,#dceaff,#f0f6ff);color:#204b78;font-weight:800}
+.report-invoices-disclosure>summary::-webkit-details-marker{display:none}
+.report-invoices-disclosure>summary:after{content:"＋";font-size:20px;color:#32699d}
+.report-invoices-disclosure[open]>summary:after{content:"−"}
+.report-invoices-disclosure>summary small{font-size:11px;font-weight:500;color:#56738f}
+.report-invoices-content{padding:12px;border-top:1px solid #cbdcf0}
+/* صف انتظار و تاریخچه انتقال بارکد: کشویی */
+.barcode-recycle-history-disclosure{padding:0!important;overflow:hidden;background:#f1f5f9!important;border:1px solid #cbd5e1!important}
+.barcode-recycle-history-disclosure>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:15px;cursor:pointer;background:linear-gradient(110deg,#dfe7ef,#f4f7fa);color:#334b60;font-weight:800}
+.barcode-recycle-history-disclosure>summary::-webkit-details-marker{display:none}
+.barcode-recycle-history-disclosure>summary:after{content:"＋";font-size:20px;color:#526b80}
+.barcode-recycle-history-disclosure[open]>summary:after{content:"−"}
+.barcode-recycle-history-disclosure>summary small{font-size:11px;font-weight:500;color:#64798b}
+.barcode-recycle-history-content{padding:12px;border-top:1px solid #d5dee7}
+@media(max-width:480px){
+ #saleDraftsPanel>summary,.recent-invoices-panel>summary,.dash-collapsible>summary,
+ #singleVariantCard>summary,#bulkVariantCard>summary,
+ .report-invoices-disclosure>summary,.barcode-recycle-history-disclosure>summary{padding:13px 11px}
+}
+@media print{
+ #reportInvoicesPanel:not([open])>.report-invoices-content{display:block!important}
+}
+</style>
+
 </head>
 <body>
 
@@ -1382,10 +1441,10 @@ document.addEventListener('input',event=>{
 <div class="stat">سود پس از هزینه<b id="rNet">۰</b></div>
 </div>
 </div>
-<div class="card">
-<h3>ریز فاکتورها</h3>
-<div id="reportList" class="tablewrap"></div>
-</div>
+<details class="card report-invoices-disclosure" id="reportInvoicesPanel">
+<summary><span>ریز فاکتورها</span><small>برای مشاهده جزئیات فاکتورها باز کن</small></summary>
+<div id="reportList" class="tablewrap report-invoices-content"></div>
+</details>
 <div class="card">
 <h3>عملکرد کالاها</h3>
 <div id="productProfits" class="tablewrap"></div>
@@ -1525,7 +1584,7 @@ document.addEventListener('input',event=>{
 <button class="action green" type="button" onclick="transferRecycledBarcode()">انتقال کنترل‌شده بارکد</button>
 <div class="muted">بارکد فعلی واحد مقصد بازنشسته می‌شود؛ سابقه آن حفظ می‌شود. بارکد مبدأ فقط پس از کنترل مالکیت، تاریخ فروش و مرجوعی آزاد و به واحد مقصد اختصاص می‌یابد.</div>
 </div>
-<div class="card"><h3>صف انتظار و تاریخچه انتقال‌ها</h3><div id="barcodeRecycleHistory"></div></div>
+<details class="card barcode-recycle-history-disclosure" id="barcodeRecycleHistoryPanel"><summary><span>صف انتظار و تاریخچه انتقال‌ها</span><small>برای مشاهده وضعیت و سوابق باز کن</small></summary><div id="barcodeRecycleHistory" class="barcode-recycle-history-content"></div></details>
 </section>
 
 </main>
