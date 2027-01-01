@@ -74,6 +74,7 @@ jobs:
           npm run android:bundle-background-backup
           npm run android:bundle-biometric
           npm run android:bundle-pos
+          npm run android:bundle-telegram-secret
 
       - name: Generate Android project
         run: |
@@ -105,6 +106,7 @@ jobs:
           cp src/android/BackgroundBackupPlugin.java "$PACKAGE_DIR/"
           cp src/android/BiometricAuthPlugin.java "$PACKAGE_DIR/"
           cp src/android/PosConnectionPlugin.java "$PACKAGE_DIR/"
+          cp src/android/TelegramSecretPlugin.java "$PACKAGE_DIR/"
           cp src/android/LocalBackupWorker.java "$PACKAGE_DIR/"
           cp src/android/DriveAuthorizationActivity.java "$PACKAGE_DIR/"
           cp src/android/MainActivity.java "$PACKAGE_DIR/MainActivity.java"
