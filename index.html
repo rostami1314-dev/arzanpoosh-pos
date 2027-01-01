@@ -3434,7 +3434,9 @@ function renderProducts(){
     }).join('');
     return '<details class="stock-type-group stock-size-level" data-stock-group="'+sizeKey+'"'+((q||openedStockGroups.has(sizeKey))?' open':'')+'><summary><span>سایز '+escapeHTML(size)+'</span><span class="stock-type-meta">'+money(sizeQty)+' عدد</span></summary><div class="stock-type-rows">'+colorHtml+'</div></details>';
    }).join('');
-   return '<details class="stock-type-group stock-print-level" data-stock-group="'+printKey+'"'+((q||openedStockGroups.has(printKey))?' open':'')+'><summary><span>'+escapeHTML(print)+'</span><span class="stock-type-meta">'+money(printQty)+' عدد</span></summary><div class="stock-type-rows">'+sizeHtml+'</div></details>';
+   const photoProduct=printItems[0],photoKey=photoProduct.modelId||photoProduct.id,storedPhoto=db.productPhotos&&db.productPhotos[photoKey]||'',photo=/^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(storedPhoto)?storedPhoto:'';
+   const printTitle=(photo?'<img src="'+escapeHTML(photo)+'" alt="عکس '+escapeHTML(first.name||'کالا')+'" loading="lazy" style="width:42px;height:42px;min-width:42px;object-fit:cover;border-radius:7px;background:#fff;border:1px solid #d5dbea;margin-left:8px">':'')+'<span>'+escapeHTML(print)+'</span>';
+   return '<details class="stock-type-group stock-print-level" data-stock-group="'+printKey+'"'+((q||openedStockGroups.has(printKey))?' open':'')+'><summary><span style="display:flex;align-items:center;min-width:0">'+printTitle+'</span><span class="stock-type-meta">'+money(printQty)+' عدد</span></summary><div class="stock-type-rows">'+sizeHtml+'</div></details>';
   };
   const printHtml=[...printGroups.entries()].sort((a,b)=>a[0].localeCompare(b[0],'fa')).map(([print,printItems])=>renderPrint(print,printItems)).join('');
   return '<details class="stock-model-disclosure" data-stock-group="'+modelGroupKey+'"'+(openedStockGroups.has(modelGroupKey)?' open':'')+'><summary><span>'+escapeHTML(first.name)+'</span><span class="stock-type-meta">'+items.length+' تنوع · موجودی '+money(stock)+'</span></summary><div class="card stock-model-card" style="border:1px solid #dbeafe;margin:9px 0;padding:10px">'+
