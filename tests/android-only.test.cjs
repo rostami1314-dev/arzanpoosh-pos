@@ -281,6 +281,11 @@ test('Telegram publishing setup is isolated and does not store a bot token in th
   assert.match(html, /telegram-publish-card/);
   assert.match(html, /@ARZAN_POOSH_MARIVAN/);
   assert.match(html, /function saveTelegramSettings\(\)/);
+  assert.match(html, /id="telegramProductSearch"/);
+  assert.match(html, /id="telegramInventoryChoices"/);
+  assert.match(html, /function telegramUniqueModels\(\)/);
+  assert.match(html, /function renderTelegramInventoryChoices\(\)/);
+  assert.match(html, /setTelegramModelChoice\(this\.dataset\.tgId,'telegramPublish',this\.checked\)/);
   assert.match(html, /db\.settings\.telegramPublishing/);
   assert.match(html, /توکن ربات داخل برنامه ذخیره نمی‌شود/);
   assert.match(html, /اتصال ارسال واقعی به ربات هنوز فعال نیست/);
