@@ -1501,9 +1501,13 @@ document.addEventListener('input',event=>{
 <div class="card telegram-publish-card">
  <h3>انتشار محصولات در کانال تلگرام</h3>
  <p class="muted">برای هر محصول جداگانه انتشار را انتخاب کن، متن تبلیغاتی را تنظیم کن و پیش از ارسال پیش‌نمایش بگیر.</p>
- <div class="telegram-connection-status notice" id="telegramConnectionStatus">ربات ساخته شده و به کانال اضافه شده است؛ اتصال فنی برنامه به ربات هنوز پیاده‌سازی نشده است.</div>
+ <div class="telegram-connection-status notice" id="telegramConnectionStatus">Worker امن آماده است؛ برای ارسال، کلید اتصال برنامه را وارد کن و روی «ارسال به کانال» بزن.</div>
  <label for="telegramChannel">آیدی کانال</label>
  <input id="telegramChannel" value="@ARZAN_POOSH_MARIVAN" placeholder="@YourChannel">
+ <label for="telegramAppSecret">کلید اتصال امن برنامه (APP_API_SECRET)</label>
+ <input id="telegramAppSecret" type="password" autocomplete="off" placeholder="کلید را از تنظیمات امن خودت وارد کن">
+ <small class="muted">این کلید در اطلاعات برنامه ذخیره نمی‌شود و فقط برای ارسال همین نشست استفاده می‌شود. توکن ربات را اینجا وارد نکن.</small>
+ <div id="telegramSendStatus" class="notice" aria-live="polite">برای ارسال، ابتدا کلید اتصال امن را وارد کن.</div>
  <label for="telegramPostTemplate">متن تبلیغاتی همراه عکس (قابل ویرایش)</label>
  <textarea id="telegramPostTemplate" rows="7"></textarea>
  <small class="muted">عبارت‌های قابل استفاده: {name}، {category}، {brand}، {colors}، {sizes}، {price}، {detail} و {channel}. اگر قیمت برای محصول خاموش باشد، خط قیمت حذف می‌شود.</small>
@@ -1515,7 +1519,7 @@ document.addEventListener('input',event=>{
  <div id="telegramInventoryChoices" class="telegram-product-choices"></div>
  <hr><h4>کالاهای انتخاب‌شده برای کانال</h4><div id="telegramProductChoices" class="telegram-product-choices"></div>
  <div id="telegramPreviewCard" class="telegram-preview-card" hidden><b>پیش‌نمایش پست تلگرام</b><div id="telegramPreviewBody"></div></div>
- <p class="muted">برای امنیت، توکن ربات داخل برنامه ذخیره نمی‌شود. اتصال ارسال واقعی به ربات هنوز فعال نیست؛ این بخش انتخاب محصول، تنظیم متن و پیش‌نمایش را آماده می‌کند. هیچ پستی بدون اتصال امن و تأیید نهایی ارسال نمی‌شود.</p>
+ <p class="muted">برای امنیت، توکن ربات داخل برنامه ذخیره نمی‌شود. هر پست فقط با فشردن دکمه ارسال و تأیید نهایی تو ارسال می‌شود؛ انتشار خودکار فعلاً غیرفعال است.</p>
 </div>
 <div class="card backup-main-card">
 <h3>پشتیبان‌گیری و بازیابی</h3>
@@ -2049,6 +2053,34 @@ function previewTelegramProduct(id){
  host.innerHTML=(photo?'<img class="telegram-preview-image" src="'+photo+'" alt="عکس محصول">':'<div class="notice">برای این محصول عکسی ثبت نشده است.</div>')+'<pre class="telegram-preview-text"></pre>';
  host.querySelector('pre').textContent=telegramCaption(p);card.hidden=false;card.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
+async function publishTelegramProduct(id){
+ const p=(db.products||[]).find(x=>x.id===id);if(!p)return;
+ const secret=String($('telegramAppSecret')?.value||'').trim();
+ const status=$('telegramSendStatus');
+ if(!secret){alert('ابتدا کلید اتصال امن برنامه را وارد کن.');$('telegramAppSecret')?.focus();return;}
+ const caption=telegramCaption(p);
+ const photo=db.productPhotos?.[p.modelId||p.id]||'';
+ if(!confirm('این محصول با متن و عکس فعلی به کانال @ARZAN_POOSH_MARIVAN ارسال شود؟'))return;
+ const button=[...document.querySelectorAll('[data-tg-id]')].find(x=>x.dataset.tgId===id&&x.textContent.includes('ارسال به کانال'));
+ if(button){button.disabled=true;button.textContent='در حال ارسال...';}
+ if(status)status.textContent='در حال ارسال پست به کانال؛ لطفاً برنامه را نبند.';
+ try{
+  const payload={adText:caption};
+  if(photo)payload.photoBase64=photo;
+  const response=await fetch('https://long-bonus-e66e.rostami-1314.workers.dev/',{
+   method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+secret},body:JSON.stringify(payload)
+  });
+  let result={};try{result=await response.json();}catch(e){}
+  if(!response.ok||!result.ok)throw new Error(result.error||result.telegram||('خطای ارتباط: '+response.status));
+  if(status)status.textContent='ارسال موفق بود. شناسه پیام: '+(result.message_id??'ثبت شد')+'.';
+  alert('پست با موفقیت به کانال ارسال شد.');
+ }catch(error){
+  if(status)status.textContent='ارسال انجام نشد: '+(error?.message||'خطای نامشخص');
+  alert('ارسال ناموفق بود: '+(error?.message||'خطای نامشخص'));
+ }finally{
+  if(button){button.disabled=false;button.textContent='ارسال به کانال';}
+ }
+}
 function telegramUniqueModels(){
  const seen=new Set(),out=[];
  (db.products||[]).filter(p=>p.active!==false).forEach(p=>{const key=p.modelId||p.id;if(!key||seen.has(key))return;seen.add(key);out.push(p);});
@@ -2073,7 +2105,7 @@ function renderTelegramProductChoices(){
  if(!products.length){host.innerHTML='<div class="muted">هنوز کالایی انتخاب نشده است؛ از فهرست انبار بالا کالاها را انتخاب کن.</div>';renderTelegramInventoryChoices();return;}
  host.innerHTML=products.map(p=>{
   const key=p.modelId||p.id,photo=db.productPhotos?.[key]||'';
-  return '<div class="telegram-choice-row">'+(photo?'<img src="'+escapeHTML(photo)+'" alt="عکس کالا" style="width:54px;height:54px;object-fit:cover;border-radius:9px;background:#fff">':'<div style="width:54px;height:54px;border-radius:9px;background:#edf2f7;display:grid;place-items:center;color:#718096">بدون عکس</div>')+'<div><b>'+escapeHTML(p.name||'بدون نام')+'</b><small>'+escapeHTML([p.category,p.brand].filter(Boolean).join(' · '))+'</small></div><label><input data-tg-id="'+escapeHTML(p.id)+'" type="checkbox" '+(p.telegramShowPrice===false?'':'checked')+' onchange="setTelegramModelChoice(this.dataset.tgId,\'telegramShowPrice\',this.checked)"> نمایش قیمت</label><button class="action small-btn" type="button" data-tg-id="'+escapeHTML(p.id)+'" onclick="previewTelegramProduct(this.dataset.tgId)">پیش‌نمایش</button><button class="action gray small-btn" type="button" data-tg-id="'+escapeHTML(p.id)+'" onclick="setTelegramModelChoice(this.dataset.tgId,\'telegramPublish\',false)">حذف از انتخاب</button></div>';
+  return '<div class="telegram-choice-row">'+(photo?'<img src="'+escapeHTML(photo)+'" alt="عکس کالا" style="width:54px;height:54px;object-fit:cover;border-radius:9px;background:#fff">':'<div style="width:54px;height:54px;border-radius:9px;background:#edf2f7;display:grid;place-items:center;color:#718096">بدون عکس</div>')+'<div><b>'+escapeHTML(p.name||'بدون نام')+'</b><small>'+escapeHTML([p.category,p.brand].filter(Boolean).join(' · '))+'</small></div><label><input data-tg-id="'+escapeHTML(p.id)+'" type="checkbox" '+(p.telegramShowPrice===false?'':'checked')+' onchange="setTelegramModelChoice(this.dataset.tgId,\'telegramShowPrice\',this.checked)"> نمایش قیمت</label><button class="action small-btn" type="button" data-tg-id="'+escapeHTML(p.id)+'" onclick="previewTelegramProduct(this.dataset.tgId)">پیش‌نمایش</button><button class="action green small-btn" type="button" data-tg-id="'+escapeHTML(p.id)+'" onclick="publishTelegramProduct(this.dataset.tgId)">ارسال به کانال</button><button class="action gray small-btn" type="button" data-tg-id="'+escapeHTML(p.id)+'" onclick="setTelegramModelChoice(this.dataset.tgId,\'telegramPublish\',false)">حذف از انتخاب</button></div>';
  }).join('');
  renderTelegramInventoryChoices();
 }
