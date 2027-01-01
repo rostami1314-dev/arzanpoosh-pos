@@ -17,7 +17,7 @@ test('local IndexedDB persistence remains independent of sync journal', () => {
   assert.match(html, /await primaryPut\(serialized\)/);
 });
 
-test('internal backup archive runs every 30 minutes and retains 28 versions', () => {
+test('internal backup archive runs daily and retains 30 versions', () => {
   assert.match(html, /let backupReady=false/);
   assert.match(html, /window\.backupRunPromise=window\.backupRunPromise\|\|null/);
   assert.match(html, /indexedDB\.open\(window\.BACKUP_DB_NAME,2\)/);
@@ -25,12 +25,14 @@ test('internal backup archive runs every 30 minutes and retains 28 versions', ()
   assert.match(html, /createObjectStore\(window\.BACKUP_STORE,\{keyPath:'day'\}\)/);
   const plugin = fs.readFileSync('src/android/BackgroundBackupPlugin.java', 'utf8');
   const worker = fs.readFileSync('src/android/LocalBackupWorker.java', 'utf8');
-  assert.match(plugin, /LocalBackupWorker\.class, 30, TimeUnit\.MINUTES/);
+  assert.match(plugin, /LocalBackupWorker\.class, 1, TimeUnit\.DAYS/);
   assert.match(plugin, /ExistingPeriodicWorkPolicy\.UPDATE/);
+  assert.match(plugin, /result\.put\("intervalHours", 24\)/);
+  assert.match(html, /پشتیبان محلی گوشی روزی یک‌بار به‌صورت خودکار ساخته می‌شود/);
   assert.match(plugin, /recoverSnapshotFiles\(getContext\(\)\)/);
   assert.match(plugin, /isValidSnapshot\(File file\)/);
   assert.match(worker, /new JSONObject\(/);
-  assert.match(worker, /for \(int i = 28; i < backups\.length; i\+\+\)/);
+  assert.match(worker, /for \(int i = 30; i < backups\.length; i\+\+\)/);
 });
 
 test('Google Drive backup is queued after every successful local save', () => {
