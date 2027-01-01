@@ -2741,7 +2741,6 @@ async function saveProduct(fromVoice=false){
   log('ثبت کالا',name+' / '+barcode);
  }
  db.products.filter(x=>(x.modelId||x.id)===(p.modelId||p.id)).forEach(x=>{x.telegramPublish=p.telegramPublish;x.telegramShowPrice=p.telegramShowPrice;});
- db.products.filter(x=>(x.modelId||x.id)===(p.modelId||p.id)).forEach(x=>{x.telegramPublish=p.telegramPublish;x.telegramShowPrice=p.telegramShowPrice;});
  syncProductUnits(p);
  if(!save()){db=JSON.parse(productSnapshot);normalizeDB();refresh();return false;}
  if(!await commitCriticalMutation(productSnapshot,'ذخیره کالا'))return false;
