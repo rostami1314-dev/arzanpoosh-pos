@@ -2102,7 +2102,7 @@ function renderTelegramInventoryChoices(){
  const photoFilter=$('telegramPhotoFilter')?.value||'all';
  const models=telegramUniqueModels().filter(p=>{
   const key=p.modelId||p.id,photo=db.productPhotos?.[key]||'';
-  const hasPhoto=/^data:image\\/(?:jpeg|png|webp|gif);base64,/i.test(photo);
+  const hasPhoto=/^data:image\/(?:jpeg|png|webp|gif);base64,/i.test(photo);
   if(photoFilter==='with'&&!hasPhoto)return false;
   if(photoFilter==='without'&&hasPhoto)return false;
   const siblings=telegramModelProducts(p),hay=[p.name,p.category,p.brand,p.print,p.fabric,p.detail,p.color,p.size,...siblings.map(x=>x.color),...siblings.map(x=>x.size)].join(' ').toLocaleLowerCase();
