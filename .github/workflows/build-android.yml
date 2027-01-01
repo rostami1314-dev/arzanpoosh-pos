@@ -67,6 +67,7 @@ jobs:
         run: |
           mkdir -p www/src
           cp index.html manifest.json service-worker.js sw.js www/
+          cp -R assets www/assets
           npm run android:bundle-scanner
           npm run android:bundle-voice
           npm run android:bundle-drive
