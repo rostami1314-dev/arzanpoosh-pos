@@ -276,3 +276,24 @@ test('ordinary SSP1126 PC-starter purchase matches reference and DE48 is labeled
   assert.match(html, /مجوز خرید با شروع از برنامه \(PC-starter\) را تعیین نمی‌کند/);
   assert.match(html, /این آزمون مجوز PC-starter یا موفقیت پرداخت را تأیید نمی‌کند/);
 });
+
+test('Telegram publishing setup is isolated and does not store a bot token in the app', () => {
+  assert.match(html, /telegram-publish-card/);
+  assert.match(html, /@ARZAN_POOSH_MARIVAN/);
+  assert.match(html, /function saveTelegramSettings\(\)/);
+  assert.match(html, /db\.settings\.telegramPublishing/);
+  assert.match(html, /توکن ربات داخل برنامه ذخیره نمی‌شود/);
+  assert.match(html, /ارسال واقعی پس از پیاده‌سازی اتصال امن ربات فعال می‌شود/);
+  assert.doesNotMatch(html, /9279252762:AAHFhmt/);
+});
+
+test('product photos are compressed, previewed, persisted once per model and retained in backups', () => {
+  assert.match(html, /id="pPhotoFile" type="file" accept="image\/\*"/);
+  assert.match(html, /function handleProductPhoto\(input\)/);
+  assert.match(html, /canvas\.toDataURL\('image\/jpeg',0\.78\)/);
+  assert.match(html, /function applyCurrentProductPhoto\(modelId\)/);
+  assert.match(html, /db\.productPhotos\[modelId\]=data/);
+  assert.match(html, /photoKey:modelId/);
+  assert.match(html, /loadProductPhoto\(p\.modelId\|\|p\.id\)/);
+  assert.match(html, /function removeProductPhoto\(\)/);
+});
