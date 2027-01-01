@@ -308,3 +308,4 @@ test('product photos are compressed, previewed, persisted once per model and ret
   assert.match(html, /loadProductPhoto\(p\.modelId\|\|p\.id\)/);
   assert.match(html, /function removeProductPhoto\(\)/);
 });
+
