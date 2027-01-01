@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BackgroundBackupPlugin.class);
         registerPlugin(BiometricAuthPlugin.class);
         registerPlugin(PosConnectionPlugin.class);
+        registerPlugin(TelegramSecretPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }
