@@ -209,6 +209,7 @@ hr{border-top-color:var(--line)}
 .telegram-publish-card h3{color:#17613f}
 .telegram-auto-label{display:flex;align-items:center;gap:8px;margin:12px 0;padding:10px;border:1px solid #dce8df;border-radius:10px;background:#fff}
 .telegram-auto-label input{width:20px;min-height:20px;margin:0}
+.telegram-stock-category{margin:9px 0}.telegram-stock-level{background:#fff;border-color:#dbe3f0}.telegram-stock-level>summary{min-height:43px}.telegram-stock-category .telegram-choice-row{margin:7px 0}.telegram-publish-card #telegramPhotoFilter{margin-bottom:8px}
 .telegram-product-options{margin:10px 0;padding:10px;border:1px solid #dce8df;border-radius:11px;background:#fbfdfb}.telegram-product-options .telegram-auto-label{margin:5px 0}.telegram-product-choices{display:flex;flex-direction:column;gap:7px}.telegram-choice-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px;border:1px solid #e4e9e5;border-radius:10px;background:#fff}.telegram-choice-row>div{flex:1;min-width:120px}.telegram-choice-row small{display:block;color:#718096;font-size:10px}.telegram-choice-row label{display:flex;align-items:center;gap:5px;font-size:11px}.telegram-choice-row input{width:18px;min-height:18px;margin:0}.telegram-preview-card{margin-top:12px;padding:12px;border:1px solid #dce8df;border-radius:12px;background:#f8fbf8}.telegram-preview-image{display:block;max-width:100%;max-height:300px;object-fit:contain;margin:10px auto;border-radius:10px}.telegram-preview-text{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/2 Tahoma,Arial;background:#fff;border:1px solid #e5e7eb;border-radius:9px;padding:10}
 .product-register-actions{display:flex;flex-direction:column;gap:8px;margin-top:12px}.product-save-primary{width:100%;min-height:58px;font-size:17px;font-weight:800;border-radius:13px;letter-spacing:0;box-shadow:0 5px 14px rgba(5,150,105,.2)}.product-secondary-actions{margin:0}.product-secondary-actions>*{min-height:42px}.bulk-size-group h4{margin:2px 0 8px;color:#37336f}.bulk-variant-existing{color:var(--muted,#64748b);font-size:10px}.bulk-variant-new{color:var(--success,#16803c);font-size:10px}
 .stock-print-level,.stock-size-level,.stock-color-level{margin:7px 0;background:#fff}.stock-print-level>summary{font-size:13px;background:#f5f6ff}.stock-size-level>summary{font-size:12px;padding-right:15px}.stock-color-level>summary{font-size:11px;padding-right:25px}.stock-type-rows{padding:0 8px 8px}
@@ -906,6 +907,7 @@ header:after{
 <button onclick="tab('reports',this)">گزارش‌ها</button>
 
 <button onclick="tab('barcodeRecycle',this)">قانون بارکد</button>
+<button onclick="tab('telegram',this)">تلگرام</button>
 <button onclick="tab('backup',this)">تنظیمات و پشتیبانی</button>
 </nav>
 
@@ -1497,10 +1499,10 @@ document.addEventListener('input',event=>{
 </details>
 </section>
 
-<section id="backup">
+<section id="telegram">
 <div class="card telegram-publish-card">
- <h3>انتشار محصولات در کانال تلگرام</h3>
- <p class="muted">برای هر محصول جداگانه انتشار را انتخاب کن، متن تبلیغاتی را تنظیم کن و پیش از ارسال پیش‌نمایش بگیر.</p>
+ <h3>مدیریت انتشار محصولات در تلگرام</h3>
+ <p class="muted">محصولات را از ساختار دسته‌بندی انبار انتخاب کن، عکس‌دار یا بدون‌عکس را جدا ببین و پیش از انتشار پیش‌نمایش بگیر.</p>
  <div class="telegram-connection-status notice" id="telegramConnectionStatus">Worker امن آماده است؛ برای ارسال، کلید اتصال برنامه را وارد کن و روی «ارسال به کانال» بزن.</div>
  <label for="telegramChannel">آیدی کانال</label>
  <input id="telegramChannel" value="@ARZAN_POOSH_MARIVAN" placeholder="@YourChannel">
@@ -1513,14 +1515,22 @@ document.addEventListener('input',event=>{
  <small class="muted">عبارت‌های قابل استفاده: {name}، {category}، {brand}، {colors}، {sizes}، {price}، {detail} و {channel}. اگر قیمت برای محصول خاموش باشد، خط قیمت حذف می‌شود.</small>
  <label class="telegram-auto-label"><input id="telegramAutoPublish" type="checkbox"> انتشار خودکار محصولات انتخاب‌شده پس از ثبت (پس از راه‌اندازی اتصال امن)</label>
  <button class="action green" type="button" onclick="saveTelegramSettings()">ذخیره تنظیمات انتشار تلگرام</button>
- <hr><h4>انتخاب کالا از انبار</h4>
- <p class="muted">کالاهای انبار را همین‌جا پیدا و برای انتشار انتخاب کن؛ لازم نیست دوباره وارد فرم ثبت کالا شوی.</p>
+ <hr><h4>فهرست انبار برای انتشار</h4>
+ <p class="muted">دسته‌ها و زیر‌دسته‌ها مانند انبار اصلی باز و بسته می‌شوند. فیلتر عکس جداگانه روی همان دسته انتخاب‌شده اعمال می‌شود.</p>
+ <label for="telegramPhotoFilter">وضعیت عکس کالاها</label>
+ <select id="telegramPhotoFilter" onchange="renderTelegramInventoryChoices()">
+  <option value="all">همه کالاها</option>
+  <option value="with">فقط کالاهای عکس‌دار</option>
+  <option value="without">فقط کالاهای بدون عکس</option>
+ </select>
  <input id="telegramProductSearch" type="search" placeholder="جست‌وجوی نام کالا، دسته، رنگ یا سایز..." oninput="renderTelegramInventoryChoices()">
  <div id="telegramInventoryChoices" class="telegram-product-choices"></div>
  <hr><h4>کالاهای انتخاب‌شده برای کانال</h4><div id="telegramProductChoices" class="telegram-product-choices"></div>
  <div id="telegramPreviewCard" class="telegram-preview-card" hidden><b>پیش‌نمایش پست تلگرام</b><div id="telegramPreviewBody"></div></div>
- <p class="muted">برای امنیت، توکن ربات داخل برنامه ذخیره نمی‌شود. هر پست فقط با فشردن دکمه ارسال و تأیید نهایی تو ارسال می‌شود؛ انتشار خودکار فعلاً غیرفعال است.</p>
+ <p class="muted">هر پست فقط با فشردن دکمه ارسال و تأیید نهایی تو ارسال می‌شود؛ انتشار خودکار فعلاً غیرفعال است.</p>
 </div>
+</section>
+<section id="backup">
 <div class="card backup-main-card">
 <h3>پشتیبان‌گیری و بازیابی</h3>
 <div class="muted">نسخه برنامه: 1.0.28</div>
@@ -2089,14 +2099,39 @@ function telegramUniqueModels(){
 function renderTelegramInventoryChoices(){
  const host=$('telegramInventoryChoices');if(!host)return;
  const q=String($('telegramProductSearch')?.value||'').trim().toLocaleLowerCase();
+ const photoFilter=$('telegramPhotoFilter')?.value||'all';
  const models=telegramUniqueModels().filter(p=>{
+  const key=p.modelId||p.id,photo=db.productPhotos?.[key]||'';
+  const hasPhoto=/^data:image\\/(?:jpeg|png|webp|gif);base64,/i.test(photo);
+  if(photoFilter==='with'&&!hasPhoto)return false;
+  if(photoFilter==='without'&&hasPhoto)return false;
   const siblings=telegramModelProducts(p),hay=[p.name,p.category,p.brand,p.print,p.fabric,p.detail,p.color,p.size,...siblings.map(x=>x.color),...siblings.map(x=>x.size)].join(' ').toLocaleLowerCase();
   return !q||hay.includes(q);
  });
- if(!models.length){host.innerHTML='<div class="muted">کالایی با این جست‌وجو پیدا نشد.</div>';return;}
- host.innerHTML=models.map(p=>{
+ if(!models.length){host.innerHTML='<div class="muted">در این دسته و با این فیلتر، کالایی پیدا نشد.</div>';return;}
+ const categoryOrder=['بچگانه','زنانه','مردانه','سایر','بدون دسته'];
+ const categoryMap=new Map();
+ models.forEach(p=>{const c=String(p.category||'بدون دسته').trim()||'بدون دسته';if(!categoryMap.has(c))categoryMap.set(c,[]);categoryMap.get(c).push(p);});
+ const renderModel=p=>{
   const key=p.modelId||p.id,siblings=telegramModelProducts(p),photo=db.productPhotos?.[key]||'',stock=siblings.reduce((n,x)=>n+(Number(x.stock)||0),0),selected=p.telegramPublish===true;
-  return '<div class="telegram-choice-row">'+(photo?'<img src="'+escapeHTML(photo)+'" alt="عکس کالا" style="width:54px;height:54px;object-fit:cover;border-radius:9px;background:#fff">':'<div style="width:54px;height:54px;border-radius:9px;background:#edf2f7;display:grid;place-items:center;color:#718096">بدون عکس</div>')+'<div><b>'+escapeHTML(p.name||'بدون نام')+'</b><small>'+escapeHTML([p.category,p.brand].filter(Boolean).join(' · '))+' | '+siblings.length+' تنوع · موجودی '+money(stock)+'</small></div><label><input type="checkbox" data-tg-id="'+escapeHTML(p.id)+'" '+(selected?'checked':'')+' onchange="setTelegramModelChoice(this.dataset.tgId,\'telegramPublish\',this.checked)"> انتخاب برای انتشار</label></div>';
+  return '<div class="telegram-choice-row">'+(photo?'<img src="'+escapeHTML(photo)+'" alt="عکس کالا" loading="lazy" style="width:54px;height:54px;object-fit:cover;border-radius:9px;background:#fff">':'<div style="width:54px;height:54px;border-radius:9px;background:#edf2f7;display:grid;place-items:center;color:#718096;font-size:10px">بدون عکس</div>')+'<div><b>'+escapeHTML(p.name||'بدون نام')+'</b><small>'+escapeHTML([p.category,p.brand].filter(Boolean).join(' · '))+' | '+siblings.length+' تنوع · موجودی '+money(stock)+'</small></div><label><input type="checkbox" data-tg-id="'+escapeHTML(p.id)+'" '+(selected?'checked':'')+' onchange="setTelegramModelChoice(this.dataset.tgId,\'telegramPublish\',this.checked)"> انتخاب برای انتشار</label></div>';
+ };
+ const renderType=(category,gender,type,items)=>{
+  const title=(gender?gender+' · ':'')+type,qty=items.reduce((n,p)=>n+(Number(p.stock)||0),0);
+  return '<details class="stock-type-group stock-type-nested telegram-stock-level"><summary><span>'+escapeHTML(title)+'</span><span class="stock-type-meta">'+items.length+' مدل · موجودی '+money(qty)+'</span></summary><div class="stock-type-rows">'+items.map(renderModel).join('')+'</div></details>';
+ };
+ host.innerHTML=[...categoryMap.entries()].sort((a,b)=>{const ia=categoryOrder.indexOf(a[0]),ib=categoryOrder.indexOf(b[0]);return (ia<0?99:ia)-(ib<0?99:ib)||a[0].localeCompare(b[0],'fa');}).map(([category,items])=>{
+  const qty=items.reduce((n,p)=>n+telegramModelProducts(p).reduce((m,x)=>m+(Number(x.stock)||0),0),0);
+  const groups=new Map();
+  items.forEach(p=>{
+   const gender=category==='بچگانه'?stockChildGender(p):'';
+   const type=stockProductType(p);
+   const group=(gender?gender+'||':'')+type;
+   if(!groups.has(group))groups.set(group,{gender,type,items:[]});
+   groups.get(group).items.push(p);
+  });
+  const inner=[...groups.values()].map(g=>renderType(category,g.gender,g.type,g.items)).join('');
+  return '<details class="stock-type-group stock-category-group telegram-stock-category"><summary><span>'+escapeHTML(category)+'</span><span class="stock-type-meta">'+items.length+' مدل · موجودی '+money(qty)+'</span></summary><div class="stock-type-rows">'+inner+'</div></details>';
  }).join('');
 }
 function renderTelegramProductChoices(){
@@ -2292,7 +2327,8 @@ function tab(id,btn){
  if(!target)return false;
  document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));
  target.classList.add('active');
- if(id==='backup'){renderPosConnectionSettings();loadTelegramSettings();}
+ if(id==='backup'){renderPosConnectionSettings();}
+ if(id==='telegram'){loadTelegramSettings();}
  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
  if(btn)btn.classList.add('active');
  refresh();
