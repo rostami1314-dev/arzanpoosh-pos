@@ -199,6 +199,16 @@ hr{border-top-color:var(--line)}
 .dash-trend-tabs{display:flex;gap:7px;justify-content:flex-end;margin-bottom:12px;flex-wrap:wrap}.dash-trend-tabs .action{min-width:58px}
 .dash-stock-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.dash-stock-category{border:1px solid var(--border,#e5e7eb);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}.dash-stock-category span{font-size:12px;color:var(--muted,#64748b)}.dash-stock-category b{font-size:19px}.dash-stock-category small{font-size:10px;color:var(--muted,#64748b)}.dash-stock-subtitle{font-size:12px;font-weight:700;margin:10px 0 6px}
 .cardex-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.cardex-stat{border:1px solid var(--border,#e5e7eb);border-radius:9px;padding:9px}.cardex-stat small{display:block;color:var(--muted,#64748b);font-size:10px}.cardex-stat b{display:block;margin-top:4px;font-size:15px}.cardex-table{width:100%;border-collapse:collapse;font-size:11px}.cardex-table th,.cardex-table td{padding:8px 5px;border-bottom:1px solid var(--border,#e5e7eb);text-align:right;white-space:nowrap}.cardex-table-wrap{overflow-x:auto} .bulk-group-editor-list{border:1px solid #dbeafe;border-radius:10px;padding:9px;margin:10px 0;background:#f8fbff}.bulk-group-editor-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #e5eaf5}.bulk-group-editor-row:first-of-type{border-top:0}.bulk-size-group{border:1px solid #e1e7f5;border-radius:12px;background:#fff;padding:11px;margin:10px 0}
+.product-photo-panel{margin:12px 0;padding:13px;border:1px dashed #b9c5d8;border-radius:13px;background:#f8fafc}
+.product-photo-panel>label{display:block;margin-bottom:6px;color:#30365a;font-weight:800}
+.product-photo-panel input[type=file]{background:#fff}
+.product-photo-preview-wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0}
+.product-photo-preview-wrap[hidden]{display:none!important}
+.product-photo-preview-wrap img{width:112px;height:112px;object-fit:cover;border-radius:12px;border:1px solid #dbe1ec;background:#fff}
+.telegram-publish-card{border:1px solid #d7e4dc;background:linear-gradient(145deg,#fff,#f6fbf7)}
+.telegram-publish-card h3{color:#17613f}
+.telegram-auto-label{display:flex;align-items:center;gap:8px;margin:12px 0;padding:10px;border:1px solid #dce8df;border-radius:10px;background:#fff}
+.telegram-auto-label input{width:20px;min-height:20px;margin:0}
 .product-register-actions{display:flex;flex-direction:column;gap:8px;margin-top:12px}.product-save-primary{width:100%;min-height:58px;font-size:17px;font-weight:800;border-radius:13px;letter-spacing:0;box-shadow:0 5px 14px rgba(5,150,105,.2)}.product-secondary-actions{margin:0}.product-secondary-actions>*{min-height:42px}.bulk-size-group h4{margin:2px 0 8px;color:#37336f}.bulk-variant-existing{color:var(--muted,#64748b);font-size:10px}.bulk-variant-new{color:var(--success,#16803c);font-size:10px}
 .stock-print-level,.stock-size-level,.stock-color-level{margin:7px 0;background:#fff}.stock-print-level>summary{font-size:13px;background:#f5f6ff}.stock-size-level>summary{font-size:12px;padding-right:15px}.stock-color-level>summary{font-size:11px;padding-right:25px}.stock-type-rows{padding:0 8px 8px}
 .stock-type-breakdown{display:flex;flex-direction:column;gap:7px;margin:8px 0 12px}.stock-type-group{border:1px solid var(--border,#e5e7eb);border-radius:10px;overflow:hidden}.stock-type-group summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;font-size:12px;font-weight:700}.stock-type-group summary::-webkit-details-marker{display:none}.stock-type-group summary:after{content:'＋';font-size:15px;color:var(--muted,#64748b)}.stock-type-group[open] summary:after{content:'−'}.stock-type-meta{font-size:10px;font-weight:400;color:var(--muted,#64748b);white-space:nowrap}.stock-type-rows{padding:0 10px 8px}.stock-type-row{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--border,#e5e7eb);font-size:11px}.stock-type-row small{color:var(--muted,#64748b);font-size:10px}
@@ -1069,10 +1079,17 @@ document.addEventListener('input',event=>{
 <div><label>طرح / نوع چاپ</label><input id="pPrint" list="printOptions" placeholder="انتخاب یا تایپ طرح چاپ"></div>
 <div><label>جنس پارچه</label><input id="pFabric" list="fabricOptions" placeholder="انتخاب یا تایپ جنس پارچه"></div>
 <div><label>ویژگی ظاهری / جزئیات</label><input id="pDetail" list="detailOptions" placeholder="انتخاب یا تایپ ویژگی"></div>
-
-
-
-
+<div class="product-photo-panel">
+ <label for="pPhotoFile">عکس محصول (برای انتشار در تلگرام)</label>
+ <input id="pPhotoFile" type="file" accept="image/*" onchange="handleProductPhoto(this)">
+ <input id="pPhotoData" type="hidden" value="">
+ <input id="pPhotoRemove" type="hidden" value="false">
+ <div id="pPhotoPreviewWrap" class="product-photo-preview-wrap" hidden>
+  <img id="pPhotoPreview" alt="پیش‌نمایش عکس محصول">
+  <button class="action gray small-btn" type="button" onclick="removeProductPhoto()">حذف عکس انتخاب‌شده</button>
+ </div>
+ <small id="pPhotoStatus" class="muted">یک عکس از دوربین یا گالری انتخاب کن؛ عکس بهینه و همراه اطلاعات کالا ذخیره می‌شود.</small>
+</div>
 
 </div>
 <details class="card" id="singleVariantCard" style="border:1px solid #c7d2fe;background:#f8faff">
@@ -1479,6 +1496,16 @@ document.addEventListener('input',event=>{
 </section>
 
 <section id="backup">
+<div class="card telegram-publish-card">
+ <h3>انتشار محصولات در کانال تلگرام</h3>
+ <p class="muted">برای آماده‌سازی انتشار خودکار محصولات ارزان‌پوش. عکس انتخاب‌شده در فرم ثبت کالا همراه مشخصات محصول نگهداری می‌شود.</p>
+ <div class="telegram-connection-status notice" id="telegramConnectionStatus">ربات ساخته شده و به کانال اضافه شده است؛ اتصال فنی برنامه به ربات هنوز پیاده‌سازی نشده است.</div>
+ <label for="telegramChannel">آیدی کانال</label>
+ <input id="telegramChannel" value="@ARZAN_POOSH_MARIVAN" placeholder="@YourChannel">
+ <label class="telegram-auto-label"><input id="telegramAutoPublish" type="checkbox"> انتشار خودکار محصولات جدید پس از ثبت</label>
+ <button class="action green" type="button" onclick="saveTelegramSettings()">ذخیره تنظیمات انتشار تلگرام</button>
+ <p class="muted">برای امنیت، توکن ربات داخل برنامه ذخیره نمی‌شود. در مرحله اتصال، ارسال از مسیر امن انجام خواهد شد. تا آن زمان فعال‌کردن این گزینه به‌تنهایی پستی منتشر نمی‌کند.</p>
+</div>
 <div class="card backup-main-card">
 <h3>پشتیبان‌گیری و بازیابی</h3>
 <div class="muted">نسخه برنامه: 1.0.28</div>
@@ -1982,6 +2009,21 @@ function migrate(){
  lastSavedDB=JSON.stringify(db);
 }
 
+function saveTelegramSettings(){
+ const channel=String($('telegramChannel')?.value||'').trim();
+ if(!/^@[A-Za-z0-9_]{5,}$/.test(channel))return alert('آیدی کانال باید با @ شروع شود و معتبر باشد.');
+ db.settings=db.settings&&typeof db.settings==='object'?db.settings:{};
+ db.settings.telegramPublishing={channel,autoPublish:!!$('telegramAutoPublish')?.checked,updatedAt:Date.now()};
+ if(!save())return alert('ذخیره تنظیمات تلگرام انجام نشد.');
+ const status=$('telegramConnectionStatus');
+ if(status)status.textContent='آیدی کانال و ترجیح انتشار ذخیره شد؛ ارسال واقعی پس از پیاده‌سازی اتصال امن ربات فعال می‌شود.';
+ alert('تنظیمات کانال تلگرام ذخیره شد.');
+}
+function loadTelegramSettings(){
+ const settings=db.settings?.telegramPublishing||{};
+ if($('telegramChannel'))$('telegramChannel').value=settings.channel||'@ARZAN_POOSH_MARIVAN';
+ if($('telegramAutoPublish'))$('telegramAutoPublish').checked=!!settings.autoPublish;
+}
 function renderPosConnectionSettings(){
  const s=db.settings.posConnection||{};
  const pending=db.settings.posPendingTransaction||null;
@@ -2158,7 +2200,7 @@ function tab(id,btn){
  if(!target)return false;
  document.querySelectorAll('main section').forEach(x=>x.classList.remove('active'));
  target.classList.add('active');
- if(id==='backup')renderPosConnectionSettings();
+ if(id==='backup'){renderPosConnectionSettings();loadTelegramSettings();}
  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
  if(btn)btn.classList.add('active');
  refresh();
@@ -2516,8 +2558,53 @@ function updateProductSizeOptions(preserveCurrent=true){
  if(current&&!options.includes(current))select.add(new Option(current,current));
  select.value=current||'';
 }
+function setProductPhotoPreview(data){
+ const wrap=$('pPhotoPreviewWrap'),img=$('pPhotoPreview'),status=$('pPhotoStatus');
+ if(img)img.src=data||'';
+ if(wrap)wrap.hidden=!data;
+ if(status)status.textContent=data?'عکس محصول آماده ذخیره است.':'هنوز عکسی برای این محصول انتخاب نشده است.';
+}
+async function handleProductPhoto(input){
+ const file=input?.files?.[0];if(!file)return;
+ if(!/^image\\//i.test(file.type||''))return alert('لطفاً یک فایل تصویری انتخاب کن.');
+ if(file.size>12*1024*1024){input.value='';return alert('حجم عکس بیشتر از ۱۲ مگابایت است؛ عکس کوچک‌تری انتخاب کن.');}
+ const status=$('pPhotoStatus');if(status)status.textContent='در حال آماده‌سازی عکس...';
+ try{
+  const dataUrl=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();reader.onerror=()=>reject(Error('خواندن عکس ناموفق بود.'));
+   reader.onload=()=>resolve(String(reader.result||''));reader.readAsDataURL(file);
+  });
+  const image=await new Promise((resolve,reject)=>{
+   const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('بازکردن عکس ناموفق بود.'));img.src=dataUrl;
+  });
+  const scale=Math.min(1,1200/Math.max(image.width,image.height));
+  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(image.width*scale));canvas.height=Math.max(1,Math.round(image.height*scale));
+  const ctx=canvas.getContext('2d');if(!ctx)throw Error('آماده‌سازی تصویر در این دستگاه در دسترس نیست.');
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);
+  const compressed=canvas.toDataURL('image/jpeg',0.78);
+  $('pPhotoData').value=compressed;$('pPhotoRemove').value='false';setProductPhotoPreview(compressed);
+ }catch(error){input.value='';if(status)status.textContent='آماده‌سازی عکس ناموفق بود.';alert(error?.message||'آماده‌سازی عکس ناموفق بود.');}
+}
+function removeProductPhoto(){
+ $('pPhotoData').value='';$('pPhotoRemove').value='true';
+ const input=$('pPhotoFile');if(input)input.value='';
+ setProductPhotoPreview('');
+}
+function applyCurrentProductPhoto(modelId){
+ db.productPhotos=db.productPhotos&&typeof db.productPhotos==='object'?db.productPhotos:{};
+ const data=$('pPhotoData')?.value||'',remove=$('pPhotoRemove')?.value==='true';
+ if(data)db.productPhotos[modelId]=data;
+ else if(remove)delete db.productPhotos[modelId];
+}
+function loadProductPhoto(modelId){
+ const data=db.productPhotos&&modelId?db.productPhotos[modelId]||'':'';
+ $('pPhotoData').value=data;$('pPhotoRemove').value='false';
+ const input=$('pPhotoFile');if(input)input.value='';
+ setProductPhotoPreview(data);
+}
 function clearProduct(){
- ['pId','pModelId','pName','pBrand','pColor','pColorCustom','pSize','pFit','pPrint','pFabric','pDetail','pBuy','pPrice','pStock','pBarcode'].forEach(x=>{const el=$(x);if(el)el.value='';});
+ ['pId','pModelId','pName','pBrand','pColor','pColorCustom','pSize','pFit','pPrint','pFabric','pDetail','pBuy','pPrice','pStock','pBarcode','pPhotoData'].forEach(x=>{const el=$(x);if(el)el.value='';});
+ $('pPhotoRemove').value='false';const photoInput=$('pPhotoFile');if(photoInput)photoInput.value='';setProductPhotoPreview('');
  const category=$('pCategory');if(category)category.value='بچگانه';
  const min=$('pMin');if(min)min.value=2;
  for(let n=1;n<=3;n++){
@@ -2550,7 +2637,7 @@ function addVariantFrom(id){
  $('pModelId').value=p.modelId||findModelId(p.name,p.category,p.brand);
  $('pName').value=p.name;$('pCategory').value=p.category||'';$('pBrand').value=p.brand||'';$('pFit').value=p.fit||'';$('pPrint').value=p.print||'';$('pFabric').value=p.fabric||'';$('pDetail').value=p.detail||'';
  $('pBuy').value=p.buy;$('pPrice').value=p.price;$('pMin').value=p.min??2;$('pStock').value=0;
- $('pTitle').textContent='افزودن تنوع برای '+p.name;
+ $('pTitle').textContent='افزودن تنوع برای '+p.name;loadProductPhoto(p.modelId||p.id);
  $('products').scrollIntoView({behavior:'smooth'});
  $('pColor').focus();
 }
@@ -2584,7 +2671,7 @@ async function saveProduct(fromVoice=false){
  if(!Number.isSafeInteger(buy)||buy<0||!Number.isSafeInteger(price)||price<0)
   return fromVoice?(voiceSay('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشند؛ کالا ثبت نشد.'),false):alert('قیمت خرید و فروش باید عدد صحیح و غیرمنفی باشند');
  let p={
-  id:old?.id||id||uid(),modelId:old?.modelId||$('pModelId').value||findModelId(name,$('pCategory').value.trim(),$('pBrand').value.trim()),name,
+  id:old?.id||id||uid(),modelId:old?.modelId||$('pModelId').value||findModelId(name,$('pCategory').value.trim(),$('pBrand').value.trim()),photoKey:old?.modelId||$('pModelId').value||findModelId(name,$('pCategory').value.trim(),$('pBrand').value.trim()),name,
   category:$('pCategory').value.trim(),
   fit:$('pFit').value.trim(),
   print:$('pPrint').value.trim(),
@@ -2601,6 +2688,7 @@ async function saveProduct(fromVoice=false){
  };
 
  const productSnapshot=JSON.stringify(db);
+ applyCurrentProductPhoto(p.modelId);
  if(old){
   let delta=stock-num(old.stock);
   Object.assign(old,p);
@@ -2854,7 +2942,8 @@ async function saveSingleVariantRows(){
  if(rows.some(x=>!x.size||!x.color||!Number.isInteger(x.qty)||x.qty<0))return alert('برای سایزهای دارای تعداد، یک رنگ انتخاب کن و تعداد معتبر وارد کن.');
  const keys=rows.map(x=>x.color+'\u0000'+normalizeSizeGroupValue(x.size));if(new Set(keys).size!==keys.length)return alert('ترکیب رنگ و سایز تکراری است؛ ردیف تکراری را اصلاح کن.');
  const modelId=$('pModelId').value||findModelId(name,category,brand),snapshot=JSON.stringify(db),created=[];
- rows.forEach(v=>{const p={id:uid(),modelId,name,category,fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),brand,color:v.color,size:v.size,buy,price,stock:v.qty,min:minStock,barcode:'',active:true,createdAt:Date.now(),updatedAt:Date.now()};db.products.push(p);if(p.stock){addInventoryLot(p,p.stock,buy,'موجودی اولیه ثبت تکی');addStockMovement(p,p.stock,'موجودی اولیه','ثبت تنوع تکی کالا');}syncProductUnits(p);created.push(p);log('ثبت تکی کالا',name+' / '+v.color+' / '+v.size);});
+ applyCurrentProductPhoto(modelId);
+ rows.forEach(v=>{const p={id:uid(),modelId,photoKey:modelId,name,category,fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),brand,color:v.color,size:v.size,buy,price,stock:v.qty,min:minStock,barcode:'',active:true,createdAt:Date.now(),updatedAt:Date.now()};db.products.push(p);if(p.stock){addInventoryLot(p,p.stock,buy,'موجودی اولیه ثبت تکی');addStockMovement(p,p.stock,'موجودی اولیه','ثبت تنوع تکی کالا');}syncProductUnits(p);created.push(p);log('ثبت تکی کالا',name+' / '+v.color+' / '+v.size);});
  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}
  if(!await commitCriticalMutation(snapshot,'ثبت تنوع‌های تکی کالا'))return;
  const singleRowsHost=$('singleVariantRows');if(singleRowsHost)singleRowsHost.innerHTML='';addSingleVariantRow();clearProduct();refresh();alert(created.length+' تنوع با موفقیت ثبت شد؛ تعداد هر ردیف جداگانه ذخیره شد.');
@@ -2868,7 +2957,8 @@ async function saveBulkVariants(){
  const minStock=num($('pMin').value),modelId=$('pModelId').value||findModelId(name,category,brand);if(!Number.isInteger(minStock)||minStock<0)return alert('حد هشدار موجودی باید عدد صحیح و غیرمنفی باشد.');
  const newRows=rows.filter(x=>!x.existingId);if(!newRows.length)return alert('تمام ترکیب‌های این مدل قبلاً ثبت شده‌اند؛ تنوع جدیدی برای ثبت وجود ندارد.');
  const snapshot=JSON.stringify(db),created=[],groupIds=new Map(groups.map(g=>[g.group,uid()]));
- newRows.forEach(v=>{const groupRows=newRows.filter(x=>x.group===v.group),g=groups.find(x=>x.group===v.group),groupInfo={id:groupIds.get(v.group),number:v.group,sizes:[...(g?.sizes||[])],colors:[...(g?.colors||[])],buy:v.buy,sell:v.sell,qty:groupRows.reduce((a,x)=>a+x.qty,0)},p={id:uid(),modelId,name,category,fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),brand,color:v.color,size:v.size,buy:v.buy,price:v.sell,stock:v.qty,min:minStock,barcode:'',active:true,bulkGroupInfo:groupInfo,createdAt:Date.now(),updatedAt:Date.now()};db.products.push(p);if(p.stock){addInventoryLot(p,p.stock,p.buy,'موجودی اولیه ثبت گروهی');addStockMovement(p,p.stock,'موجودی اولیه','ثبت گروهی سه گروه سایزبندی');}syncProductUnits(p);created.push(p);log('ثبت گروهی کالا',name+' / '+v.color+' / '+v.size+' / بدون بارکد');});
+ applyCurrentProductPhoto(modelId);
+ newRows.forEach(v=>{const groupRows=newRows.filter(x=>x.group===v.group),g=groups.find(x=>x.group===v.group),groupInfo={id:groupIds.get(v.group),number:v.group,sizes:[...(g?.sizes||[])],colors:[...(g?.colors||[])],buy:v.buy,sell:v.sell,qty:groupRows.reduce((a,x)=>a+x.qty,0)},p={id:uid(),modelId,photoKey:modelId,name,category,fit:$('pFit').value.trim(),print:$('pPrint').value.trim(),fabric:$('pFabric').value.trim(),detail:$('pDetail').value.trim(),brand,color:v.color,size:v.size,buy:v.buy,price:v.sell,stock:v.qty,min:minStock,barcode:'',active:true,bulkGroupInfo:groupInfo,createdAt:Date.now(),updatedAt:Date.now()};db.products.push(p);if(p.stock){addInventoryLot(p,p.stock,p.buy,'موجودی اولیه ثبت گروهی');addStockMovement(p,p.stock,'موجودی اولیه','ثبت گروهی سه گروه سایزبندی');}syncProductUnits(p);created.push(p);log('ثبت گروهی کالا',name+' / '+v.color+' / '+v.size+' / بدون بارکد');});
  if(!save()){db=JSON.parse(snapshot);normalizeDB();refresh();return;}if(!await commitCriticalMutation(snapshot,'ثبت گروهی کالا'))return;clearProduct();refresh();alert(created.length+' تنوع جدید ثبت شد؛ تعداد و قیمت هر ترکیب جداگانه ذخیره شد. بعداً از انبار می‌توانی بارکد اختصاص بدهی.');
 }
 
@@ -2884,7 +2974,7 @@ function editProduct(id){
  if(p.category&&!Array.from($('pCategory').options).some(o=>o.value===p.category))$('pCategory').add(new Option(p.category,p.category));
  $('pCategory').value=p.category||'';$('pBrand').value=p.brand||'';
  $('pFit').value=p.fit||'';$('pPrint').value=p.print||'';$('pFabric').value=p.fabric||'';$('pDetail').value=p.detail||'';
- $('pMin').value=p.min??2;$('pBarcode').value=p.barcode||'';
+ $('pMin').value=p.min??2;$('pBarcode').value=p.barcode||'';loadProductPhoto(p.modelId||p.id);
  updateBulkSizePresetOptions();
  let info=p.bulkGroupInfo||null,groupNo=info?.number,siblings=[];
  if(info?.id)siblings=db.products.filter(x=>x.bulkGroupInfo?.id===info.id);
