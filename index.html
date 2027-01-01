@@ -1508,7 +1508,7 @@ document.addEventListener('input',event=>{
  <input id="telegramChannel" value="@ARZAN_POOSH_MARIVAN" placeholder="@YourChannel">
  <label for="telegramAppSecret">کلید اتصال امن برنامه (APP_API_SECRET)</label>
  <input id="telegramAppSecret" type="password" autocomplete="off" placeholder="کلید را از تنظیمات امن خودت وارد کن">
- <small class="muted">این کلید در اطلاعات برنامه ذخیره نمی‌شود و فقط برای ارسال همین نشست استفاده می‌شود. توکن ربات را اینجا وارد نکن.</small>
+ <small class="muted">کلید فقط در حافظه امن رمزنگاری‌شده اندروید ذخیره می‌شود و در اطلاعات عادی یا فایل پشتیبان برنامه قرار نمی‌گیرد. توکن ربات را اینجا وارد نکن.</small>
  <div id="telegramSendStatus" class="notice" aria-live="polite">برای ارسال، ابتدا کلید اتصال امن را وارد کن.</div>
  <label for="telegramPostTemplate">متن تبلیغاتی همراه عکس (قابل ویرایش)</label>
  <textarea id="telegramPostTemplate" rows="7"></textarea>
@@ -2075,6 +2075,8 @@ async function publishTelegramProduct(id){
  if(button){button.disabled=true;button.textContent='در حال ارسال...';}
  if(status)status.textContent='در حال ارسال پست به کانال؛ لطفاً برنامه را نبند.';
  try{
+  if(!window.ArzanPooshTelegramSecret?.isAvailable())throw new Error('ذخیره‌سازی امن در این نسخه در دسترس نیست؛ نسخه جدید اندروید را نصب کن.');
+  await window.ArzanPooshTelegramSecret.save(secret);
   const payload={adText:caption};
   if(photo)payload.photoBase64=photo;
   const response=await fetch('https://long-bonus-e66e.rostami-1314.workers.dev/',{
@@ -7834,7 +7836,36 @@ if(bootWarnings.length){
 <script src="./native-scanner.js"></script>
 <script src="./native-drive.js"></script>
 <script src="./native-background-backup.js"></script>
+<script src="./native-telegram-secret.js"></script>
  <script>
+window.addEventListener('DOMContentLoaded', async () => {
+  const field = document.getElementById('telegramAppSecret');
+  const status = document.getElementById('telegramSendStatus');
+  if (!field || !window.ArzanPooshTelegramSecret?.isAvailable()) return;
+  try {
+    const saved = await window.ArzanPooshTelegramSecret.get();
+    if (saved?.secret) {
+      field.value = saved.secret;
+      if (status) status.textContent = 'کلید اتصال از حافظه امن گوشی بارگذاری شد؛ آماده ارسال هستی.';
+    } else if (status) {
+      status.textContent = 'برای اولین بار کلید اتصال را وارد کن؛ پس از ذخیره امن، دفعات بعد خودکار بارگذاری می‌شود.';
+    }
+    field.addEventListener('change', async () => {
+      const secret = String(field.value || '').trim();
+      if (!secret) return;
+      try {
+        await window.ArzanPooshTelegramSecret.save(secret);
+        if (status) status.textContent = 'کلید اتصال به‌صورت رمزنگاری‌شده در گوشی ذخیره شد.';
+      } catch (error) {
+        if (status) status.textContent = 'ذخیره امن کلید انجام نشد: ' + (error?.message || 'خطای نامشخص');
+      }
+    });
+  } catch (error) {
+    if (status) status.textContent = 'خواندن کلید از حافظه امن انجام نشد؛ دوباره واردش کن.';
+  }
+});
+</script>
+<script>
 window.addEventListener("load", () => {
   try { updateAssistantConnectivity(); } catch (error) {}
 });
