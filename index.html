@@ -1509,7 +1509,11 @@ document.addEventListener('input',event=>{
  <small class="muted">عبارت‌های قابل استفاده: {name}، {category}، {brand}، {colors}، {sizes}، {price}، {detail} و {channel}. اگر قیمت برای محصول خاموش باشد، خط قیمت حذف می‌شود.</small>
  <label class="telegram-auto-label"><input id="telegramAutoPublish" type="checkbox"> انتشار خودکار محصولات انتخاب‌شده پس از ثبت (پس از راه‌اندازی اتصال امن)</label>
  <button class="action green" type="button" onclick="saveTelegramSettings()">ذخیره تنظیمات انتشار تلگرام</button>
- <hr><h4>محصولات انتخاب‌شده برای کانال</h4><div id="telegramProductChoices" class="telegram-product-choices"></div>
+ <hr><h4>انتخاب کالا از انبار</h4>
+ <p class="muted">کالاهای انبار را همین‌جا پیدا و برای انتشار انتخاب کن؛ لازم نیست دوباره وارد فرم ثبت کالا شوی.</p>
+ <input id="telegramProductSearch" type="search" placeholder="جست‌وجوی نام کالا، دسته، رنگ یا سایز..." oninput="renderTelegramInventoryChoices()">
+ <div id="telegramInventoryChoices" class="telegram-product-choices"></div>
+ <hr><h4>کالاهای انتخاب‌شده برای کانال</h4><div id="telegramProductChoices" class="telegram-product-choices"></div>
  <div id="telegramPreviewCard" class="telegram-preview-card" hidden><b>پیش‌نمایش پست تلگرام</b><div id="telegramPreviewBody"></div></div>
  <p class="muted">برای امنیت، توکن ربات داخل برنامه ذخیره نمی‌شود. اتصال ارسال واقعی به ربات هنوز فعال نیست؛ این بخش انتخاب محصول، تنظیم متن و پیش‌نمایش را آماده می‌کند. هیچ پستی بدون اتصال امن و تأیید نهایی ارسال نمی‌شود.</p>
 </div>
@@ -2045,18 +2049,40 @@ function previewTelegramProduct(id){
  host.innerHTML=(photo?'<img class="telegram-preview-image" src="'+photo+'" alt="عکس محصول">':'<div class="notice">برای این محصول عکسی ثبت نشده است.</div>')+'<pre class="telegram-preview-text"></pre>';
  host.querySelector('pre').textContent=telegramCaption(p);card.hidden=false;card.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
+function telegramUniqueModels(){
+ const seen=new Set(),out=[];
+ (db.products||[]).filter(p=>p.active!==false).forEach(p=>{const key=p.modelId||p.id;if(!key||seen.has(key))return;seen.add(key);out.push(p);});
+ return out;
+}
+function renderTelegramInventoryChoices(){
+ const host=$('telegramInventoryChoices');if(!host)return;
+ const q=String($('telegramProductSearch')?.value||'').trim().toLocaleLowerCase();
+ const models=telegramUniqueModels().filter(p=>{
+  const siblings=telegramModelProducts(p),hay=[p.name,p.category,p.brand,p.print,p.fabric,p.detail,p.color,p.size,...siblings.map(x=>x.color),...siblings.map(x=>x.size)].join(' ').toLocaleLowerCase();
+  return !q||hay.includes(q);
+ });
+ if(!models.length){host.innerHTML='<div class="muted">کالایی با این جست‌وجو پیدا نشد.</div>';return;}
+ host.innerHTML=models.map(p=>{
+  const key=p.modelId||p.id,siblings=telegramModelProducts(p),photo=db.productPhotos?.[key]||'',stock=siblings.reduce((n,x)=>n+(Number(x.stock)||0),0),selected=p.telegramPublish===true;
+  return '<div class="telegram-choice-row">'+(photo?'<img src="'+escapeHTML(photo)+'" alt="عکس کالا" style="width:54px;height:54px;object-fit:cover;border-radius:9px;background:#fff">':'<div style="width:54px;height:54px;border-radius:9px;background:#edf2f7;display:grid;place-items:center;color:#718096">بدون عکس</div>')+'<div><b>'+escapeHTML(p.name||'بدون نام')+'</b><small>'+escapeHTML([p.category,p.brand].filter(Boolean).join(' · '))+' | '+siblings.length+' تنوع · موجودی '+money(stock)+'</small></div><label><input type="checkbox" data-tg-id="'+escapeHTML(p.id)+'" '+(selected?'checked':'')+' onchange="setTelegramModelChoice(this.dataset.tgId,\'telegramPublish\',this.checked)"> انتخاب برای انتشار</label></div>';
+ }).join('');
+}
 function renderTelegramProductChoices(){
  const host=$('telegramProductChoices');if(!host)return;
- const products=(db.products||[]).filter(p=>p.active!==false&&p.telegramPublish===true);
- if(!products.length){host.innerHTML='<div class="muted">هنوز محصولی برای انتشار انتخاب نشده است. هنگام ثبت یا ویرایش کالا، گزینه انتشار در تلگرام را فعال کن.</div>';return;}
- host.innerHTML=products.map(p=>'<div class="telegram-choice-row"><div><b>'+escapeHTML(p.name||'بدون نام')+'</b><small>'+escapeHTML([p.color,p.size,p.category].filter(Boolean).join(' · '))+'</small></div><label><input data-tg-id="'+escapeHTML(p.id)+'" type="checkbox" '+(p.telegramShowPrice===false?'':'checked')+' onchange="setTelegramModelChoice(this.dataset.tgId,\'telegramShowPrice\',this.checked)"> نمایش قیمت</label><button class="action small-btn" type="button" data-tg-id="'+escapeHTML(p.id)+'" onclick="previewTelegramProduct(this.dataset.tgId)">پیش‌نمایش</button><button class="action gray small-btn" type="button" data-tg-id="'+escapeHTML(p.id)+'" onclick="setTelegramModelChoice(this.dataset.tgId,\'telegramPublish\',false)">حذف از انتخاب</button></div>').join('');
+ const products=telegramUniqueModels().filter(p=>p.telegramPublish===true);
+ if(!products.length){host.innerHTML='<div class="muted">هنوز کالایی انتخاب نشده است؛ از فهرست انبار بالا کالاها را انتخاب کن.</div>';renderTelegramInventoryChoices();return;}
+ host.innerHTML=products.map(p=>{
+  const key=p.modelId||p.id,photo=db.productPhotos?.[key]||'';
+  return '<div class="telegram-choice-row">'+(photo?'<img src="'+escapeHTML(photo)+'" alt="عکس کالا" style="width:54px;height:54px;object-fit:cover;border-radius:9px;background:#fff">':'<div style="width:54px;height:54px;border-radius:9px;background:#edf2f7;display:grid;place-items:center;color:#718096">بدون عکس</div>')+'<div><b>'+escapeHTML(p.name||'بدون نام')+'</b><small>'+escapeHTML([p.category,p.brand].filter(Boolean).join(' · '))+'</small></div><label><input data-tg-id="'+escapeHTML(p.id)+'" type="checkbox" '+(p.telegramShowPrice===false?'':'checked')+' onchange="setTelegramModelChoice(this.dataset.tgId,\'telegramShowPrice\',this.checked)"> نمایش قیمت</label><button class="action small-btn" type="button" data-tg-id="'+escapeHTML(p.id)+'" onclick="previewTelegramProduct(this.dataset.tgId)">پیش‌نمایش</button><button class="action gray small-btn" type="button" data-tg-id="'+escapeHTML(p.id)+'" onclick="setTelegramModelChoice(this.dataset.tgId,\'telegramPublish\',false)">حذف از انتخاب</button></div>';
+ }).join('');
+ renderTelegramInventoryChoices();
 }
 function loadTelegramSettings(){
  const settings=db.settings?.telegramPublishing||{};
  if($('telegramChannel'))$('telegramChannel').value=settings.channel||'@ARZAN_POOSH_MARIVAN';
  if($('telegramAutoPublish'))$('telegramAutoPublish').checked=!!settings.autoPublish;
  if($('telegramPostTemplate'))$('telegramPostTemplate').value=settings.template||defaultTelegramTemplate;
- renderTelegramProductChoices();
+ renderTelegramProductChoices();renderTelegramInventoryChoices();
 }
 function renderPosConnectionSettings(){
  const s=db.settings.posConnection||{};
