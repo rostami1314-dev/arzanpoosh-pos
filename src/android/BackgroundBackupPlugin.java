@@ -71,7 +71,7 @@ public class BackgroundBackupPlugin extends Plugin {
             .setRequiresStorageNotLow(true)
             .build();
         PeriodicWorkRequest request = new PeriodicWorkRequest.Builder(
-            LocalBackupWorker.class, 30, TimeUnit.MINUTES
+            LocalBackupWorker.class, 1, TimeUnit.DAYS
         ).setConstraints(constraints).build();
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, request
