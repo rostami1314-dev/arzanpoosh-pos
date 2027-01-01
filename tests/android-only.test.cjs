@@ -283,7 +283,8 @@ test('Telegram publishing setup is isolated and does not store a bot token in th
   assert.match(html, /function saveTelegramSettings\(\)/);
   assert.match(html, /db\.settings\.telegramPublishing/);
   assert.match(html, /توکن ربات داخل برنامه ذخیره نمی‌شود/);
-  assert.match(html, /ارسال واقعی پس از پیاده‌سازی اتصال امن ربات فعال می‌شود/);
+  assert.match(html, /اتصال ارسال واقعی به ربات هنوز فعال نیست/);
+  assert.match(html, /هیچ پستی بدون اتصال امن و تأیید نهایی ارسال نمی‌شود/);
   assert.doesNotMatch(html, /9279252762:AAHFhmt/);
 });
 
