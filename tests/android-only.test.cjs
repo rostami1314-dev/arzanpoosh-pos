@@ -309,3 +309,19 @@ test('product photos are compressed, previewed, persisted once per model and ret
   assert.match(html, /function removeProductPhoto\(\)/);
 });
 
+
+
+test('Telegram APP_API_SECRET is persisted only through Android Keystore encryption', () => {
+  const secretBridge = fs.readFileSync('src/native-telegram-secret.js', 'utf8');
+  const secretPlugin = fs.readFileSync('src/android/TelegramSecretPlugin.java', 'utf8');
+  assert.match(secretBridge, /registerPlugin\('ArzanPooshTelegramSecret'\)/);
+  assert.match(secretBridge, /TelegramSecret\.save/);
+  assert.match(secretPlugin, /AndroidKeyStore/);
+  assert.match(secretPlugin, /AES\/GCM\/NoPadding/);
+  assert.match(secretPlugin, /setRandomizedEncryptionRequired\(true\)/);
+  assert.match(workflow, /android:bundle-telegram-secret/);
+  assert.match(workflow, /TelegramSecretPlugin\.java/);
+  assert.match(html, /native-telegram-secret\.js/);
+  assert.match(html, /await window\.ArzanPooshTelegramSecret\.save\(secret\)/);
+  assert.doesNotMatch(html, /localStorage\.setItem\(['"]telegramAppSecret/);
+});
