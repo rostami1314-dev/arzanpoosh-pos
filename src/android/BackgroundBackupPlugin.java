@@ -83,7 +83,7 @@ public class BackgroundBackupPlugin extends Plugin {
         schedule(getContext());
         JSObject result = new JSObject();
         result.put("scheduled", true);
-        result.put("intervalMinutes", 30);
+        result.put("intervalHours", 24);
         call.resolve(result);
     }
 
