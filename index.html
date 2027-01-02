@@ -6134,7 +6134,7 @@ async function initializeNativeBackgroundBackup(){
  const status=$('nativeBackupStatus');
  try{
   const result=await bridge.schedule();
-  if(status)status.textContent=result?.scheduled?'پشتیبان محلی گوشی روزی یک‌بار به‌صورت خودکار ساخته می‌شود؛ ۳۰ نسخه اخیر در حافظه خصوصی گوشی نگهداری می‌شود.':'زمان‌بندی پشتیبان محلی تأیید نشد.';
+  if(status)status.textContent=result?.scheduled?'پشتیبان محلی پس‌زمینه تقریباً هر ۳۰ دقیقه زمان‌بندی شده است؛ حداکثر ۲۸ نسخه اخیر در حافظه خصوصی گوشی نگهداری می‌شود.':'زمان‌بندی پشتیبان محلی تأیید نشد.';
  }catch(error){
   if(status)status.textContent='زمان‌بندی پشتیبان پس‌زمینه فعال نشد: '+(error.message||'خطای نامشخص');
  }
